@@ -669,6 +669,29 @@ export const builds: Build[] = [
       { src: '/builds/philill/table.jpg', alt: 'A Patternflow standing on its side on a dining table, a pixel-art platform game on the panel and a power bank in front of it' },
     ],
   },
+  {
+    id: 'seoul-sdf',
+    title: 'At Seoul Design Festival',
+    category: 'in-use',
+    slug: 'seunghun-sdf-seoul',
+    kind: 'showing',
+    originId: 'seoul-v1',
+    location: { lat: 37.5665, lng: 126.978, label: 'Seoul, Korea' },
+    maker: 'Seunghun LEE',
+    date: '2026-11',
+    description:
+      'Seoul Design Festival 2026 at COEX, 26 to 29 November, in half of a booth shared with TOSO. Eight Patternflows hung on the wall for visitors to play, run together with Patternflow Ensemble so their patterns could be switched all at once while they were introduced. A lot of people came by, and it was four days of explaining how it works and of meeting people.',
+    links: [
+      { href: 'https://github.com/engmung/patternflow-exhibition-2026/tree/main/ensemble', label: 'Patternflow Ensemble on GitHub' },
+    ],
+    images: [
+      { src: '/builds/sdf/playing.jpg', alt: 'A visitor turning the knobs of one of the Patternflows on the booth wall, the booth sign beside it saying in Korean that Patternflow is an LED synthesizer you play with light' },
+      { src: '/builds/sdf/hall.jpg', alt: 'COEX Hall A during Seoul Design Festival 2026, full of visitors between the exhibits' },
+      { src: '/builds/sdf/wall.jpg', alt: 'Eight Patternflows in white and black cases on the booth wall, beside a poster of the build map' },
+      { src: '/builds/sdf/booth.jpg', alt: "The shared booth from the aisle: TOSO's side on the left, the Patternflow wall on the right, visitors in between" },
+      { src: '/builds/sdf/inside.jpg', alt: 'A Patternflow case held open at the booth to show a visitor the board inside' },
+    ],
+  },
 ];
 
 // One order for the text list and the globe's previous/next controls.
