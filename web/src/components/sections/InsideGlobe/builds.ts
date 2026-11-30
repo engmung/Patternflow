@@ -680,7 +680,10 @@ export const builds: Build[] = [
     maker: 'Seunghun LEE',
     date: '2026-11',
     description:
-      'Seoul Design Festival 2026 at COEX, 26 to 29 November, in half of a booth shared with TOSO. Eight Patternflows hung on the wall for visitors to play. A lot of people came by, and it was four days of explaining how it works and of meeting people.',
+      'Seoul Design Festival 2026 at COEX, 26 to 29 November, in half of a booth shared with TOSO. Eight Patternflows hung on the wall for visitors to play, run together with Patternflow Ensemble so their patterns could be switched all at once while they were introduced. A lot of people came by, and it was four days of explaining how it works and of meeting people.',
+    links: [
+      { href: 'https://github.com/engmung/patternflow-exhibition-2026/tree/main/ensemble', label: 'Patternflow Ensemble on GitHub' },
+    ],
     images: [
       { src: '/builds/sdf/playing.jpg', alt: 'A visitor turning the knobs of one of the Patternflows on the booth wall, the booth sign beside it saying in Korean that Patternflow is an LED synthesizer you play with light' },
       { src: '/builds/sdf/hall.jpg', alt: 'COEX Hall A during Seoul Design Festival 2026, full of visitors between the exhibits' },
