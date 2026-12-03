@@ -13,9 +13,9 @@
 //
 //   mic 3V   -> 3V3          mic CLK -> GPIO43
 //   mic GND  -> GND          mic DAT -> GPIO44
-//   mic SEL  -> GND          SEL low = LEFT channel, which is the slot a mono
-//                            PDM RX reads. Tie it high instead and this reads
-//                            silence while looking perfectly healthy.
+//   mic SEL  -> GND          SEL picks which half of the clock the mic talks
+//                            on. Low is the half this file reads; see "Which
+//                            half of the clock", below.
 //
 // ── The neighbours ──────────────────────────────────────────────────────
 //
@@ -42,6 +42,35 @@
 // fault: if a build ever does show the picture in the audio, short leads away
 // from the ribbon are the first thing to try, and a board revision that
 // brings the microphone header out away from the panel bus would settle it.
+//
+// ── Which half of the clock ─────────────────────────────────────────────
+//
+// A PDM mic drives DAT for one half of each clock period and lets go of it
+// for the other, so that two mics can share a wire. With SEL at GND and the
+// 1.024 MHz clock, the half this mic drives is the one the driver calls
+// RIGHT.
+//
+// This file read LEFT until 2026-12-03. That is the half where the mic has
+// let go, and it worked on the boards it was written on because nothing
+// pulled the line back: the bit was still sitting on the wire's capacitance
+// when the ESP sampled it.
+//
+// Whether it is still there depends on the DevKit. GPIO44 is also the
+// USB-UART bridge's TX line, and DevKit makers pull it up differently.
+// Measured on two N16R8 DevKits with the same microphone, clock stopped, as
+// the time DAT takes to read high after being let go from low:
+//
+//   one     under 90 ns    LEFT reads -0.94406 forever, RIGHT reads audio
+//   other   615 ns         both read the same audio
+//
+// Half a clock period is 488 ns. The second board's line outlasts it and the
+// first board's does not, so the first reported "no mic - data pin idle"
+// with a healthy microphone soldered to it. RIGHT reads while the mic is
+// driving, and the pull-up stops mattering.
+//
+// The halves trade names at the doubled clock. With PF_AUDIO_IN_PDM_DSR16
+// the first board reads audio on LEFT and the rail on RIGHT. SLOT, below,
+// follows the flag.
 //
 // ── Which driver ────────────────────────────────────────────────────────
 //
@@ -143,6 +172,15 @@ constexpr int STALL_LIMIT = 3;
 // Port 0. The panel is HUB75 on its own peripheral and nothing else here
 // wants an I2S port, so there is no allocation to negotiate.
 constexpr i2s_port_t PORT = I2S_NUM_0;
+// The half of the clock the mic drives DAT on, in the driver's name for it.
+// Measured, not read off a datasheet: "Which half of the clock", above.
+#if PF_AUDIO_IN_PDM_DSR16
+constexpr i2s_channel_fmt_t SLOT = I2S_CHANNEL_FMT_ONLY_LEFT;
+constexpr const char* SLOT_NAME = "left";
+#else
+constexpr i2s_channel_fmt_t SLOT = I2S_CHANNEL_FMT_ONLY_RIGHT;
+constexpr const char* SLOT_NAME = "right";
+#endif
 
 inline int emptyReads = 0;
 // Two, not one. The drain below keeps only the newest hop, and the window is
@@ -180,9 +218,9 @@ inline void begin() {
   cfg.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX | I2S_MODE_PDM);
   cfg.sample_rate = RATE;
   cfg.bits_per_sample = I2S_BITS_PER_SAMPLE_16BIT;
-  // SEL tied to GND puts the mic on the left channel; asking for both would
-  // interleave 16 ms of real audio with 16 ms of silence.
-  cfg.channel_format = I2S_CHANNEL_FMT_ONLY_LEFT;
+  // One half only, and the half the mic is driving. Asking for both would
+  // interleave it with the half where the mic has let go of the line.
+  cfg.channel_format = SLOT;
   cfg.communication_format = I2S_COMM_FORMAT_STAND_I2S;
   // LEVEL1 so the panel's DMA, which is what this device is actually for,
   // keeps priority over the microphone.
@@ -226,9 +264,9 @@ inline void begin() {
   live = true;
   // "PDM up: CLK" is the literal firmware/bundles/build.sh looks for in an
   // image to prove this feature is in it. Reword around it, not through it.
-  Serial.printf("[AUDIO-IN] PDM up: CLK=%d DAT=%d %luHz mono left dsr=%d\n",
+  Serial.printf("[AUDIO-IN] PDM up: CLK=%d DAT=%d %luHz mono %s dsr=%d\n",
                 PF_AUDIO_IN_PDM_CLK, PF_AUDIO_IN_PDM_DAT, (unsigned long)RATE,
-                PF_AUDIO_IN_PDM_DSR16 ? 16 : 8);
+                SLOT_NAME, PF_AUDIO_IN_PDM_DSR16 ? 16 : 8);
 }
 
 // Read one hop, slide it into the ring, and hand back a whole window.

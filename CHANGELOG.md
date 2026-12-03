@@ -19,6 +19,7 @@ All notable changes to Patternflow will be documented in this file, newest first
 - **SELECT drops a half-turned step when the knob turns back.** The comment said it did. Two detents one way and then one the other counted as one, so the first move back took five.
 - **The power clamp holds while the brightness is being set.** Turning the brightness knob wrote the new level to the panel without telling the clamp, which then thought its own lower level was still there and left the panel above its budget until the picture changed.
 - **A thumbnail is painted without dividing.** 24,576 integer divisions became two lookups a pixel: 1,073 to 524 µs.
+- **The microphone is read on the half of the clock it drives.** A PDM mic lets go of the data line for half of every clock period, and the Audio edition read that half. It worked on a DevKit that leaves GPIO44 alone and reported `pdm (no mic - data pin idle)` on one that pulls it up hard. Of two N16R8 DevKits with the same microphone, one line came back high in under 90 ns and read -0.94406 forever, and the other took 615 ns and read audio. Both read audio in Audio v0.7.2. The wiring is the same.
 
 ### Web
 
