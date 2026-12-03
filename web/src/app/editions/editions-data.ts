@@ -235,8 +235,8 @@ export const EDITIONS: Edition[] = [
     // Served from here, so the panel's own /update page can fetch it. Under
     // /flash/bin, which already sends the CORS header that fetch needs.
     hosted: {
-      version: 'v0.7.1',
-      url: 'https://patternflow.work/flash/bin/audio-v0.7.1/patternflow.ino.bin',
+      version: 'v0.7.2',
+      url: 'https://patternflow.work/flash/bin/audio-v0.7.2/patternflow.ino.bin',
     },
     source: 'https://github.com/engmung/Patternflow/tree/main/firmware/bundles/audio',
     note:
