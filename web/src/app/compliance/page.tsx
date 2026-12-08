@@ -48,21 +48,20 @@ export const metadata: Metadata = {
 // has to survive a build even if the rest of the app goes dynamic around it.
 export const dynamic = "force-static";
 
-const UPDATED = "2026-08-17";
+const UPDATED = "2026-12-08";
 const CONTACT = "contact@patternflow.work";
 
-// The signed declaration does not exist yet — testing is not finished. When it
-// is, drop the PDF in `web/public/compliance/` and put its path here; the row
-// in the Documents list turns into a link on its own.
-const EU_DOC_PDF: string | null = null;
+// The signed declaration (issued 2026-12-08). To reissue, replace the PDF in
+// `web/public/compliance/` and bump UPDATED.
+const EU_DOC_PDF: string | null = "/compliance/patternflow-eu-doc-PF-01.pdf";
 
 const SPECS: readonly (readonly [string, string])[] = [
   ["Product name", "Patternflow"],
-  ["Model", "PATTERNFLOW-01, PATTERNFLOW-01-KIT"],
+  ["Model", "PF-01"],
   ["Hardware version", "v3.0.0"],
   ["Radio module", "Espressif ESP32-S3-WROOM-1-N16R8"],
   ["Frequency band", "2400 – 2483.5 MHz"],
-  ["Max RF power", "20 mW (13 dBm) EIRP"],
+  ["Max RF power", "98 mW (19.9 dBm) EIRP"],
   ["Power input", "5 V DC, max 2.4 A (12 W)"],
 ];
 
@@ -96,21 +95,12 @@ export default function CompliancePage() {
 
         <section>
           <h2>European Union</h2>
-          {/* A statement of scope, NOT a claim of conformity. Nothing has been
-              declared until the testing is finished and the DoC is signed, and
-              claiming otherwise in front of a market surveillance authority is
-              an unsupported assertion. Once the declaration is signed, this
-              becomes "Patternflow is declared in conformity with:". */}
-          <p>The following EU legislation applies to Patternflow:</p>
+          {/* Matches the signed declaration linked below. Keep the two in step. */}
+          <p>Patternflow is declared in conformity with:</p>
           <ul>
             <li>Directive 2014/53/EU (Radio Equipment Directive)</li>
             <li>Directive 2011/65/EU as amended by (EU) 2015/863 (RoHS)</li>
           </ul>
-          <p>
-            <strong>EU Declaration of Conformity</strong> — publication pending completion of
-            testing. The signed declaration will be posted on this page. For a copy in the
-            meantime, contact <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
-          </p>
 
           <h3>Documents</h3>
           <ul className={styles.docs}>
