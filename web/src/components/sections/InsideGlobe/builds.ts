@@ -692,6 +692,21 @@ export const builds: Build[] = [
       { src: '/builds/sdf/inside.jpg', alt: 'A Patternflow case held open at the booth to show a visitor the board inside' },
     ],
   },
+  {
+    id: 'australia-zeddi',
+    title: 'Milled on a CNC',
+    category: 'builds',
+    slug: 'zeddi-australia',
+    kind: 'build',
+    location: { lat: -37.8136, lng: 144.9631, label: 'Melbourne, Australia' },
+    maker: 'zeddi',
+    date: '2026-12',
+    description:
+      'The PCB was redesigned single-sided and milled on a CNC instead of waiting for the ordered one, and it all works. The case was redrawn too, with the battery panel moved to the side.',
+    images: [
+      { src: '/builds/zeddi/front.jpg', alt: "zeddi's black Patternflow standing on a wooden table, four silver knobs beside a lattice of purple and blue diamonds on the panel" },
+    ],
+  },
 ];
 
 // One order for the text list and the globe's previous/next controls.
