@@ -6,7 +6,7 @@ import Globe from './Globe';
 import BuildFilters from './BuildFilters';
 import PhotoLightbox from './PhotoLightbox';
 import PinLink from './PinLink';
-import { builds, countCountries, formatBuildDate, CARD_TILES, STRIP_TILES } from './builds';
+import { builds, formatBuildDate, CARD_TILES, STRIP_TILES } from './builds';
 import { useBuildSelection } from './useBuildSelection';
 import { useAppStore } from '@/store/useAppStore';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
@@ -21,10 +21,11 @@ import styles from './GlobeViewer.module.css';
 // the Inside panel renders those as a card instead. See BuildCard.
 // What the hero's globe is, said over it: on a desktop it is half the first
 // screen, and "Click a marker" alone did not say a marker is a Patternflow
-// someone built. Counted from the pins, so the line moves when one is added:
-// 24 builds in 14 countries on 12 December 2026.
-const HAND_BUILT = builds.filter((build) => build.category === 'builds');
-const HAND_BUILT_COUNTRIES = countCountries(HAND_BUILT);
+// someone built. Counted from every hand-built pin (including hardware
+// projects, excluding in-use showings) so it agrees with the wall beside it:
+// 26 in 15 countries on 13 December 2026. It says "made" and leaves "by hand"
+// to the wall.
+const HAND_BUILT = builds.filter((build) => build.kind === 'build' && build.category !== 'in-use');
 
 export default function GlobeViewer() {
   const { selectedId, select: selectBuild, visibleBuilds } = useBuildSelection();
@@ -108,7 +109,7 @@ export default function GlobeViewer() {
       <div className={`${styles.hint} ${hasSelected || selectedId ? styles.hintHidden : ''}`}>
         {onHero && (
           <span className={styles.hintLead}>
-            {HAND_BUILT.length} Patternflows built by hand in {HAND_BUILT_COUNTRIES} countries
+            Where {HAND_BUILT.length} Patternflows were made
           </span>
         )}
         <span className={styles.hintPointer}>Click a marker to explore</span>

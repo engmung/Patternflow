@@ -72,14 +72,16 @@ describe('the home view on a phone', () => {
   it('sets the line under the wordmark over every size under it, at both widths', () => {
     // 12 December: a 20px bold title stood under a 22px line on a phone, and
     // a 24px one under a 32px line on a desktop, over each block of the
-    // maker's prose. The titles are set as the kickers are now, and the
-    // biggest size under the line is the lead, a step's or a question's.
+    // maker's prose. The line's size is --pf-home-display now, and the
+    // titles over the maker's prose and the wall take the same size in
+    // bold, so nothing under the line is bigger than it.
     expect(css).not.toMatch(/--pf-home-title/);
     const desktop = rules(css).find((r) => r.selectors.includes(':root') && declaration(r.body, '--pf-home-lead'))!;
     const desktopLine = rules(css).find((r) => r.selectors.includes('.hero-copy .kicker'))!;
+    expect(declaration(desktopLine.body, 'font-size')).toBe('var(--pf-home-display)');
     // clamp(23px, 5.55cqi, 40px): 32px at 1440. Its least, 23px, is for a
     // panel under about 550px.
-    const [least, , most] = declaration(desktopLine.body, 'font-size')!.match(/clamp\((.+)\)/)![1].split(/,\s*/);
+    const [least, , most] = declaration(desktop.body, '--pf-home-display')!.match(/clamp\((.+)\)/)![1].split(/,\s*/);
     expect(least).toBe('23px');
     expect(most).toBe('40px');
     expect(parseFloat(least)).toBeGreaterThan(parseFloat(declaration(desktop.body, '--pf-home-lead')!) + 3);
@@ -89,8 +91,7 @@ describe('the home view on a phone', () => {
     // The line follows the column, so its size is worked out here from the
     // rules, at each width.
     const phoneRoot = own(':root').find((r) => declaration(r.body, '--pf-home-lead'))!;
-    const [phoneLine] = own('.hero-copy .kicker');
-    const line = declaration(phoneLine.body, 'font-size')!;
+    const line = declaration(phoneRoot.body, '--pf-home-display')!;
     const [cap, phoneShare, growShare] = line
       .match(/^max\(min\(([\d.]+)px, ([\d.]+)cqi\), ([\d.]+)cqi\)$/)!
       .slice(1)
@@ -164,6 +165,24 @@ describe('the home view on a phone', () => {
     const [link] = own('footer .foot-row a');
     expect(declaration(link.body, 'text-decoration')).toBe('underline');
     expect(declaration(link.body, 'padding')).toBe('12px 0');
+  });
+
+  it('runs the film from one edge of a phone to the other, as the wall under it does', () => {
+    // 12 December 2026: the film stood in the 342px column with a rule round
+    // it, 342 by 194px, and the wall's photos under it ran to the screen's
+    // edges.
+    const [frame] = rules(css).filter((r) => r.selectors.includes('.hero-film'));
+    expect(declaration(frame.body, 'aspect-ratio')).toBe('16 / 9');
+    expect(declaration(frame.body, 'border')).toBe('1px solid var(--pf-rule)');
+    const narrow = css.match(/@media \(max-width: 599px\)\s*\{\s*\.hero-film\s*\{([^}]*)\}/)!;
+    expect(declaration(narrow[1], 'margin')).toBe('0 -24px');
+    expect(declaration(narrow[1], 'border')).toBe('0');
+    // The same 599px the wall's own rule runs past the gutter under.
+    const wall = readFileSync(
+      path.resolve(__dirname, '../components/sections/HomeOverview.module.css'),
+      'utf8',
+    );
+    expect(wall).toMatch(/@media \(max-width: 599px\)\s*\{\s*\.photoWall\s*\{\s*margin: 0 -24px;/);
   });
 });
 

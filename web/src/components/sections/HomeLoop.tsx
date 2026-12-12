@@ -9,12 +9,12 @@ import styles from './HomeLoop.module.css';
 
 // The four things someone can do next, in the order the manifesto's pipeline
 // runs (docs/manifesto.md §10): build one, try it, make a pattern, share it,
-// and the pattern plays on every Patternflow in the world. It stands under the
-// three blocks of prose, whose last word is the ecosystem these steps make.
-// Each row is one link, so the whole row is a finger's target on a phone.
+// and the pattern plays on every Patternflow in the world. It sits under the
+// questions, right after practical doubts are answered, and uses the same
+// mono section kicker as Questions and In the Press. Each row is one link, so
+// the whole row is a finger's target on a phone.
 
 interface Step {
-  step: string;
   title: string;
   body: string;
   href: string;
@@ -23,28 +23,26 @@ interface Step {
 
 const STEPS: Step[] = [
   {
-    step: 'Build',
     title: 'Build one',
     body: 'The guide shows every step on a 3D Patternflow you can turn. Parts cost about $100–\u2060200.',
     href: '/guide/build',
     kind: 'page',
   },
   {
-    step: 'Play',
     title: 'Try it in your browser',
     body: 'Turn the four knobs on a virtual Patternflow, with no account and no install.',
     href: '/pattern',
     kind: 'tab',
   },
   {
-    step: 'Make',
     title: 'Make a pattern',
-    body: 'Pattern Lab helps you make one with AI, so you do not need to write code.',
+    // "with AI" is held together: balanced over two lines on a 390px phone
+    // it broke as "make one with / AI, so you".
+    body: 'Pattern Lab helps you make one with\u00a0AI, so you do not need to write code.',
     href: '/pattern-lab',
     kind: 'page',
   },
   {
-    step: 'Share',
     title: 'Share it on Community',
     body: 'A pattern is a small file, and it runs on any Patternflow in the world.',
     href: '',
@@ -63,7 +61,6 @@ function Arrow() {
 function Row({ item }: { item: Step }) {
   const inner: ReactNode = (
     <>
-      <span className={styles.step}>{item.step}</span>
       <span className={styles.title}>{item.title}</span>
       <span className={styles.body}>{item.body}</span>
       <Arrow />
@@ -92,13 +89,13 @@ function Row({ item }: { item: Step }) {
 
 export default function HomeLoop() {
   return (
-    <section className={`${home.section} ${home.listSection}`} aria-label="Start where you are">
+    <section className={`${home.section} ${home.listSection}`} aria-label="Next steps">
       <div className={home.sectionHead}>
-        <h2 className={home.kicker}>Start where you are</h2>
+        <h2 className={home.kicker}>Next steps</h2>
       </div>
       <ul className={styles.list}>
         {STEPS.map((item) => (
-          <li key={item.step} className={styles.item}>
+          <li key={item.title} className={styles.item}>
             <Row item={item} />
           </li>
         ))}
