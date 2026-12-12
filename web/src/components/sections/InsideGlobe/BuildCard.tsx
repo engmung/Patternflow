@@ -6,6 +6,7 @@ import PhotoLightbox from './PhotoLightbox';
 import PinLink from './PinLink';
 import { formatBuildDate, CARD_TILES } from './builds';
 import { useBuildSelection } from './useBuildSelection';
+import { useAppStore } from '@/store/useAppStore';
 import styles from './BuildCard.module.css';
 
 // Mobile-only companion to the globe. The viewer is pinned to the top 44vh on
@@ -14,8 +15,10 @@ import styles from './BuildCard.module.css';
 // instead. Hidden entirely on desktop, where the globe overlay does the job.
 export default function BuildCard() {
   const { selectedId, select, visibleBuilds } = useBuildSelection();
+  const homeTab = useAppStore((state) => state.homeTab);
   const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const prevTabRef = useRef(homeTab);
 
   const selectedIndex = useMemo(
     () => visibleBuilds.findIndex((build) => build.id === selectedId),
@@ -27,24 +30,33 @@ export default function BuildCard() {
   const tiles = images?.slice(0, CARD_TILES);
   const hidden = (images?.length ?? 0) - CARD_TILES;
 
-  // Bring the card into view when a pin is tapped — the globe is fixed over
-  // the top of the screen, so without this the details land off-screen.
+  // Bring the card into view when a pin is opened on mobile — the globe is
+  // fixed over the top of the screen, so without this the photos and text
+  // sit off-screen under the Inside header and Join band. Jump straight there
+  // when arriving from another tab (such as tapping a photo on the home wall),
+  // and scroll smoothly when picking pins while already in Inside.
   useEffect(() => {
-    if (!selectedId) return;
+    const arrivedFromOtherTab = prevTabRef.current !== 'inside';
+    prevTabRef.current = homeTab;
+    if (!selectedId || homeTab !== 'inside') return;
     const card = cardRef.current;
     if (!card || window.matchMedia('(min-width: 901px)').matches) return;
 
-    const styleOf = getComputedStyle(document.documentElement);
-    const viewerHeight = parseFloat(styleOf.getPropertyValue('--mb-viewer-h')) || 0;
-    const navHeight = parseFloat(styleOf.getPropertyValue('--mb-nav-h')) || 0;
-    // --mb-viewer-h is in vh; --mb-nav-h in px.
-    const offset = (window.innerHeight * viewerHeight) / 100 + navHeight + 12;
+    const frame = window.requestAnimationFrame(() => {
+      const styleOf = getComputedStyle(document.documentElement);
+      const viewerHeight = parseFloat(styleOf.getPropertyValue('--mb-viewer-h')) || 0;
+      const navHeight = parseFloat(styleOf.getPropertyValue('--mb-nav-h')) || 0;
+      // --mb-viewer-h is in vh; --mb-nav-h in px.
+      const offset = (window.innerHeight * viewerHeight) / 100 + navHeight + 12;
 
-    window.scrollTo({
-      top: card.getBoundingClientRect().top + window.scrollY - offset,
-      behavior: 'smooth',
+      window.scrollTo({
+        top: Math.max(0, card.getBoundingClientRect().top + window.scrollY - offset),
+        behavior: arrivedFromOtherTab ? 'auto' : 'smooth',
+      });
     });
-  }, [selectedId]);
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [selectedId, homeTab]);
 
   const step = (delta: number) => {
     if (selectedIndex === -1) return;

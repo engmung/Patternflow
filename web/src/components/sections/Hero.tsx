@@ -5,6 +5,7 @@ import Image from 'next/image';
 import HeroJournalLink from "@/components/journal/HeroJournalLink";
 import { captureEvent } from "@/lib/posthogEvents";
 import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
+import { useAppStore } from "@/store/useAppStore";
 
 // The film. The hero plays it muted with no controls, and a click on the frame
 // opens it on YouTube in a new tab, with sound.
@@ -197,7 +198,10 @@ export default function Hero() {
   // The embed starts by itself, so someone who has asked their system for less
   // motion gets the poster and no embed at all. The server cannot know, so it
   // sends the poster alone and the client adds the video after hydration.
+  // Also unmount the embed while another home tab (Build, Pattern, Inside) is
+  // open so the hidden iframe stops decoding video behind the 3D viewer.
   const reducedMotion = useReducedMotion();
+  const onHero = useAppStore((state) => state.homeTab === 'hero');
 
   return (
     <section className="hero">
@@ -265,7 +269,7 @@ export default function Hero() {
               destination: 'youtube',
             })}
           />
-          {!reducedMotion && <HeroVideo />}
+          {!reducedMotion && onHero && <HeroVideo />}
         </div>
       </div>
     </section>

@@ -7,6 +7,7 @@ import BuildPanel from './BuildPanel';
 import InsidePanel from './InsidePanel';
 import PatternPanel from './PatternPanel';
 import Footer from '../layout/Footer';
+import MobileHeader from '../layout/MobileHeader';
 import { SectionContent } from '@/lib/content';
 import { useAppStore } from '@/store/useAppStore';
 import { captureEvent } from '@/lib/posthogEvents';
@@ -115,7 +116,9 @@ export default function RightPanel({ initialTab = 'hero', buildContent, patternC
   }, [activeTab]);
 
   // Reset scroll to top on every tab change. On mobile the viewer drops in from
-  // the top, so jump the page to the top to reveal it alongside the panel.
+  // the top, so jump the page to the top to reveal it alongside the panel —
+  // unless Inside opened directly on a picked pin (for example from the home
+  // build wall), where BuildCard scrolls straight to that pin's card.
   useEffect(() => {
     const panel = contentRef.current;
     if (!panel) return;
@@ -123,6 +126,7 @@ export default function RightPanel({ initialTab = 'hero', buildContent, patternC
     panel.scrollTop = 0;
 
     if (window.matchMedia('(max-width: 900px)').matches) {
+      if (activeTab === 'inside' && useAppStore.getState().selectedBuildId) return;
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
   }, [activeTab]);
@@ -159,6 +163,8 @@ export default function RightPanel({ initialTab = 'hero', buildContent, patternC
           <span className="tab-text" data-mobile-label="3. Inside">Inside</span>
         </button>
       </nav>
+
+      {activeTab === 'hero' && <MobileHeader />}
 
       <main className={`content-panel ${activeTab !== 'hero' ? 'bg-white viewer-open' : ''}`} ref={contentRef}>
         <div className="deck-content">
