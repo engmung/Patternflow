@@ -1,0 +1,453 @@
+/* The front page under the hero. Every measure here is one of the
+   --pf-home-* tokens in globals.css, so the hero, these sections, the steps
+   (HomeLoop) and the footer keep one rhythm at both widths. The column is
+   56px in from the panel's edges on a desktop, and .deck-content's 24px on
+   a phone, 560px at most, as the hero's is; every rule runs the column's
+   width, and running text stops at --pf-home-measure.
+
+   The column is a container, so how many photos and logos stand in a row,
+   and whether a step's name has a column of its own, follow its width and
+   not the window's. A window says little about the column: at 768px it is
+   a 560px column, and at 1000px a 358px one beside the globe. */
+
+.wrap {
+  background: var(--cream);
+  width: 100%;
+  padding: 0 56px;
+  container-type: inline-size;
+}
+
+/* ── The maker's prose ── */
+
+/* Each title is set as a section's name is (.kicker, which the block's h2
+   also carries), --pf-home-tight over its words, and the words are the
+   lead size in ink. They were a 20 to 24px bold title over a grey
+   paragraph, three times: the biggest type under the hero was the titles,
+   and the maker's sentences were the palest. */
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pf-home-item);
+}
+
+/* Both classes, so it wins over .kicker's own margin of 0 further down. */
+.kicker.blockTitle {
+  margin: 0 0 var(--pf-home-tight);
+}
+
+.blockBody {
+  max-width: var(--pf-home-measure);
+  font-size: var(--pf-home-lead);
+  line-height: 1.6;
+  color: var(--ink);
+  margin: 0;
+  text-wrap: pretty;
+}
+
+/* ── Shared section shell ── */
+
+/* A rule over each section and the same room above and below. Nothing
+   draws a rule under a section: the next one's rule is the line between. */
+.section {
+  border-top: 1px solid var(--rule);
+  padding: var(--pf-home-sec) 0;
+}
+
+/* A section that ends in a list of rows (the steps, the questions): the last
+   row's own padding already stands under its text, so the section takes it
+   off its bottom and the text is --pf-home-sec over the next rule, as in
+   every other section. */
+.listSection {
+  padding-bottom: calc(var(--pf-home-sec) - var(--pf-home-row));
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: var(--pf-home-head);
+}
+
+/* A section's name is its heading, so a screen reader's list of headings
+   runs through the page as an eye does. It was a span, and the list held
+   the wordmark and the three titles of prose and nothing under them. */
+.kicker {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: var(--pf-fs-mono);
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+/* One focus ring for every stop under the hero, the one the steps (HomeLoop)
+   and the video already draw: 2px of the LED orange, 2px out. A photo,
+   a question, a builder's name and a logo had the browser's own 1px. A
+   photo draws it inside its edge, where the 3px between photos would
+   have cut it. */
+.wrap :is(a, summary):focus-visible {
+  outline: 2px solid var(--pf-led);
+  outline-offset: 2px;
+}
+
+.wrap .photoTile:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ── Photo wall ── */
+
+/* Three a row in a column under 440px, four from 440px up (12 divides by
+   both). A photo is 118px on a 360px phone, 128px at 390 (the wall runs
+   past the gutter there, below), 97px in a 901px
+   window's 297px column and 107px in the narrowest column of four. The
+   window decided it before: a 560px tablet column had three 185px photos
+   in four rows, and a 1000px window's 348px column four 84px ones. */
+.photoWall {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+}
+
+@container (min-width: 440px) {
+  .photoWall {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+}
+
+/* On a phone the wall runs from one edge of the screen to the other, past
+   the 24px gutter, as a profile's grid does on Instagram: a photo is 128px
+   at 390 and not 112, and 118px at 360. Its kicker and caption keep the
+   column. The posts further down run to the right edge the same way. */
+@media (max-width: 599px) {
+  .photoWall {
+    margin: 0 -24px;
+  }
+}
+
+.photoTile {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: var(--cream-2);
+  text-decoration: none;
+}
+
+.photoTile:hover {
+  text-decoration: none;
+}
+
+.photoImg {
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.photoTile:hover .photoImg,
+.postPhoto:hover .photoImg {
+  transform: scale(1.04);
+}
+
+/* The caption is --pf-home-tight under the photos, as a title's text is
+   under it. It was 16px at both widths, of no rule. */
+.photoNote {
+  margin: var(--pf-home-tight) 0 0;
+  font-size: var(--pf-home-small);
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+.inlineLink {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.inlineLink:hover {
+  color: var(--ink-muted);
+}
+
+/* ── Builder voices ── */
+
+/* Three posts: a photo of the build, 3 by 4 as all three were taken, and
+   under it the builder's name, where the build is, and their words with no
+   quotation marks round them. The photo is the link to the build's pin.
+
+   In a column under 520px (a phone, a desktop window under about 1325px)
+   the posts stand in a row that moves sideways under a finger, 280px wide
+   at most and 78% of the column, so the next photo shows at the edge. A
+   phone's row runs on to the screen's edge, past the 24px gutter. From 520px
+   (a tablet's 560px column, a 1440px window's 577px) the three stand side
+   by side and nothing moves. The words are the photo's caption, so they are
+   the small size: SimonePDA's run 16 lines under a 176px photo at 1440. As
+   quotations the section was 819px of a 390px phone's page, and is 766 now,
+   with a 267 by 356px photo first. */
+.posts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(78%, 280px);
+  gap: var(--pf-home-head);
+  align-items: start;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+}
+
+@media (max-width: 599px) {
+  .posts {
+    margin-right: -24px;
+    padding-right: 24px;
+  }
+}
+
+@container (min-width: 520px) {
+  .posts {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+  }
+}
+
+.post {
+  margin: 0;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.postPhoto {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: var(--cream-2);
+}
+
+.wrap .postPhoto:focus-visible {
+  outline-offset: -2px;
+}
+
+.postCaption {
+  margin-top: var(--pf-home-tight);
+  font-size: var(--pf-home-small);
+  line-height: 1.55;
+}
+
+/* The name over the place, as a post's header has them. Side by side they
+   took one line in a phone's 267px post and two in a 176px one at 1440, so
+   the three captions under one row of photos began at two heights. */
+.postMeta {
+  margin: 0 0 4px;
+}
+
+.postName {
+  display: block;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.postPlace {
+  display: block;
+  color: var(--ink-muted);
+}
+
+.postText {
+  margin: 0;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+/* ── Q&A accordion ── */
+
+.faqList {
+  border-top: 1px solid var(--rule);
+}
+
+.faqItem + .faqItem {
+  border-top: 1px solid var(--rule);
+}
+
+.faqQ {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: var(--pf-home-row) 0;
+  font-family: var(--pretendard);
+  font-size: var(--pf-home-lead);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.faqQ::-webkit-details-marker {
+  display: none;
+}
+
+/* The plus is drawn as the steps' arrow is (HomeLoop): 16px, a 1.5px
+   stroke, in the column's last 16px. It was two 1.5px boxes in 14px, and
+   a box that thin is snapped to one pixel or two by where its row falls, so
+   at 1440 the six pluses were not one weight. Its upright turns flat and
+   goes when the question opens, leaving a minus. */
+.faqPlus {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+}
+
+.faqPlusUpright {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.faqItem[open] .faqPlusUpright {
+  transform: rotate(90deg);
+  opacity: 0;
+}
+
+.faqItem[open] .faqPlus {
+  color: var(--ink);
+}
+
+.faqA {
+  padding: 0 0 var(--pf-home-head);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pf-home-tight);
+  font-size: var(--pf-home-body);
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+
+.faqA p {
+  max-width: var(--pf-home-measure);
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.faqA a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.faqA a:hover {
+  color: var(--ink-muted);
+}
+
+/* ── In the Press ── */
+
+/* Four columns as wide as their widest logo, the first on the column's
+   left edge and the last on its right, with the same room between each
+   two. The logos of the first column stand on its left edge, those of the
+   last on its right, and the others in the middle of theirs, so the first
+   logo starts where the kicker over it does and the last ends where the
+   questions' pluses do. Each logo stood in the middle of a quarter of the
+   column, and the row ran 101 to 590 of a 56 to 633 column at 1440 (55 to
+   330 of 24 to 366 on a phone). All of them are in the ink's greys:
+   DigiKey's red stood alone among them. Each is sized by its shape
+   (pressSize in HomeOverview.tsx).
+
+   The four columns are 37, 91, 102 and 41px wide, 271px, so with 12px
+   between each two they need a 307px column: a 360px phone's 312px has
+   room. Under that (a 320px phone) they go two a row, the first on the
+   left edge and the second on the right. Every phone and tablet had two a
+   row before, held by a rule for narrow desktops, and the eight logos
+   stood in four rows with 150px of nothing between the columns at 390,
+   and 400px at a 768px tablet. */
+.pressGrid {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  justify-content: space-between;
+  gap: var(--pf-home-head) 12px;
+  align-items: center;
+}
+
+.pressCell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.pressCell:nth-child(odd) {
+  justify-content: flex-start;
+}
+
+.pressCell:nth-child(even) {
+  justify-content: flex-end;
+}
+
+@container (min-width: 307px) {
+  .pressGrid {
+    grid-template-columns: repeat(4, auto);
+  }
+
+  .pressCell:nth-child(odd),
+  .pressCell:nth-child(even) {
+    justify-content: center;
+  }
+
+  .pressCell:nth-child(4n + 1) {
+    justify-content: flex-start;
+  }
+
+  .pressCell:nth-child(4n) {
+    justify-content: flex-end;
+  }
+}
+
+.pressCell:hover {
+  text-decoration: none;
+}
+
+/* Multiply lays a logo's white ground into the cream, so How-To Geek's
+   white square no longer stands out of the page. The opacity is the logo's
+   and not the cell's: on the cell it made a group of its own, and the white
+   multiplied with nothing. Each logo's --tone is its share of one ink
+   (pressTone in HomeOverview.tsx). */
+.pressLogo {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  filter: grayscale(1);
+  mix-blend-mode: multiply;
+  opacity: var(--tone, 0.85);
+  transition: opacity 0.15s ease;
+}
+
+.pressCell:hover .pressLogo {
+  opacity: 1;
+}
+
+.pressLogoInk {
+  filter: brightness(0);
+}
+
+@media (max-width: 900px) {
+  .wrap {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photoImg,
+  .pressLogo,
+  .faqPlusUpright {
+    transition: none;
+  }
+}

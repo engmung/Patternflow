@@ -64,9 +64,68 @@ describe('the home view on a phone', () => {
     expect(own('.hero-top-links a').some((r) => declaration(r.body, 'min-height') === '44px')).toBe(true);
   });
 
+  it('makes the Instagram mark 44px wide too, where its 22px and 6px sides made 34', () => {
+    const [ig] = own('.hero-top-links .instagram-link');
+    expect(declaration(ig.body, 'min-width')).toBe('44px');
+  });
+
+  it('sets the line under the wordmark over every size under it, at both widths', () => {
+    // 12 December: a 20px bold title stood under a 22px line on a phone, and
+    // a 24px one under a 32px line on a desktop, over each block of the
+    // maker's prose. The titles are set as the kickers are now, and the
+    // biggest size under the line is the lead, a step's or a question's.
+    expect(css).not.toMatch(/--pf-home-title/);
+    const desktop = rules(css).find((r) => r.selectors.includes(':root') && declaration(r.body, '--pf-home-lead'))!;
+    const desktopLine = rules(css).find((r) => r.selectors.includes('.hero-copy .kicker'))!;
+    // clamp(23px, 5.55cqi, 40px): 32px at 1440. Its least, 23px, is for a
+    // panel under about 550px.
+    const [least, , most] = declaration(desktopLine.body, 'font-size')!.match(/clamp\((.+)\)/)![1].split(/,\s*/);
+    expect(least).toBe('23px');
+    expect(most).toBe('40px');
+    expect(parseFloat(least)).toBeGreaterThan(parseFloat(declaration(desktop.body, '--pf-home-lead')!) + 3);
+  });
+
+  it('keeps the line over the lead on every phone, and on a tablet', () => {
+    // The line follows the column, so its size is worked out here from the
+    // rules, at each width.
+    const phoneRoot = own(':root').find((r) => declaration(r.body, '--pf-home-lead'))!;
+    const [phoneLine] = own('.hero-copy .kicker');
+    const line = declaration(phoneLine.body, 'font-size')!;
+    const [cap, phoneShare, growShare] = line
+      .match(/^max\(min\(([\d.]+)px, ([\d.]+)cqi\), ([\d.]+)cqi\)$/)!
+      .slice(1)
+      .map(Number);
+    const [hero] = own('.hero').filter((r) => declaration(r.body, 'max-width'));
+    const column = (w: number) => Math.min(w - 48, parseFloat(declaration(hero.body, 'max-width')!));
+    const lineAt = (w: number) => Math.max(Math.min(cap, (phoneShare / 100) * column(w)), (growShare / 100) * column(w));
+    const lead = parseFloat(declaration(phoneRoot.body, '--pf-home-lead')!);
+    for (const w of [320, 360, 375, 390, 393, 412, 430, 600, 768, 834, 900]) {
+      expect(lineAt(w), `${w}px`).toBeGreaterThan(lead);
+    }
+    expect(lineAt(390)).toBeCloseTo(21.9, 1);
+    expect(lead).toBe(17);
+  });
+
+  it('holds the home column to 560px on a tablet, in the middle', () => {
+    // At 834px the column was 786px: 81 characters a line of prose, and a
+    // wordmark at half its width.
+    const [hero] = own('.hero').filter((r) => declaration(r.body, 'max-width'));
+    expect(declaration(hero.body, 'max-width')).toBe('560px');
+    expect(declaration(hero.body, 'margin')).toBe('0 auto');
+    const footer = own('footer#origin').find((r) => declaration(r.body, 'max-width'))!;
+    expect(declaration(footer.body, 'max-width')).toBe('560px');
+    expect(declaration(footer.body, 'margin')).toBe('0 auto');
+    // The wordmark is held by the column now, not by a 64px cap.
+    for (const r of own('.hero-copy h1')) expect(declaration(r.body, 'font-size')).toBeUndefined();
+  });
+
   it('keeps nothing clear over the wordmark, now the nav is a row of its own', () => {
     const hero = own('.hero').find((r) => declaration(r.body, 'padding'));
-    expect(declaration(hero!.body, 'padding')).toBe('0 0 60px');
+    // The hero ends on the room every home section has above and below it,
+    // 48px on a phone since 12 December (it was 60px of its own).
+    expect(declaration(hero!.body, 'padding')).toBe('0 0 var(--pf-home-sec)');
+    const root = own(':root').find((r) => declaration(r.body, '--pf-home-sec'));
+    expect(declaration(root!.body, '--pf-home-sec')).toBe('48px');
     expect(declaration(hero!.body, 'gap')).toBe('0');
   });
 
@@ -88,6 +147,17 @@ describe('the home view on a phone', () => {
     const [active] = own('.mobile-bottom-nav .mb-tab.active');
     expect(declaration(active.body, 'color')).toBe('var(--cream)');
     expect(declaration(active.body, 'background')).toBe('var(--ink)');
+  });
+
+  it('gives the footer’s rule the room every section’s rule has under it', () => {
+    // 12 December: 36px on a desktop and 30px on a phone, under 64px and
+    // 48px for every other rule, so the page's last rule stood closer to
+    // the licence lines under it than to the logos over it.
+    const padded = rules(css).filter(
+      (r) => r.selectors.includes('footer#origin') && declaration(r.body, 'padding'),
+    );
+    expect(padded.length).toBeGreaterThanOrEqual(2);
+    for (const r of padded) expect(declaration(r.body, 'padding')!.split(' ')[0]).toBe('var(--pf-home-sec)');
   });
 
   it('underlines the footer link, which a phone cannot hover over', () => {

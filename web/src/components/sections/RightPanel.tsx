@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Hero from './Hero';
-import Sponsor from './Sponsor';
+import HomeOverview from './HomeOverview';
 import BuildPanel from './BuildPanel';
 import InsidePanel from './InsidePanel';
 import PatternPanel from './PatternPanel';
@@ -170,7 +170,7 @@ export default function RightPanel({ initialTab = 'hero', buildContent, patternC
               of its own. */}
           <div className={`panel-wrapper ${activeTab === 'hero' ? 'active' : ''}`} inert={activeTab !== 'hero'}>
             <Hero />
-            <Sponsor />
+            <HomeOverview />
             <Footer />
           </div>
           <div className={`panel-wrapper ${activeTab === 'build' ? 'active' : ''}`} inert={activeTab !== 'build'}>

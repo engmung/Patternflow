@@ -44,10 +44,10 @@ HomeView (src/components/HomeView.tsx)
 │   └── patterns/                        ← GLSL pattern ports (common.ts = shared vertex shader + registry)
 └── RightPanel (components/sections/)    ← tabbed content panel
     ├── Hero.tsx                         ← hero copy and the intro video
+    ├── HomeOverview.tsx                 ← poster-style introduction below the hero
     ├── BuildPanel.tsx                   ← build paths, the case switch, flasher entry
     ├── PatternPanel.tsx                 ← preset browser + code editor; every CTA leads to /pattern-lab
-    ├── InsidePanel.tsx + InsideGlobe/   ← concept content + community builds globe
-    └── Sponsor.tsx
+    └── InsidePanel.tsx + InsideGlobe/   ← concept content + community builds globe
 ```
 
 Cross-component landing state (active tab, virtual knob values, bloom toggle, the case picked on the Build panel and its finish) lives in the Zustand store `src/store/useAppStore.ts`.
