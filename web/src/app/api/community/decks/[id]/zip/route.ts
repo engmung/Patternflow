@@ -1,10 +1,14 @@
 import { communityEnabled } from "@/lib/community/server/db";
 import { assembleDeckPack, deckZipFilename } from "@/lib/community/server/deckZip";
+import { loadPatternCode } from "@/lib/community/server/moduleCache";
 import {
   PUBLIC_CORS,
   buildingResponse,
   filesResponse,
+  noSuchFile,
   publicOptions,
+  sourceResponse,
+  wantedSource,
 } from "@/lib/community/server/modulePack";
 import { getDeck } from "@/lib/community/server/queries";
 
@@ -30,6 +34,9 @@ import { getDeck } from "@/lib/community/server/queries";
 //                 enough to warm the pack
 //   ?list=1       {files: [...]}, and ?file=<name> one member — for v3.2–3.3
 //                 consoles, whose /patterns?src= fetched files one by one
+//   ?file=<slug>.js   the JavaScript of the pattern whose module is
+//                 <slug>.pfm, for a page that draws it. In neither the pack
+//                 nor the listing (wantedSource in modulePack.ts says why)
 //
 // A slot that cannot be included (removed or private, no header, a header
 // that does not compile, a build service that failed on it just now) is left
@@ -104,7 +111,14 @@ async function handleGet(request: Request, context: { params: Promise<{ id: stri
       );
     case "building":
       return buildingResponse(request, "pack");
-    case "ready":
+    case "ready": {
+      const stem = wantedSource(request);
+      if (stem !== null) {
+        const patternId = pack.patternIds.get(stem);
+        const code = patternId ? await loadPatternCode(patternId) : null;
+        return code === null ? noSuchFile() : sourceResponse(code);
+      }
       return filesResponse(request, pack.files, deckZipFilename(deck.title, deck.id));
+    }
   }
 }

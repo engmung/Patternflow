@@ -50,8 +50,18 @@ export type DeckSkipReason =
 export type DeckSkip = { position: number; title: string; reason: DeckSkipReason };
 
 export type DeckPack =
-  /** Every slot is settled and at least one made it in. */
-  | { state: "ready"; total: number; included: number; skipped: DeckSkip[]; files: Record<string, Uint8Array> }
+  /**
+   * Every slot is settled and at least one made it in. `patternIds` says which
+   * pattern each module's file stem came from, for a `?file=<stem>.js`.
+   */
+  | {
+      state: "ready";
+      total: number;
+      included: number;
+      skipped: DeckSkip[];
+      files: Record<string, Uint8Array>;
+      patternIds: Map<string, string>;
+    }
   /** Some slot is still being compiled for the first time. */
   | { state: "building"; total: number; included: number; pending: number; skipped: DeckSkip[] }
   /** Settled, and nothing could be included. */
@@ -148,8 +158,10 @@ export async function assembleDeckPack(
   // is safe on the board.
   const slugs = assignPackSlugs(ready.map((entry) => entry.row.slug!));
   const files: Record<string, Uint8Array> = {};
+  const patternIds = new Map<string, string>();
   ready.forEach((entry, index) => {
     const slug = slugs[index];
+    patternIds.set(slug, entry.source.id);
     files[`${slug}.pfm`] = new Uint8Array(entry.row.pfm!);
     files[`${slug}.json`] = new TextEncoder().encode(
       composeSidecar(entry.row.sidecar, { name: entry.row.name, slug, source: entry.source }),
@@ -162,7 +174,7 @@ export async function assembleDeckPack(
 
   if (rev) await touchModules(ready.map((entry) => entry.row.sourceSha), rev, now);
 
-  return { state: "ready", total, included: ready.length, skipped, files };
+  return { state: "ready", total, included: ready.length, skipped, files, patternIds };
 }
 
 /**

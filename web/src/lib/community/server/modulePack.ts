@@ -284,6 +284,49 @@ export function buildingResponse(request: Request, what: "pattern" | "pack"): Re
 }
 
 /**
+ * `?file=wave.js` asks for the JavaScript of the pattern whose module is
+ * `wave.pfm`. Returns that stem, or null when the request wants something else.
+ *
+ * The JavaScript is answered by `?file=` alone. It is not in `?list=1` and not
+ * in the archive, because those two are what a board installs from: a
+ * v3.2–3.3 console uploads every name the listing gives it, and a pack is
+ * the files a panel keeps. A page that wants the source reads the listing for
+ * the `.pfm` names and asks for the `.js` beside each one.
+ */
+export function wantedSource(request: Request): string | null {
+  const wanted = new URL(request.url).searchParams.get("file");
+  return wanted !== null && wanted.endsWith(".js") ? wanted.slice(0, -".js".length) : null;
+}
+
+/** The answer to a `?file=` that names nothing this download has. */
+export function noSuchFile(): Response {
+  return Response.json({ error: "No such file in this download." }, { status: 404 });
+}
+
+/**
+ * A pattern's JavaScript, as the pattern page shows it: the stored text, with
+ * the licence block and the credit that lib/community/license.ts writes into
+ * it. A page on another site draws the pattern from this (a large screen
+ * beside the panels does), which is why it is on the routes that answer any
+ * origin.
+ *
+ * Sent as text/plain with nosniff, never as a script type. This is code
+ * somebody uploaded, served from the site's own origin, and a browser must
+ * not run it from a `<script src>` there. `fetch()` reads it either way.
+ */
+export function sourceResponse(code: string): Response {
+  const bytes = new TextEncoder().encode(code);
+  return new Response(Buffer.from(bytes), {
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Length": String(bytes.byteLength),
+      "Cache-Control": "public, max-age=0, must-revalidate",
+    },
+  });
+}
+
+/**
  * The three ways a zip route hands over files: the archive, `?list=1` (names,
  * JSON) and `?file=<name>` (one member) — the last two for v3.2–3.3 consoles,
  * whose /patterns?src= fetched a listing and then each file instead of a zip.
@@ -305,7 +348,7 @@ export function filesResponse(
   }
   if (wanted !== null) {
     const entry = Object.prototype.hasOwnProperty.call(files, wanted) ? files[wanted] : undefined;
-    if (!entry) return Response.json({ error: "No such file in this download." }, { status: 404 });
+    if (!entry) return noSuchFile();
     return new Response(Buffer.from(entry), {
       headers: {
         "Content-Type": wanted.endsWith(".json")
