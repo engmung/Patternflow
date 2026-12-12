@@ -220,7 +220,8 @@
 }
 
 .photoTile:hover .photoImg,
-.postPhoto:hover .photoImg {
+.postPhoto:hover .photoImg,
+.scenePhoto:hover .photoImg {
   transform: scale(1.04);
 }
 
@@ -353,6 +354,99 @@
   margin: 0;
   color: var(--ink);
   text-wrap: pretty;
+}
+
+/* ── Use cases ── */
+
+/* Four real-world scenes under the maker's story: live MIDI performance, a
+   gallery sale, an exhibition collaboration and an eight-unit wall. Landscape
+   4 by 3 sets them apart from the 3 by 4 build wall and the 4 by 5 builder
+   posts. One column under 520px (with edge-to-edge photos on a phone), two
+   columns from 520px up. */
+.sceneGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pf-home-item);
+}
+
+.scene {
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pf-home-tight);
+}
+
+.scenePhoto {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--cream-2);
+  text-decoration: none;
+}
+
+.scenePhoto:hover {
+  text-decoration: none;
+}
+
+.wrap .scenePhoto:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (max-width: 599px) {
+  .scenePhoto {
+    margin: 0 -24px;
+  }
+}
+
+@container (min-width: 520px) {
+  .sceneGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--pf-home-head);
+    row-gap: var(--pf-home-item);
+  }
+
+  .scenePhoto {
+    margin: 0;
+  }
+}
+
+.sceneBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--pf-home-small);
+  line-height: 1.55;
+}
+
+.sceneTitle {
+  display: block;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.scenePlace {
+  display: block;
+  color: var(--ink-muted);
+}
+
+.sceneNote {
+  margin: 4px 0 0;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.sceneNote a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  white-space: nowrap;
+}
+
+.sceneNote a:hover {
+  color: var(--ink-muted);
 }
 
 /* ── Q&A accordion ── */

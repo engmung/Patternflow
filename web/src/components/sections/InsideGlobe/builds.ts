@@ -682,6 +682,7 @@ export const builds: Build[] = [
     description:
       'Seoul Design Festival 2026 at COEX, 26 to 29 November, in half of a booth shared with TOSO. Eight Patternflows hung on the wall for visitors to play, run together with Patternflow Ensemble so their patterns could be switched all at once while they were introduced. A lot of people came by, and it was four days of explaining how it works and of meeting people.',
     links: [
+      { href: 'https://www.instagram.com/p/DgTXBUSSGrv/', label: 'Eight units on Instagram' },
       { href: 'https://github.com/engmung/patternflow-exhibition-2026/tree/main/ensemble', label: 'Patternflow Ensemble on GitHub' },
     ],
     images: [

@@ -161,12 +161,13 @@ describe('HomeOverview', () => {
     render(<HomeOverview />);
     const titles = within(section('About Patternflow')).getAllByRole('heading', { level: 2 });
     const wall = within(section('Community builds')).getByRole('heading', { level: 2 });
-    for (const h of [wall, ...titles]) {
+    const cases = within(section('Use cases')).getByRole('heading', { level: 2 });
+    for (const h of [wall, ...titles, cases]) {
       expect(h.classList.contains('display')).toBe(true);
       expect(h.classList.contains('kicker')).toBe(false);
     }
     for (const h of titles) expect(h.classList.contains('blockTitle')).toBe(true);
-    for (const region of ['Questions', 'In the Press']) {
+    for (const region of ['Questions', 'Next steps', 'In the Press']) {
       const name = within(section(region)).getByRole('heading', { level: 2 });
       expect(name.classList.contains('kicker')).toBe(true);
     }
@@ -223,6 +224,7 @@ describe('HomeOverview', () => {
     expect(regions).toEqual([
       'Community builds',
       'About Patternflow',
+      'Use cases',
       'Questions',
       'Next steps',
       'In the Press',
@@ -331,13 +333,36 @@ describe('HomeOverview', () => {
     }
   });
 
-  it('leaves the three builds whose words are below off the wall, so none is on the page twice', () => {
+  it('leaves builds shown in the posts or Use cases off the wall, so none is on the page twice', () => {
     render(<HomeOverview />);
     const wall = within(section('Community builds'))
       .getAllByRole('link')
       .map((a) => a.getAttribute('href'));
-    for (const slug of QUOTED) {
+    for (const slug of [...QUOTED, 'dmitryleeo-russia']) {
       expect(wall).not.toContain(`/inside/${slug}`);
+    }
+  });
+
+  it('shows four real-world cases under Use cases, with the eight-unit wall linked to Instagram', () => {
+    render(<HomeOverview />);
+    const world = section('Use cases');
+    const figures = [...world.querySelectorAll('figure')];
+    expect(figures).toHaveLength(4);
+    expect(figures.map((f) => f.querySelector('.sceneTitle')?.textContent)).toEqual([
+      "Dmitry Lee'O",
+      'USER EXPERIENCE',
+      'Anbu exhibition',
+      'Seoul Design Festival',
+    ]);
+    const photoLinks = figures.map((f) => f.querySelector('a.scenePhoto')?.getAttribute('href'));
+    expect(photoLinks).toEqual([
+      '/inside/dmitryleeo-russia',
+      '/inside/seunghun-san-francisco',
+      '/inside/seunghun-anbu-seoul',
+      'https://www.instagram.com/p/DgTXBUSSGrv/',
+    ]);
+    for (const figure of figures) {
+      expect(within(figure).getByRole('img')).toBeTruthy();
     }
   });
 
@@ -525,12 +550,13 @@ describe('HomeOverview', () => {
 
   it('names every section under the hero with a heading, in the order they stand', () => {
     render(<HomeOverview />);
-    const named = ['Community builds', 'Questions', 'Next steps', 'In the Press'].map(
+    const named = ['Community builds', 'Use cases', 'Questions', 'Next steps', 'In the Press'].map(
       (region) => within(section(region)).getByRole('heading', { level: 2 }).textContent,
     );
     const handBuilt = builds.filter((b) => b.kind === 'build' && b.category !== 'in-use');
     expect(named).toEqual([
       `Built by hand in ${countCountries(handBuilt)} countries`,
+      'Use cases',
       'Questions',
       'Next steps',
       'In the Press',

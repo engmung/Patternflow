@@ -59,7 +59,20 @@ interface Question {
   a: ReactNode;
 }
 
+interface SceneItem {
+  slug: string;
+  photo: number;
+  position: string;
+  title: string;
+  place: string;
+  // Direct link for the photo. Defaults to /inside/<slug>.
+  href?: string;
+  ariaLabel?: string;
+  note: ReactNode;
+}
+
 const SHOT_COUNT = 12;
+const away = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 // The maker's three blocks, each with one builder's build and words under
 // it. Each post shows what the block over it says. jof's Patternflood, a
@@ -187,11 +200,11 @@ function litPhotos(build: (typeof COMMUNITY_BUILDS)[number]) {
   return lit ? lit.map((i) => build.images![i]).filter(Boolean) : build.images!;
 }
 
-// The three builds whose words stand further down, each over its own photo,
-// are left out of it, so no build is on the page twice, and so is a build
-// with no lit photo: 15 of the 19 on 12 December 2026.
+// The builds shown in the builder posts and in Use cases below are
+// left out of the wall, so no build appears on the page twice, and so is a
+// build with no lit photo: 14 of the 19 on 13 December 2026.
 function pickRandomShots(count: number): BuildShot[] {
-  const pool = COMMUNITY_BUILDS.filter((b) => !QUOTED.has(b.slug) && litPhotos(b).length > 0);
+  const pool = COMMUNITY_BUILDS.filter((b) => !SHOWN_BELOW.has(b.slug) && litPhotos(b).length > 0);
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -241,7 +254,85 @@ function wallInPage(): BuildShot[] | null {
 
 const wallShots = () => (pickedShots ??= wallInPage() ?? pickRandomShots(SHOT_COUNT));
 
-const QUOTED = new Set(POSTER_BLOCKS.map((block) => block.voice.slug));
+// Real spaces where Patternflow lives: live MIDI performance, the first
+// signed gallery sale, an exhibition collaboration and an eight-unit wall.
+const SCENES: SceneItem[] = [
+  {
+    slug: 'dmitryleeo-russia',
+    photo: 2,
+    position: '50% 48%',
+    title: "Dmitry Lee'O",
+    place: 'Moscow · Cubase & RTP-MIDI',
+    note: (
+      <>
+        Connected to Cubase over RTP-MIDI for live electronic sets on{' '}
+        <a href="https://www.youtube.com/@dmitryleeo" {...away}>
+          YouTube
+        </a>
+        .
+      </>
+    ),
+  },
+  {
+    slug: 'seunghun-san-francisco',
+    photo: 0,
+    position: '50% 70%',
+    title: 'USER EXPERIENCE',
+    place: 'San Francisco · Gallery & first sale',
+    note: (
+      <>
+        First Patternflow sold as a signed work ($500), shown at{' '}
+        <a href="https://www.instagram.com/userexperience.place" {...away}>
+          USER EXPERIENCE
+        </a>
+        .
+      </>
+    ),
+  },
+  {
+    slug: 'seunghun-anbu-seoul',
+    photo: 0,
+    position: '50% 76%',
+    title: 'Anbu exhibition',
+    place: 'Seoul · Visually impaired artists',
+    note: (
+      <>
+        Visitors played the artists&rsquo; works as patterns with Ableton Live.{' '}
+        <a href="https://github.com/engmung/patternflow-exhibition-2026" {...away}>
+          Setup on GitHub
+        </a>
+        .
+      </>
+    ),
+  },
+  {
+    slug: 'seunghun-sdf-seoul',
+    photo: 2,
+    position: '50% 50%',
+    title: 'Seoul Design Festival',
+    place: 'COEX, Seoul · Eight units synced',
+    href: 'https://www.instagram.com/p/DgTXBUSSGrv/',
+    ariaLabel: 'Watch eight Patternflows running together at Seoul Design Festival on Instagram',
+    note: (
+      <>
+        Eight units synced with Patternflow Ensemble.{' '}
+        <a href="https://www.instagram.com/p/DgTXBUSSGrv/" {...away}>
+          Watch on Instagram
+        </a>
+        .
+      </>
+    ),
+  },
+];
+
+const SHOWN_BELOW = new Set([
+  ...POSTER_BLOCKS.map((block) => block.voice.slug),
+  ...SCENES.map((scene) => scene.slug),
+]);
+
+function sceneImage(item: SceneItem) {
+  return builds.find((b) => b.slug === item.slug)?.images?.[item.photo] ?? null;
+}
 
 // The width a post's photo is drawn at, times its zoom. On a phone it is the
 // screen's width, written calc(100vw): next/image reads a bare 100vw as the
@@ -367,8 +458,6 @@ function pressTone(dark: number): number {
 
 const githubClick = () =>
   captureEvent('github_cta_clicked', { surface: 'home_faq', destination: 'github_repository' });
-
-const away = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 // The questions someone from Instagram asks first, in that order: can I have
 // one, can I make one if I have never built anything, how, then patterns,
@@ -605,6 +694,51 @@ export default function HomeOverview() {
                   <blockquote className={styles.postText}>{item.voice.quote}</blockquote>
                 </figure>
               </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Use cases — real spaces, live rigs, galleries and installations */}
+      <section className={styles.section} aria-label="Use cases">
+        <h2 className={`${styles.display} ${styles.displayHead}`}>Use cases</h2>
+
+        <div className={styles.sceneGrid}>
+          {SCENES.map((item) => {
+            const image = sceneImage(item);
+            const photo = image && (
+              <Image
+                src={image.src}
+                alt={image.alt}
+                fill
+                sizes={postSizes()}
+                style={{ objectPosition: item.position }}
+                className={styles.photoImg}
+              />
+            );
+            return (
+              <figure key={item.slug} className={styles.scene}>
+                {photo &&
+                  (item.href ? (
+                    <a
+                      href={item.href}
+                      {...away}
+                      aria-label={item.ariaLabel ?? item.title}
+                      className={styles.scenePhoto}
+                    >
+                      {photo}
+                    </a>
+                  ) : (
+                    <TabLink href={`/inside/${item.slug}`} className={styles.scenePhoto}>
+                      {photo}
+                    </TabLink>
+                  ))}
+                <figcaption className={styles.sceneBody}>
+                  <span className={styles.sceneTitle}>{item.title}</span>
+                  <span className={styles.scenePlace}>{item.place}</span>
+                  <p className={styles.sceneNote}>{item.note}</p>
+                </figcaption>
+              </figure>
             );
           })}
         </div>
