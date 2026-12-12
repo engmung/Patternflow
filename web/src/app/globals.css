@@ -233,12 +233,12 @@
   }
   @media (max-width: 900px) {
     :root {
-      /* 22px, and less under a 344px column, where the hero's first line
-         would otherwise break: 6.4cqi keeps "An open-source LED
-         synthesizer." on one line from a 280px screen up. Past a 396px
-         column it grows as the desktop's does (5.55cqi), so a tablet's
-         560px column sets it at 31px under an 88px wordmark. */
-      --pf-home-display: max(min(22px, 6.4cqi), 5.55cqi);
+      /* 21px at most, and 5.65cqi on phones so "An open-source LED
+         synthesizer." keeps roughly 20% slack on the right and never wraps in
+         Instagram's in-app WebView when system font zoom or OS font metrics
+         widen it. Past a 378px column it grows as the desktop's does
+         (5.55cqi), so a tablet's 560px column sets it at 31px. */
+      --pf-home-display: max(min(21px, 5.65cqi), 5.55cqi);
       --pf-home-sec: 48px;
       --pf-home-head: 20px;
       --pf-home-item: 32px;
@@ -257,6 +257,8 @@
     font-weight: 400;
     font-size: 16px;
     line-height: 1.45;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     text-rendering: geometricPrecision;
   }
@@ -410,6 +412,9 @@
     border: 1px solid var(--pf-rule);
     isolation: isolate;
   }
+  html[data-mobile-menu='open'] .hero-film iframe {
+    visibility: hidden;
+  }
   /* On a phone the frame runs from one edge of the screen to the other, as
      the wall of builds under it does, and drops the rule at edges that are
      the screen's. In the 342px column it was 342 by 194px, the one picture
@@ -484,15 +489,17 @@
       align-items: stretch;
       max-width: 560px;
       margin: 0 auto;
-      padding: 0 0 var(--pf-home-sec);
+      padding: 70px 0 var(--pf-home-sec);
       gap: 0;
       min-height: auto;
     }
 
-    /* The wordmark runs the column at every width, as on a desktop (its
-       15.75cqi stays under 64px on any phone). */
+    /* On mobile the mark sits in MobileHeader above the hero, so Patternflow
+       stands alone on the left edge with plenty of room on the right. The
+       kicker already splits its two lines with <br />, so text-wrap: balance
+       stays off here. */
+    .hero-mark { display: none; }
     .hero-copy h1 { margin: 0 0 10px; }
-    .hero-copy .kicker { text-wrap: balance; }
   }
 
   /* ───── Vertical Navigation Layout ───── */
@@ -2069,46 +2076,10 @@
       padding-bottom: 40px;
     }
 
-    /* The site's pages are the hero's first row on a phone: in the flow above
-       the wordmark, from the column's left edge to its right, Instagram last.
-       They were 11px words in the corner over the wordmark, 18px tall to a
-       finger. Each entry is 44px tall now and the words are 12px. The 6px at
-       each side of an entry is finger room too, and the row's negative margin
-       puts the first and last word back on the column's edges. These rules
-       are at the end of the file so that they follow the desktop ones. */
+    /* Below 900px MobileHeader carries the device mark and the site menu, so
+       the desktop corner links stay hidden here. */
     .hero-top-links {
-      position: static;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0;
-      margin: 0 -6px;
-      font-size: 12px;
-    }
-    .hero-top-links a {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      padding: 0 6px;
-    }
-    .hero-top-links .instagram-link svg {
-      width: 22px;
-      height: 22px;
-    }
-    /* 44px wide as well as tall: at 22px and its 6px sides it was 34. The
-       mark stays on the column's right edge. */
-    .hero-top-links .instagram-link {
-      min-width: 44px;
-      justify-content: flex-end;
-    }
-    /* From 600px the column is 552 to 560px, and spread across it the five
-       stood 81 to 104px apart at 768 (24 to 27px on a 390px phone). There
-       they gather on the right, as a desktop's do: 6px apart with 6px at each
-       side of a word, so a word is 18px from the next, a desktop's gap. */
-    @media (min-width: 600px) {
-      .hero-top-links {
-        justify-content: flex-end;
-        gap: 6px;
-      }
+      display: none;
     }
     /* One gutter. A tab's panel had 22px of its own inside .deck-content's
        24px (40px inside it from 761px up), so Build, Pattern and Inside began
@@ -2132,18 +2103,4 @@
     .panel-wrapper { transition: none; transform: none; }
     .viewer-panel.is-open { animation: none; }
     .mobile-bottom-nav { transition: none; }
-  }
-
-  /* Five entries need about 290px at 12px. Below 340px the words go back to
-     11px, set closer, with 3px at each side, and the row fits a 280px screen,
-     a folded phone's width. */
-  @media (max-width: 340px) {
-    .hero-top-links {
-      margin: 0 -3px;
-      font-size: 11px;
-      letter-spacing: 0.04em;
-    }
-    .hero-top-links a {
-      padding: 0 3px;
-    }
   }

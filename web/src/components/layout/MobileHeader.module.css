@@ -1,0 +1,170 @@
+/* Mobile-only fixed header bar and overlay sheet. Hidden above 900px, where
+   the desktop hero keeps the inline mark and top-right links. */
+.barWrap {
+  display: none;
+}
+
+.backdrop {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .barWrap {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    padding: env(safe-area-inset-top, 0px) 24px 0;
+    background: rgba(244, 239, 230, 0.92);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 560px;
+    height: 56px;
+    margin: 0 auto;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .brand:hover {
+    text-decoration: none;
+  }
+
+  .mark {
+    display: block;
+    height: 24px;
+    width: auto;
+  }
+
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .brand:focus-visible,
+  .toggle:focus-visible,
+  .link:focus-visible,
+  .awayRow a:focus-visible {
+    outline: 2px solid var(--pf-led);
+    outline-offset: 2px;
+  }
+
+  .menuIcon {
+    display: block;
+  }
+
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(20, 20, 20, 0.36);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    overflow-y: auto;
+  }
+
+  .sheet {
+    background: var(--cream);
+    border-bottom: 1px solid var(--rule);
+    padding: env(safe-area-inset-top, 0px) 24px 16px;
+    box-shadow: 0 12px 32px rgba(20, 20, 20, 0.14);
+  }
+
+  .sheetInner {
+    max-width: 560px;
+    margin: 0 auto;
+  }
+
+  .sheet .bar {
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .nav {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .item {
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+    font-family: var(--pretendard);
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .link:hover {
+    text-decoration: none;
+  }
+
+  .glyph {
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--ink-muted);
+  }
+
+  .awayRow {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 12px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .awayRow a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .awayRow a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+}

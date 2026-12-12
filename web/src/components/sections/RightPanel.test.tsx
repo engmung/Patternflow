@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { SectionContent } from '@/lib/content';
+import { useAppStore } from '@/store/useAppStore';
 import RightPanel from './RightPanel';
 
 // The section tabs on /, /build, /pattern and /inside. The desktop column and
@@ -25,6 +26,7 @@ vi.mock('@/lib/posthogEvents', () => ({ captureEvent: () => {} }));
 const content: SectionContent = { title: '', subtitle: '', content: '' };
 
 beforeEach(() => {
+  useAppStore.setState({ selectedBuildId: null, homeTab: 'hero' });
   vi.stubGlobal('matchMedia', (query: string) => ({
     media: query,
     matches: false,
@@ -122,5 +124,33 @@ describe('RightPanel', () => {
 
     fireEvent.click(within(desktop).getByRole('button', { name: 'Build' }));
     expect(panel).toHaveAttribute('data-active', 'false');
+  });
+
+  it('does not reset mobile scroll to top when opening Inside straight onto a picked build', () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      media: query,
+      matches: query === '(max-width: 900px)',
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+
+    renderAt('/', 'hero');
+    scrollTo.mockClear();
+
+    // Tapping a home build photo sets selectedBuildId before RightPanel's popstate opens Inside.
+    act(() => {
+      useAppStore.getState().setSelectedBuildId('mexico-alfredo');
+      window.history.pushState(null, '', '/inside/alfredo-mexico');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    // Opening another tab with no picked build still resets scroll to top.
+    const [, phone] = screen.getAllByRole('navigation', { name: 'Sections' });
+    fireEvent.click(within(phone).getByRole('button', { name: 'Build' }));
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
   });
 });

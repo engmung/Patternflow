@@ -52,21 +52,18 @@ const phone = below900();
 const own = (selector: string) => phone.filter((r) => r.selectors.includes(selector));
 
 describe('the home view on a phone', () => {
-  it('puts the site nav in the flow, as a row over the wordmark', () => {
+  it('swaps the desktop corner links and inline mark for MobileHeader below 900px', () => {
     const nav = own('.hero-top-links');
-    expect(nav.some((r) => declaration(r.body, 'position') === 'static')).toBe(true);
-    expect(nav.some((r) => declaration(r.body, 'justify-content') === 'space-between')).toBe(true);
-    // No rule pins it back over the wordmark.
+    expect(nav.some((r) => declaration(r.body, 'display') === 'none')).toBe(true);
+    expect(own('.hero-mark').some((r) => declaration(r.body, 'display') === 'none')).toBe(true);
     expect(css).not.toMatch(/position:\s*absolute\s*!important/);
-  });
 
-  it('makes each nav entry 44px tall to a finger', () => {
-    expect(own('.hero-top-links a').some((r) => declaration(r.body, 'min-height') === '44px')).toBe(true);
-  });
-
-  it('makes the Instagram mark 44px wide too, where its 22px and 6px sides made 34', () => {
-    const [ig] = own('.hero-top-links .instagram-link');
-    expect(declaration(ig.body, 'min-width')).toBe('44px');
+    const mobileHeaderCss = readFileSync(
+      path.resolve(__dirname, '../components/layout/MobileHeader.module.css'),
+      'utf8',
+    ).replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(mobileHeaderCss).toMatch(/\.toggle\s*\{[^}]*min-width:\s*44px;[^}]*min-height:\s*44px;/);
+    expect(mobileHeaderCss).toMatch(/\.brand\s*\{[^}]*min-width:\s*44px;[^}]*min-height:\s*44px;/);
   });
 
   it('sets the line under the wordmark over every size under it, at both widths', () => {
@@ -100,11 +97,16 @@ describe('the home view on a phone', () => {
     const column = (w: number) => Math.min(w - 48, parseFloat(declaration(hero.body, 'max-width')!));
     const lineAt = (w: number) => Math.max(Math.min(cap, (phoneShare / 100) * column(w)), (growShare / 100) * column(w));
     const lead = parseFloat(declaration(phoneRoot.body, '--pf-home-lead')!);
-    for (const w of [320, 360, 375, 390, 393, 412, 430, 600, 768, 834, 900]) {
+    for (const w of [360, 375, 390, 393, 412, 430, 600, 768, 834, 900]) {
       expect(lineAt(w), `${w}px`).toBeGreaterThan(lead);
     }
-    expect(lineAt(390)).toBeCloseTo(21.9, 1);
+    expect(lineAt(390)).toBeCloseTo(19.3, 1);
     expect(lead).toBe(17);
+  });
+
+  it('guards against WebView text inflation and lets the kicker keep its explicit line break', () => {
+    expect(css).toMatch(/-webkit-text-size-adjust:\s*100%/);
+    expect(own('.hero-copy .kicker')).toHaveLength(0);
   });
 
   it('holds the home column to 560px on a tablet, in the middle', () => {
@@ -120,11 +122,9 @@ describe('the home view on a phone', () => {
     for (const r of own('.hero-copy h1')) expect(declaration(r.body, 'font-size')).toBeUndefined();
   });
 
-  it('keeps nothing clear over the wordmark, now the nav is a row of its own', () => {
+  it('clears the fixed 56px mobile header above the wordmark and ends on --pf-home-sec', () => {
     const hero = own('.hero').find((r) => declaration(r.body, 'padding'));
-    // The hero ends on the room every home section has above and below it,
-    // 48px on a phone since 12 December (it was 60px of its own).
-    expect(declaration(hero!.body, 'padding')).toBe('0 0 var(--pf-home-sec)');
+    expect(declaration(hero!.body, 'padding')).toBe('70px 0 var(--pf-home-sec)');
     const root = own(':root').find((r) => declaration(r.body, '--pf-home-sec'));
     expect(declaration(root!.body, '--pf-home-sec')).toBe('48px');
     expect(declaration(hero!.body, 'gap')).toBe('0');

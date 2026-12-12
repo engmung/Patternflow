@@ -195,7 +195,7 @@ describe('HomeOverview', () => {
     );
     expect(globals).toMatch(/\.hero-copy \.kicker\s*\{[^}]*font-size: var\(--pf-home-display\);/);
     expect(globals).toMatch(/--pf-home-display: clamp\(23px, 5\.55cqi, 40px\);/);
-    expect(globals).toMatch(/--pf-home-display: max\(min\(22px, 6\.4cqi\), 5\.55cqi\);/);
+    expect(globals).toMatch(/--pf-home-display: max\(min\(21px, 5\.65cqi\), 5\.55cqi\);/);
     // The poster size, one value for every width: 32px on a 342px phone
     // column and a 312px one, 54px in a 1440px window's 577px column.
     const poster = globals.match(/--pf-home-poster: clamp\((\d+)px, ([\d.]+)cqi, (\d+)px\);/)!;
