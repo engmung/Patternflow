@@ -100,7 +100,7 @@ export default function MobileHeader() {
     <>
       <header className={styles.barWrap}>
         <div className={styles.bar}>
-          <Link href="/" className={styles.brand} aria-label="Patternflow home" onClick={onBrandClick}>
+          <Link href="/" prefetch={false} className={styles.brand} aria-label="Patternflow home" onClick={onBrandClick}>
             <Mark />
           </Link>
           <button
@@ -133,7 +133,7 @@ export default function MobileHeader() {
             <div className={styles.sheet}>
               <div className={styles.sheetInner}>
                 <div className={styles.bar}>
-                  <Link href="/" className={styles.brand} aria-label="Patternflow home" onClick={onBrandClick}>
+                  <Link href="/" prefetch={false} className={styles.brand} aria-label="Patternflow home" onClick={onBrandClick}>
                     <Mark />
                   </Link>
                   <button
