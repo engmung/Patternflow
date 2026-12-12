@@ -546,6 +546,22 @@ export async function loadPatternSources(ids: string[]): Promise<Map<string, Pat
 }
 
 /**
+ * A public pattern's JavaScript, or null when there is no such pattern or it
+ * is not public. Read apart from loadPatternSources because only a
+ * `?file=<slug>.js` wants it: a deck of thirty patterns should not carry
+ * thirty sources through every status poll. Visibility is read again here, so
+ * a pattern that went private a moment ago gives nothing.
+ */
+export async function loadPatternCode(id: string): Promise<string | null> {
+  const [row] = await getDb()
+    .select({ code: patterns.code, visibility: patterns.visibility })
+    .from(patterns)
+    .where(eq(patterns.id, id))
+    .limit(1);
+  return row && row.visibility === "public" ? row.code : null;
+}
+
+/**
  * Warm the cache for one pattern right after its header changed — the eager
  * half of "compile once": the next person to press Download finds it built.
  *

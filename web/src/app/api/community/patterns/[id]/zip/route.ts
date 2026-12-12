@@ -2,6 +2,7 @@ import { communityEnabled } from "@/lib/community/server/db";
 import {
   buildsEnabled,
   currentBuilderRev,
+  loadPatternCode,
   loadPatternSources,
   lookupModule,
   requestBake,
@@ -15,7 +16,10 @@ import {
   buildingResponse,
   composeSidecar,
   filesResponse,
+  noSuchFile,
   publicOptions,
+  sourceResponse,
+  wantedSource,
 } from "@/lib/community/server/modulePack";
 
 // GET /api/community/patterns/[id]/zip — one pattern, ready to install.
@@ -35,7 +39,10 @@ import {
 // changed the toolchain — is queued for a bake here, charged to its owner,
 // and answered 202 until it lands.
 //
-//   200  the zip (or ?list=1 / ?file=<name>, for v3.2–3.3 consoles)
+//   200  the zip (or ?list=1 / ?file=<name>, for v3.2–3.3 consoles), or
+//        ?file=<slug>.js: the pattern's JavaScript, for a page that draws it.
+//        That one is in neither the zip nor the listing (wantedSource in
+//        modulePack.ts says why)
 //   202  building — JSON, or a self-refreshing page for a person's browser
 //   404  no such pattern, or it is not public (the same answer, on purpose)
 //   409  the pattern has no firmware header
@@ -134,6 +141,12 @@ async function handleGet(request: Request, context: { params: Promise<{ id: stri
   const [slug] = assignPackSlugs([row.slug]);
   if (wantStatus) {
     return Response.json({ state: "ready", slug, bytes: row.bytes ?? row.pfm.byteLength }, { headers: NO_STORE });
+  }
+
+  const stem = wantedSource(request);
+  if (stem !== null) {
+    const code = stem === slug ? await loadPatternCode(id) : null;
+    return code === null ? noSuchFile() : sourceResponse(code);
   }
 
   if (rev) await touchModules([sha], rev);

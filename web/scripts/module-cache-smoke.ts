@@ -160,7 +160,7 @@ async function main() {
       id,
       userId,
       title,
-      code: "// js",
+      code: `// js of ${id}\n`,
       codeCpp,
       license,
       visibility,
@@ -433,10 +433,34 @@ async function main() {
   const one = await patternZip("p-author", "?file=wave.pfm");
   check("?file= hands over one member", Buffer.from(await one.arrayBuffer()).equals(Buffer.from(waveRow!.pfm!)), true);
   check("?file= for anything else is 404", (await patternZip("p-author", "?file=../../etc/passwd")).status, 404);
+
+  // The JavaScript beside the module, for a page on another site that draws
+  // the pattern. A file:// page sends "Origin: null".
+  const sourceFrom = (origin: string | null) =>
+    patternZipRoute.GET(
+      new Request("http://localhost:3000/api/community/patterns/p-author/zip?file=wave.js", {
+        headers: origin === null ? {} : { origin },
+      }),
+      { params: Promise.resolve({ id: "p-author" }) },
+    );
+  const sourceJs = await sourceFrom(null);
+  check(
+    "?file=<slug>.js is the pattern's JavaScript, as text a browser will not run",
+    [sourceJs.status, sourceJs.headers.get("content-type"), sourceJs.headers.get("x-content-type-options")],
+    [200, "text/plain; charset=utf-8", "nosniff"],
+  );
+  check("…the stored text, to the byte", await sourceJs.text(), "// js of p-author\n");
+  for (const origin of ["null", "https://somebody-else.example"]) {
+    const answer = await sourceFrom(origin);
+    check(`…and a page with Origin ${origin} gets it`, [answer.status, answer.headers.get("access-control-allow-origin"), await answer.text()], [200, "*", "// js of p-author\n"]);
+  }
+  check("…but it is not in the listing a board installs from", (await (await patternZip("p-author", "?list=1")).json()).files.some((name: string) => name.endsWith(".js")), false);
+  check("?file= for another pattern's .js is 404", (await patternZip("p-author", "?file=secret.js")).status, 404);
   const options = patternZipRoute.OPTIONS();
   check("OPTIONS answers the preflight", [options.status, options.headers.get("access-control-allow-origin")], [204, "*"]);
 
   check("a private pattern is not found", (await patternZip("p-private")).status, 404);
+  check("…and neither is its JavaScript", (await patternZip("p-private", "?file=secret.js")).status, 404);
   check("…nor is its status", (await patternZip("p-private", "?status=1")).status, 404);
   check("a missing pattern is not found", (await patternZip("p-nope")).status, 404);
   const noHeader = await patternZip("p-nohdr");
@@ -464,6 +488,7 @@ async function main() {
   const oldConsole = await patternZip("p-port", "?list=1");
   check("an old console's ?list=1 while building is a 503, not a 2xx it misreads", [oldConsole.status, oldConsole.headers.get("retry-after"), (await oldConsole.json()).state], [503, "2", "building"]);
   check("…and so is its ?file=", (await patternZip("p-port", "?file=ported_glow.pfm")).status, 503);
+  check("…the .js too: its name is the module's, and there is no module yet", (await patternZip("p-port", "?file=ported_glow.js")).status, 503);
   const portBakes = await db.select().from(schema.builds).where(and(eq(schema.builds.kind, "bake"), eq(schema.builds.status, "queued")));
   check("three requests, one bake", portBakes.length, 1);
   check("the port's bake is charged to the porter, not the author", portBakes[0]?.userId, "u-bob");
@@ -545,7 +570,24 @@ async function main() {
   check("the renamed module's sidecar names its own file", [renamed.slug, renamed.module, renamed.name], ["wave_2", "wave_2.pfm", "Wave"]);
   check("…and credits its own author", renamed.author, "Carol");
   check("the deck pack is deterministic", Buffer.from(deckBytes).equals(Buffer.from(new Uint8Array(await (await deckZip("d-one")).arrayBuffer()))), true);
-  check("?list=1 works for a deck too", (await (await deckZip("d-one", "?list=1")).json()).files.includes("catalog.txt"), true);
+  const deckList: string[] = (await (await deckZip("d-one", "?list=1")).json()).files;
+  check("?list=1 works for a deck too", deckList.includes("catalog.txt"), true);
+  check("…and lists no .js", deckList.some((name) => name.endsWith(".js")), false);
+  const deckJs = async (name: string) => {
+    const answer = await deckZip("d-one", `?file=${name}`);
+    return [answer.status, answer.status === 200 ? await answer.text() : null];
+  };
+  check("a deck hands over each pattern's JavaScript by its module's name", await deckJs("wave.js"), [200, "// js of p-author\n"]);
+  check("…the renamed duplicate its own", await deckJs("wave_2.js"), [200, "// js of p-dup\n"]);
+  check("…a port the pattern's, not the porter's header", await deckJs("ported_glow.js"), [200, "// js of p-port\n"]);
+  check("…and nothing for a slot it left out", await deckJs("secret.js"), [404, null]);
+  check("…or for a name that is no module", await deckJs("catalog.js"), [404, null]);
+  const deckJsAnswer = await deckZip("d-one", "?file=wave.js");
+  check("public CORS on a deck's .js", [deckJsAnswer.headers.get("access-control-allow-origin"), deckJsAnswer.headers.get("content-type")], ["*", "text/plain; charset=utf-8"]);
+  // A pattern that goes private after the deck was put together gives nothing.
+  await db.update(schema.patterns).set({ visibility: "private" }).where(eq(schema.patterns.id, "p-fresh"));
+  check("a slot whose pattern went private gives no .js", await deckJs("fresh_air.js"), [404, null]);
+  await db.update(schema.patterns).set({ visibility: "public" }).where(eq(schema.patterns.id, "p-fresh"));
 
   const empty = await deckZip("d-empty0000");
   check("nothing installable is 409 empty", [empty.status, (await empty.json()).state], [409, "empty"]);
