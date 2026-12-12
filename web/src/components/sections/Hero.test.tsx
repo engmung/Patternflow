@@ -243,7 +243,17 @@ describe('Hero', () => {
     expect(img?.getAttribute('alt')).toBe('Patternflow physical device');
     expect(img?.getAttribute('src')).toMatch(/^\/_next\/image\?url=%2Fproduct_v2\.jpg&/);
     expect(img?.getAttribute('srcset')).toContain('/_next/image?url=%2Fproduct_v2.jpg&w=1080&q=75 1080w');
-    expect(img?.getAttribute('sizes')).toBe('(max-width: 900px) calc(100vw - 48px), 580px');
+    // Under 600px the frame runs the screen's width, past the gutters. The
+    // photo is drawn 1.5 times the frame's width, so it asks for that: a
+    // 390px phone at 2x takes the 1200w file, where it took 828w for a
+    // photo drawn at 1,170 device pixels. Each width is in calc(): next/image
+    // reads a bare 100vw as the smallest the photo is drawn at.
+    expect(img?.getAttribute('sizes')).toBe(
+      '(max-width: 599px) calc(100vw * 1.5), (max-width: 900px) calc((100vw - 48px) * 1.5), 870px',
+    );
+    expect(img?.getAttribute('srcset')).toContain('/_next/image?url=%2Fproduct_v2.jpg&w=1200&q=75 1200w');
+    expect(img?.getAttribute('style')).toContain('transform:scale(1.5)');
+    expect(img?.getAttribute('style')).toContain('transform-origin:58% 69%');
     expect(img?.getAttribute('loading')).toBe('eager');
     expect(img?.getAttribute('fetchpriority')).toBe('high');
     expect(html).not.toMatch(/(src|srcSet|imageSrcSet)="\/product_v2\.jpg"/);

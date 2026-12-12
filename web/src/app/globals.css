@@ -190,15 +190,38 @@
        question) has --pf-home-row above and below. Three sizes of type
        under the hero, lead, body and small, and the mono of the kickers.
        The hero's line under the wordmark (32px at 1440, 22px on a phone)
-       is the biggest of them, since it says what Patternflow is. A fourth
-       size, a bold title of 20 to 24px, stood over each block of the
-       maker's prose until 12 December 2026, a step under the line, and
-       read as a product's three features. The phone's values are at 900px
-       below. Running text
+       is the biggest of them, since it says what Patternflow is. That size
+       is --pf-home-display, worked out from the column (32px at 1440, 22px
+       on a phone). The four steps' titles under the wall (HomeLoop) take
+       it too, in bold: what you can do, at the size of what it is. Every
+       section's name was the 13px mono kicker until 12 December 2026,
+       ten of them down a 390px phone's 4,194px page, and nothing between
+       the wordmark and the 17px text said anything louder.
+       The line over the wall and the titles of the maker's three blocks
+       are the one size between the wordmark and the hero's line,
+       --pf-home-poster. The line over the wall stood at the hero's line's
+       size, in bold, until 13 December. The phone's values are at 900px
+       below.
+       Running text
        stops at --pf-home-measure, 34em of its own size, the line the
        builders' words already kept: on a 1920px screen and an 834px tablet
        the prose ran 81 to 88 characters a line. */
     --pf-home-measure: 34em;
+    /* A third of the wordmark (32px at 1440, 40px at most), and never under
+       23px, where a 360px column (a 1024px window) still keeps the hero's
+       line to two. At 28px it was four lines there. The column is the
+       nearest container, the hero's copy, 577px at 1440. */
+    --pf-home-display: clamp(23px, 5.55cqi, 40px);
+    /* The line over the wall and the maker's three titles. The maker's own
+       page called the three blocks "Poster text", and they were set at the
+       display size, 22px on a 390px phone, as loud as the line over the
+       wall and the steps' name. Down a phone they stood as three more
+       section names, in the one stretch of 1,470px with no photo in it.
+       At 9.4cqi they are 32px on a phone and 54px at 1440, three fifths of
+       the wordmark, and never under 32px, where "Media art, made easy to
+       make" is two lines on a 360px phone. One value for every width: the
+       column sets it. */
+    --pf-home-poster: clamp(32px, 9.4cqi, 56px);
     --pf-home-sec: 64px;
     --pf-home-head: 24px;
     --pf-home-item: 40px;
@@ -210,6 +233,12 @@
   }
   @media (max-width: 900px) {
     :root {
+      /* 22px, and less under a 344px column, where the hero's first line
+         would otherwise break: 6.4cqi keeps "An open-source LED
+         synthesizer." on one line from a 280px screen up. Past a 396px
+         column it grows as the desktop's does (5.55cqi), so a tablet's
+         560px column sets it at 31px under an 88px wordmark. */
+      --pf-home-display: max(min(22px, 6.4cqi), 5.55cqi);
       --pf-home-sec: 48px;
       --pf-home-head: 20px;
       --pf-home-item: 32px;
@@ -361,17 +390,36 @@
     width: auto;
     color: var(--ink);
   }
-  /* A third of the wordmark (32px at 1440, 40px at most), and never under
-     23px, where a 360px column (a 1024px window) still keeps it to two
-     lines. At 28px it was four lines there. */
+  /* At --pf-home-display, worked out from the hero's own column. */
   .hero-copy .kicker {
     font-family: var(--pretendard);
-    font-size: clamp(23px, 5.55cqi, 40px);
+    font-size: var(--pf-home-display);
     font-weight: 400;
     color: var(--ink);
     margin-bottom: var(--pf-home-head);
     letter-spacing: -0.015em;
     line-height: 1.24;
+  }
+  /* The film's frame, 16 by 9, over the poster, the embed, the link and the
+     button. A 1px rule round it keeps the pale studio poster off the cream
+     where it stands in the column. */
+  .hero-film {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--pf-rule);
+    isolation: isolate;
+  }
+  /* On a phone the frame runs from one edge of the screen to the other, as
+     the wall of builds under it does, and drops the rule at edges that are
+     the screen's. In the 342px column it was 342 by 194px, the one picture
+     on a 390px phone's first screen that stopped short of the edges the
+     photos under it run to. It is 390 by 219px now. */
+  @media (max-width: 599px) {
+    .hero-film {
+      margin: 0 -24px;
+      border: 0;
+    }
   }
   /* Stop and Play for the hero video, in its bottom-right corner. Dark with a
      light rule, so it shows on the poster and on the video. 44px square, the
@@ -444,12 +492,7 @@
     /* The wordmark runs the column at every width, as on a desktop (its
        15.75cqi stays under 64px on any phone). */
     .hero-copy h1 { margin: 0 0 10px; }
-    /* 22px, and less under a 344px column, where the first line would
-       otherwise break: 6.4cqi keeps "An open-source LED synthesizer." on
-       one line from a 280px screen up. Past a 396px column it grows as
-       the desktop's does (5.55cqi), so a tablet's 560px column sets it at
-       31px under an 88px wordmark. */
-    .hero-copy .kicker { font-size: max(min(22px, 6.4cqi), 5.55cqi); text-wrap: balance; }
+    .hero-copy .kicker { text-wrap: balance; }
   }
 
   /* ───── Vertical Navigation Layout ───── */
