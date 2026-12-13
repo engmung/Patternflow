@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { SectionContent } from '@/lib/content';
 import { useAppStore } from '@/store/useAppStore';
 import RightPanel from './RightPanel';
+import TabLink from './TabLink';
 
 // The section tabs on /, /build, /pattern and /inside. The desktop column and
 // the phone's bar are two navs with one label, and CSS shows one at a time;
@@ -10,7 +11,9 @@ import RightPanel from './RightPanel';
 // the panel under them is the page's main landmark.
 
 vi.mock('./Hero', () => ({ default: () => <section>hero</section> }));
-vi.mock('./HomeOverview', () => ({ default: () => null }));
+vi.mock('./HomeOverview', () => ({
+  default: () => <TabLink href="/inside/alfredo-mexico">Mexico City</TabLink>,
+}));
 vi.mock('../layout/Footer', () => ({ default: () => null }));
 vi.mock('./BuildPanel', () => ({ default: () => <section>build panel</section> }));
 vi.mock('./PatternPanel', () => ({
@@ -58,9 +61,9 @@ describe('RightPanel', () => {
     renderAt('/build', 'build');
     const navs = screen.getAllByRole('navigation', { name: 'Sections' });
     expect(navs).toHaveLength(2);
-    for (const nav of navs) {
+    for (const [index, nav] of navs.entries()) {
       expect(pressed(nav)).toEqual(['Build']);
-      for (const name of ['Pattern', 'Inside']) {
+      for (const name of [index === 0 ? 'Pattern' : 'Play', 'Inside']) {
         expect(within(nav).getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false');
       }
     }
@@ -80,7 +83,7 @@ describe('RightPanel', () => {
     const build = within(phone).getByRole('button', { name: 'Build' });
     expect(build).toHaveTextContent('✕');
     expect(build.querySelector('[aria-hidden="true"]')).toHaveTextContent('✕');
-    for (const name of ['Pattern', 'Inside']) {
+    for (const name of ['Play', 'Inside']) {
       expect(within(phone).getByRole('button', { name })).not.toHaveTextContent('✕');
     }
 
@@ -96,12 +99,41 @@ describe('RightPanel', () => {
 
     fireEvent.click(within(desktop).getByRole('button', { name: 'Pattern' }));
     expect(pressed(desktop)).toEqual(['Pattern']);
-    expect(pressed(phone)).toEqual(['Pattern']);
+    expect(pressed(phone)).toEqual(['Play']);
     expect(window.location.pathname).toBe('/pattern');
 
     fireEvent.click(within(desktop).getByRole('button', { name: 'Pattern' }));
     expect(pressed(desktop)).toEqual([]);
     expect(window.location.pathname).toBe('/');
+  });
+
+  it('labels the phone tab Play and shows the close mark only while it is open', () => {
+    renderAt('/', 'hero');
+    const play = screen.getByRole('button', { name: 'Play' });
+    expect(play).toHaveTextContent(/^Play$/);
+    expect(play.querySelector('svg')).toBeNull();
+    fireEvent.click(play);
+    expect(window.location.pathname).toBe('/pattern');
+    expect(play).toHaveAttribute('aria-pressed', 'true');
+    expect(play).toHaveTextContent('✕');
+    fireEvent.click(play);
+    expect(play).toHaveTextContent(/^Play$/);
+    expect(window.location.pathname).toBe('/');
+  });
+
+  it('restores the desktop reading position after visiting more than one tab', () => {
+    renderAt('/', 'hero');
+    const main = screen.getByRole('main');
+    main.scrollTop = 4251;
+    fireEvent.click(screen.getByRole('link', { name: 'Mexico City' }));
+    expect(main.scrollTop).toBe(0);
+    main.scrollTop = 100;
+    const [desktop] = screen.getAllByRole('navigation', { name: 'Sections' });
+    const pattern = within(desktop).getByRole('button', { name: 'Pattern' });
+    fireEvent.click(pattern);
+    expect(main.scrollTop).toBe(0);
+    fireEvent.click(pattern);
+    expect(main.scrollTop).toBe(4251);
   });
 
   it('puts the panels in one main, outside the tabs', () => {
@@ -125,17 +157,68 @@ describe('RightPanel', () => {
     fireEvent.click(within(desktop).getByRole('button', { name: 'Build' }));
     expect(panel).toHaveAttribute('data-active', 'false');
   });
+});
 
-  it('does not reset mobile scroll to top when opening Inside straight onto a picked build', () => {
-    const scrollTo = vi.fn();
-    vi.stubGlobal('scrollTo', scrollTo);
+describe('RightPanel on a phone', () => {
+  beforeEach(() => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       media: query,
       matches: query === '(max-width: 900px)',
       addEventListener: () => {},
       removeEventListener: () => {},
     }));
+  });
 
+  it('opens the photo in place and restores its position when closing Inside', () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    renderAt('/', 'hero');
+    scrollTo.mockClear();
+    vi.stubGlobal('scrollY', 4558);
+    fireEvent.click(screen.getByRole('link', { name: 'Mexico City' }));
+    expect(window.location.pathname).toBe('/inside/alfredo-mexico');
+    expect(scrollTo).not.toHaveBeenCalled();
+    vi.stubGlobal('scrollY', 632);
+    const [, phone] = screen.getAllByRole('navigation', { name: 'Sections' });
+    fireEvent.click(within(phone).getByRole('button', { name: 'Inside' }));
+    expect(scrollTo).toHaveBeenCalledWith({ top: 4558, behavior: 'auto' });
+    expect(window.location.pathname).toBe('/');
+  });
+
+  it('follows Back and Forward without pushing another history entry', () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    renderAt('/', 'hero');
+    vi.stubGlobal('scrollY', 2480);
+    const play = screen.getByRole('button', { name: 'Play' });
+    fireEvent.click(play);
+    const push = vi.spyOn(window.history, 'pushState');
+    const go = (path: string) => act(() => {
+      window.history.replaceState(null, '', path);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    go('/');
+    expect(play).toHaveAttribute('aria-pressed', 'false');
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 2480, behavior: 'auto' });
+    go('/pattern');
+    expect(play).toHaveAttribute('aria-pressed', 'true');
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'auto' });
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('opens the top of home if a visitor entered at a shared pin', () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    renderAt('/inside/alfredo-mexico', 'inside');
+    expect(scrollTo).not.toHaveBeenCalled();
+    const [, phone] = screen.getAllByRole('navigation', { name: 'Sections' });
+    fireEvent.click(within(phone).getByRole('button', { name: 'Inside' }));
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
+  });
+
+  it('does not reset mobile scroll to top when opening Inside straight onto a picked build', () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
     renderAt('/', 'hero');
     scrollTo.mockClear();
 

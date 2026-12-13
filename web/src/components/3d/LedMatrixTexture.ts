@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { codeKnobRanges, getKnobValueDelta, LOGICAL_KNOB_TO_WEB_KNOB, normalizeKnob, toEncoderDelta } from '@/lib/pattern/controls';
+import { codeKnobRanges, getKnobValueDelta, LOGICAL_KNOB_DEFAULTS, LOGICAL_KNOB_TO_WEB_KNOB, normalizeKnob, toEncoderDelta } from '@/lib/pattern/controls';
 import { compilePatternCode, describePatternError, type PatternModule, type PatternParams } from '@/lib/pattern/harness';
+import { preset as origin } from '@/lib/presets/pattern-origin';
 
 type WebKnobValues = Record<'c1' | 'c2' | 'c3' | 'c4', number>;
 
@@ -99,6 +100,17 @@ export class LedMatrixTexture {
       const userModule = compilePatternCode(code);
       const userParams: PatternParams = {};
       userModule.setup?.(userParams);
+      // Origin follows a knob only after its value changes. Give it the
+      // starting positions at time zero so it picks up the last settings
+      // when someone opens Play again.
+      if (code === origin.code) {
+        userModule.update?.(0, {
+          knobValues: [...LOGICAL_KNOB_DEFAULTS],
+          knobDeltas: [0, 0, 0, 0],
+          btnPressed: [false, false, false, false],
+          btnHeld: [false, false, false, false],
+        }, userParams);
+      }
 
       this.userModule = userModule;
       this.userParams = userParams;

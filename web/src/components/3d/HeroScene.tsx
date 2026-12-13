@@ -538,7 +538,7 @@ function ProductPreview({
       };
 
       useAppStore.getState().setIsDraggingKnob(true);
-      useAppStore.getState().setActiveKnobId(rig.node.name as KnobId);
+      useAppStore.getState().setActiveKnobId(knob);
       // 커서를 드래그용으로 변경 (원형 회전임을 암시하기 위해 grabbing 사용)
       document.body.style.cursor = 'grabbing';
     },
@@ -685,7 +685,7 @@ function ProductPreview({
 
     // The knob in hand wears its ring and goes grey.
     for (const k of device.knobs) {
-      const held = activeKnobId === k.node.name;
+      const held = activeKnobId === MESH_TO_KNOB[k.node.name];
       k.ring.visible = held;
       for (const tint of k.tints) {
         if (held) tint.material.color.setHex(0x666666); // 선택 시 회색

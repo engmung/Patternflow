@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { preset as origin } from '@/lib/presets/pattern-origin';
 import { LedMatrixTexture } from './LedMatrixTexture';
 
 // The landing page's Live Editor preview. Code pasted into the editor that
@@ -36,6 +37,30 @@ function setup() {
   const onError = vi.fn<(message: string | null) => void>();
   return { texture: new LedMatrixTexture(onError), onError };
 }
+
+it('shows the same Origin frame after reloading as after turning all four knobs', () => {
+  const cyan = { c1: 0.5, c2: 5, c3: 0.24, c4: 3 };
+  const texture = new LedMatrixTexture();
+  texture.loadCode(origin.code);
+  texture.render(0, 0, knobs, knobs);
+  texture.render(1 / 60, 1 / 60, cyan, knobs);
+  const frame = (texture.texture.image.data as Uint8Array).slice();
+  expect(frame.some((r, i) => i % 4 === 0 && r === 0 && frame[i + 1] === 255 && frame[i + 2] === 255)).toBe(true);
+  const firstDifference = (other: LedMatrixTexture) => {
+    const data = other.texture.image.data as Uint8Array;
+    return frame.findIndex((byte, i) => data[i] !== byte);
+  };
+
+  const fresh = new LedMatrixTexture();
+  fresh.loadCode(origin.code);
+  fresh.render(1 / 60, 1 / 60, cyan, cyan);
+  expect(firstDifference(fresh)).toBe(-1);
+
+  texture.loadCode(RED);
+  texture.loadCode(origin.code);
+  texture.render(1 / 60, 1 / 60, cyan, cyan);
+  expect(firstDifference(texture)).toBe(-1);
+});
 
 describe('LedMatrixTexture errors', () => {
   it('reports a draw() that throws once, not on every frame, with its line', () => {

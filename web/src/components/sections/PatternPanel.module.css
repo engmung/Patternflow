@@ -100,7 +100,7 @@
   background: var(--pf-cream);
 }
 
-.presetBar > * {
+.presetBar > :where(button, .presetNow) {
   min-height: 44px;
   display: grid;
   place-items: center;
@@ -123,12 +123,6 @@
 .presetBar button,
 .presetBar a {
   cursor: pointer;
-}
-
-.presetBar button:hover,
-.presetBar a:hover {
-  background: var(--pf-ink);
-  color: var(--pf-cream);
 }
 
 .presetBar button[aria-label='Previous preset'],
@@ -385,24 +379,9 @@
 }
 
 @media (max-width: 720px) {
-  .workspace {
-    margin-top: 18px;
-  }
-
   .editorFoot {
     align-items: flex-start;
   }
-
-  /* One row of exactly MOBILE_PRESET_WINDOW cells (see PatternPanel.tsx) —
-     the component only renders a window around the active preset here. */
-  .presetNumbers {
-    grid-template-columns: repeat(7, 1fr);
-  }
-
-  .presetNumbers button {
-    min-height: 40px;
-  }
-
 }
 
 /* Below 900px the 3D preview and the tab bar are pinned over the top of the
@@ -410,8 +389,7 @@
    390x844 phone. A finger on the editor scrolls the code and never the page,
    and at 480px there were scroll positions where the editor was all of those
    421px, so there was nowhere to put a finger that moved the page. The editor
-   now leaves room for the preset bar's two rows (90px with its rules), and the
-   bar and the code fit on the screen together. svh keeps it fitting while the
+   leaves 90px for the code toggle and a place to scroll. svh keeps it fitting while the
    browser's toolbar is showing; the vh line is for browsers without svh. */
 @media (max-width: 900px) {
   .editorBox {
@@ -449,5 +427,220 @@
 
   .presetTotal {
     display: none;
+  }
+}
+
+.dialPad,
+.editorToggle {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .panel:global(.pf-section-panel) {
+    padding-top: 0;
+  }
+
+  /* The current pattern takes the headline space on a phone. */
+  .panel .header {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .workspace,
+  .liveEditor {
+    margin-top: 0;
+  }
+
+  .liveEditor {
+    border: 0;
+  }
+
+  .presetBar {
+    grid-template-columns: repeat(6, 1fr);
+    border: 0;
+    background: transparent;
+  }
+
+  .presetBar .presetNow {
+    grid-column: 1 / 5;
+    grid-row: 1;
+    min-height: 66px;
+    padding: 0;
+    border: 0;
+    gap: 10px;
+  }
+
+  .presetIndex {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+
+  .presetIndex::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    background: var(--pf-led);
+  }
+
+  .presetName {
+    font-size: clamp(24px, 7cqi, 30px);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+  }
+
+  .presetTotal,
+  .presetLive {
+    display: none;
+  }
+
+  .presetBar button[aria-label='Previous preset'],
+  .presetBar button[aria-label='Next preset'] {
+    grid-row: 1;
+    padding: 0;
+    font-size: 30px;
+    border: 0;
+    letter-spacing: 0;
+  }
+
+  .presetBar > .choice {
+    grid-column: span 3;
+    min-height: 48px;
+    background: var(--pf-cream);
+  }
+
+  .presetBar > button:active,
+  .presetBar > button[aria-expanded='true'] {
+    background: var(--pf-ink);
+    color: var(--pf-cream);
+  }
+
+  .presetNumbers {
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  }
+
+  .presetNumbers button {
+    min-height: 44px;
+  }
+
+  .dialPad {
+    display: block;
+    grid-column: 1 / -1;
+    padding: 14px 0 4px;
+    border-top: 1px solid var(--pf-rule);
+  }
+
+  .dials {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .dial {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: ns-resize;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .dialLabel {
+    max-width: 100%;
+    font-size: 14px;
+    letter-spacing: -0.015em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .scale {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: min(21cqi, 76px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: repeating-conic-gradient(from -1deg, var(--pf-ink-faint) 0 2deg, transparent 2deg 15deg);
+  }
+
+  .scale::before,
+  .scale::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+  }
+
+  .scale::before {
+    inset: 8%;
+    background: var(--pf-ink);
+    border: 4px solid white;
+  }
+
+  .scale::after {
+    width: 9%;
+    aspect-ratio: 1;
+    background: var(--light, var(--pf-cream));
+    transform: rotate(var(--angle)) translateY(-265%);
+  }
+
+  .dial[data-active='true'] .scale::before {
+    box-shadow: inset 0 0 0 2px var(--light, var(--pf-led));
+  }
+
+  .dialFoot,
+  .editorToggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .dialFoot {
+    font-size: 14px;
+    color: var(--pf-ink-muted);
+  }
+
+  .dialFoot button {
+    min-height: 44px;
+    min-width: 44px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .editorToggle {
+    margin-top: 12px;
+    min-height: 52px;
+    border-bottom: 1px solid var(--pf-rule);
+    font-size: 17px;
+    letter-spacing: var(--pf-track-tight);
+    cursor: pointer;
+  }
+
+  .editorToggle span {
+    font-size: 22px;
+    color: var(--pf-ink-muted);
+  }
+
+  .code[data-open='false'] {
+    display: none;
+  }
+
+  .liveEditor :focus-visible {
+    outline: 2px solid var(--pf-ink);
+    outline-offset: -3px;
+  }
+}
+
+@media (hover: hover) {
+  .presetBar > button:hover {
+    background: var(--pf-ink);
+    color: var(--pf-cream);
   }
 }

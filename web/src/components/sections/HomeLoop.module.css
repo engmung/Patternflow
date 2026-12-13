@@ -1,8 +1,3 @@
-/* Rows on one rule each, the way the questions below sit: a rule over the
-   list and one between rows, none under the last, since the next section's
-   rule is right there. A row is a title over its words, on the column's
-   left edge, with the arrow at the column's right edge. */
-
 .list {
   list-style: none;
   margin: 0;
@@ -14,16 +9,13 @@
   border-top: 1px solid var(--rule);
 }
 
-/* --step is a step's title size, and the arrow is drawn from it. */
 .row {
-  --step: max(20px, var(--pf-home-display));
+  --step: clamp(17px, 5.9cqi, 24px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 20px;
-  /* A title stands --pf-home-tight over its words, as the maker's three
-     titles do. It was 6px (4px on a phone) under a title of 19px. */
-  row-gap: var(--pf-home-tight);
-  align-items: baseline;
+  column-gap: 12px;
+  row-gap: calc(var(--pf-home-tight) / 2);
+  align-items: center;
   padding: var(--pf-home-row) 0;
   color: var(--ink);
   text-decoration: none;
@@ -33,79 +25,74 @@
   text-decoration: none;
 }
 
-/* The page's hover line, grown with the title: 1px 3px under a 19px title
-   was a hairline under 32px of bold. */
-.row:hover .title {
-  text-decoration: underline;
-  text-underline-offset: 0.14em;
-  text-decoration-thickness: max(1px, 0.06em);
-}
-
 .row:focus-visible {
   outline: 2px solid var(--pf-led);
   outline-offset: 2px;
 }
 
-/* The four things to do next, at the hero's line's size: 22px on a 390px
-   phone and 32px at 1440, in the titles' bold. They were the questions'
-   size and weight until 12 December 2026, 17px on a phone and 19px at
-   1440, so the way in and the six questions near the foot of the page
-   read as one kind of list. Under the wordmark the page now has three
-   sizes of heading: what a part of it says (--pf-home-poster), what you
-   can do (these), and what you can ask (the questions, --pf-home-lead).
-   Never under 20px: on a 320px phone the hero's line is 17.4px, and the
-   steps were the questions' size again. */
 .title {
   grid-column: 1;
   grid-row: 1;
   font-family: var(--pretendard);
   font-size: var(--step);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.2;
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
-/* The words run under the arrow to the column's edge, as every other
-   paragraph on the page does. Held to the first column they stopped 32px
-   short of it, and on a 390px phone "Turn the four knobs on a virtual
-   Patternflow, with no account and no install." took three lines where it
-   takes two. Each is a sentence or two, so its lines are balanced: at
-   1440 three of the four ran a full line and then two or three words,
-   "no install." 76px long under 520px and "write code." 90px under 502.
-
-   They stop at 26em, so on a tablet and a desktop each takes two lines
-   and the four rows are one height. At the page's 34em the last,
-   "A pattern is a small file, and it runs on any Patternflow in the
-   world.", took one line of 535px at 1440, and its row stood 116px under
-   three of 143. */
 .body {
   grid-column: 1 / -1;
   grid-row: 2;
-  max-width: 26em;
-  font-size: var(--pf-home-body);
-  line-height: 1.6;
+  font-size: calc(var(--pf-home-body) - 1px);
+  line-height: 1.45;
   color: var(--ink-muted);
   text-wrap: balance;
 }
 
-/* The arrow is the questions' plus drawn larger, three quarters of the
-   title: 16px on a phone, 24px at 1440, where the plus is 16. At 16px
-   beside a 32px title it read as a speck. */
 .arrow {
   grid-column: 2;
   grid-row: 1;
-  align-self: center;
-  width: calc(var(--step) * 0.75);
+  width: max(16px, calc(var(--step) * 0.8));
   height: auto;
   color: var(--ink-muted);
 }
 
-.row:hover .arrow {
+.tryIt {
+  --step: clamp(20px, 8.1cqi, 42px);
+  padding-block: var(--pf-home-head);
+}
+
+.tryIt .title {
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.tryIt .body {
+  max-width: 26em;
+  font-size: var(--pf-home-body);
   color: var(--ink);
 }
 
-@media (max-width: 900px) {
-  .row {
-    column-gap: 16px;
+.tryIt .arrow {
+  width: clamp(34px, 12cqi, 52px);
+  padding: clamp(7px, 2.5cqi, 11px);
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--pf-led);
+}
+
+@media (hover: hover) {
+  .row:hover .title {
+    text-decoration: underline;
+    text-underline-offset: 0.14em;
+    text-decoration-thickness: 0.06em;
   }
+
+  .row:hover .arrow { color: var(--ink); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tryIt .arrow { transition: transform 160ms ease; }
+  .tryIt:active .arrow { transform: scale(0.9); }
 }
