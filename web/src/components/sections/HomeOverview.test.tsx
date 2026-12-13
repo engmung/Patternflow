@@ -83,16 +83,14 @@ describe('HomeOverview', () => {
     const about = section('About Patternflow');
     expect(within(about).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Open-source hardware',
-      'Media art, made easy to make',
+      'Media art anyone can make',
       'Easy and fun',
     ]);
     const prose = [...about.querySelectorAll('p.blockBody')];
     expect(prose).toHaveLength(3);
     expect(prose[2].textContent).toContain('together they become a living ecosystem.');
-    // Word for word, with "do not" held on one line.
-    expect(prose[1].textContent).toContain('You do\u00a0not need');
-    expect(prose[1].textContent!.replace(/\u00a0/g, ' ')).toBe(
-      'Even if you have never soldered before, you can finish the hardware. You do not need to write code either. Use AI to create your own pattern and share it with everyone.',
+    expect(prose[1].textContent).toBe(
+      "Even if you've never soldered before, you can finish the hardware. You don't need to write code either. Use AI to create your own pattern and share it with everyone.",
     );
     for (const p of prose) expect(p.querySelectorAll('a')).toHaveLength(0);
     // The section's one kind of link is a builder's photo, to the build's pin.
@@ -372,27 +370,23 @@ describe('HomeOverview', () => {
       (d) => d.querySelector('summary')!.textContent === 'How do I build one?',
     )!;
     // The guide's figures: ~2 weeks for the parts, ~10 h of printing on a
-    // 256 mm bed, ~1 h of soldering and assembly.
-    expect(how.textContent).toMatch(/\$100–\u2060200 and take about two weeks to arrive/);
-    expect(how.textContent).toMatch(/about ten hours on a 256\u00a0mm bed/);
-    expect(how.textContent).toMatch(/soldering and assembly take an hour or so/);
+    // 256 mm bed, ~1 h of soldering.
+    expect(how.textContent).toMatch(/\$100–\u2060200 and usually arrive in two weeks/);
+    expect(how.textContent).toMatch(/around\s+ten hours on a 256\u00a0mm bed/);
+    expect(how.textContent).toMatch(/soldering takes about an hour/);
   });
 
   it('tells a beginner what the build guide says about the board, and nothing it does not', () => {
     const { container } = render(<HomeOverview />);
     const beginner = [...container.querySelectorAll('details')].find(
-      (d) => d.querySelector('summary')!.textContent === 'Can I build one if I am a beginner?',
+      (d) => d.querySelector('summary')!.textContent === 'Can I build one as a beginner?',
     )!;
-    // BUILD_GUIDE.md: "every joint is big, forgiving through-hole, and the
-    // board was deliberately kept that simple so a first-time solderer can
-    // finish it". It says nothing of what iron it takes, and the answer
-    // said "a basic soldering iron is enough" until 13 December 2026.
-    expect(beginner.textContent).toMatch(/Every joint is big\s+and through-hole/);
-    expect(beginner.textContent).toMatch(/someone soldering for\s+the first time can finish it/);
+    expect(beginner.textContent).toMatch(/Every solder joint is big through-hole/);
+    expect(beginner.textContent).toMatch(/first-timer can finish it/);
     expect(beginner.textContent).not.toMatch(/soldering iron/);
     // The first soldering jobs on the map, from their pins in builds.ts.
-    expect(beginner.textContent).toMatch(/the first things they ever\s+soldered/);
-    expect(beginner.textContent).toMatch(/two kids built one each on a rainy day/);
+    expect(beginner.textContent).toMatch(/first-time soldering\s+jobs/);
+    expect(beginner.textContent).toMatch(/Two kids in Switzerland built one each on a rainy day/);
   });
 
   it('answers how a pattern gets made, and leaves what the steps say to the steps', () => {
@@ -400,13 +394,10 @@ describe('HomeOverview', () => {
     const answer = (q: string) =>
       [...container.querySelectorAll('details')].find((d) => d.querySelector('summary')!.textContent === q)!
         .textContent!;
-    // Pattern Lab's own words for it: "paste it into any AI, then paste the
-    // code it returns" (CapturePanel).
-    expect(answer('Where do I make patterns?')).toMatch(/a prompt for any AI, and you paste the code that comes back/);
-    // Each of these is a step's, a few lines up the page.
+    expect(answer('Where do I make patterns?')).toMatch(/Copy its prompt into any AI and paste the\s+result back in/);
     const steps = section('Next steps').textContent!;
     const answers = section('Questions').textContent!;
-    for (const said of ['3D Patternflow you can turn', 'no account and no install', 'you do not need to write code']) {
+    for (const said of ['No account, no install.', 'No coding needed.']) {
       expect(steps).toContain(said);
       expect(answers).not.toContain(said);
     }
@@ -445,7 +436,7 @@ describe('HomeOverview', () => {
     const questions = [...container.querySelectorAll('summary')].map((s) => s.textContent);
     expect(questions).toEqual([
       'Can I buy one?',
-      'Can I build one if I am a beginner?',
+      'Can I build one as a beginner?',
       'How do I build one?',
       'Where do I make patterns?',
       'Does it work with sound or MIDI?',
