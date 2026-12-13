@@ -161,7 +161,7 @@ const LIT_PHOTOS: Record<string, number[]> = {
   'zuperzuche-russia': [0, 1],
   'simonepda-lasercut-uae': [],
   'besoiobiy-russia': [0],
-  'dmitryleeo-russia': [0, 1, 2],
+  'dmitryleeo-russia': [0, 1, 2, 3],
   'angryrobot-usa': [0, 2],
   'philill-switzerland': [0, 1, 3],
   'zeddi-australia': [0],
@@ -252,14 +252,25 @@ const wallShots = () => (pickedShots ??= wallInPage() ?? pickRandomShots(SHOT_CO
 const SCENES: SceneItem[] = [
   {
     slug: 'dmitryleeo-russia',
-    photo: 2,
-    position: '50% 48%',
-    title: 'Live visuals',
+    photo: 0,
+    position: '26% 50%',
+    title: 'Figures',
     note: (
       <>
-        Dmitry Lee&#39;O plays{' '}
-        <a href="https://www.youtube.com/@dmitryleeo" {...away}>live on YouTube</a>{' '}
-        with Patternflow connected to Cubase over RTP-MIDI.
+        Dmitry Lee&#39;O gives each shape a rhythm and a pitch. As the shapes change, the lights follow.{' '}
+        <a href="https://www.youtube.com/@dmitryleeo/streams" {...away}>Watch on YouTube</a>
+      </>
+    ),
+  },
+  {
+    slug: 'rele-connect-italy',
+    photo: 0,
+    position: '50% 40%',
+    title: 'RELE in Naples',
+    note: (
+      <>
+        RELE put Patternflow on the wall so anyone at the party could play it.{' '}
+        <a href="https://www.instagram.com/p/Dg5oiVxCJnE/" {...away}>Watch on Instagram</a>
       </>
     ),
   },
@@ -319,7 +330,11 @@ function quoteSizes(scale = 1): string {
   return `(max-width: 900px) calc(min(26vw - 12px, 128px)${times}), calc(min(13vw - 37px, 128px)${times})`;
 }
 
-const sceneSizes = '(max-width: 599px) calc(100vw - 72px), (max-width: 900px) 512px, (max-width: 1190px) 440px, calc(25vw - 80px)';
+function sceneSizes(index: number) {
+  const spansBothColumns = index === 0 && SCENES.length % 2 === 1;
+  const desktop = spansBothColumns ? 'calc(50vw - 140px)' : 'calc(25vw - 80px)';
+  return `(max-width: 599px) calc(100vw - 72px), (max-width: 900px) 512px, (max-width: 1190px) 440px, ${desktop}`;
+}
 
 // The photo and the place come from the same pin.
 function quotePin(item: BuilderQuote) {
@@ -614,7 +629,7 @@ const QUESTIONS: Question[] = [
   },
 ];
 
-// The end photos sit against the page margins. The middle two snap to the centre.
+// The end photos sit against the page margins. The others snap to the centre.
 function sceneOffset(row: HTMLDivElement, index: number) {
   const card = row.children[index] as HTMLElement;
   const centre = card.offsetLeft + (card.offsetWidth - row.clientWidth) / 2;
@@ -714,7 +729,7 @@ function UseCases() {
               alt={image.alt}
               fill
               draggable={false}
-              sizes={sceneSizes}
+              sizes={sceneSizes(i)}
               style={{ objectPosition: item.position }}
               className={styles.photoImg}
             />

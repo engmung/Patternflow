@@ -524,6 +524,11 @@
   .scenePhoto { aspect-ratio: 5 / 4; }
 }
 
+@container (max-width: 275px) {
+  .sceneHead .display { font-size: 28px; }
+  .sceneDots { gap: 4px; }
+}
+
 /* A narrow desktop window leaves about 300px beside the globe. Keep
    the arrows until there is space for two photos across. */
 @media (min-width: 901px) {
@@ -537,6 +542,7 @@
       scroll-snap-type: none;
     }
     .scene { scroll-snap-align: none; }
+    .scene:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
     .sceneBody { padding-top: var(--pf-home-tight); }
     .sceneTitle { font-size: var(--pf-home-lead); }
     .sceneNote { font-size: var(--pf-home-small); }
