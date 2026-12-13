@@ -346,13 +346,13 @@ describe('HomeOverview', () => {
     }
   });
 
-  it('shows four real-world cases under Use cases, with the eight-unit wall linked to Instagram', () => {
+  it('opens the builders’ photos from Use cases and links to their videos in the captions', () => {
     render(<HomeOverview />);
     const world = section('Use cases');
     const figures = [...world.querySelectorAll('figure')];
-    expect(figures).toHaveLength(4);
     expect(figures.map((f) => f.querySelector('.sceneTitle')?.textContent)).toEqual([
-      'Live visuals',
+      'Figures',
+      'RELE in Naples',
       'A signed artwork',
       'Playing a painting',
       'Eight panels in sync',
@@ -360,12 +360,29 @@ describe('HomeOverview', () => {
     const photoLinks = figures.map((f) => f.querySelector('a.scenePhoto')?.getAttribute('href'));
     expect(photoLinks).toEqual([
       '/inside/dmitryleeo-russia',
+      '/inside/rele-connect-italy',
       '/inside/seunghun-san-francisco',
       '/inside/seunghun-anbu-seoul',
       'https://www.instagram.com/p/DgTXBUSSGrv/',
     ]);
     for (const figure of figures) {
       expect(within(figure).getByRole('img')).toBeTruthy();
+    }
+    const liveTab = 'https://www.youtube.com/@dmitryleeo/streams';
+    expect(within(figures[0]).getByRole('link', { name: 'Watch on YouTube' }))
+      .toHaveAttribute('href', liveTab);
+    expect(builds.find((build) => build.slug === 'dmitryleeo-russia')?.links)
+      .toContainEqual(expect.objectContaining({ href: liveTab }));
+    expect(within(figures[1]).getByRole('link', { name: 'Watch on Instagram' }))
+      .toHaveAttribute('href', 'https://www.instagram.com/p/Dg5oiVxCJnE/');
+    const covers = figures.slice(0, 2).map((figure) =>
+      new URL(within(figure).getByRole('img').getAttribute('src')!, 'http://x').searchParams.get('url'),
+    );
+    expect(covers).toEqual(['/builds/dmitryleeo/figures.jpg', '/builds/rele/party.jpg']);
+    for (const slug of ['dmitryleeo-russia', 'rele-connect-italy']) {
+      const images = builds.find((build) => build.slug === slug)!.images!;
+      expect(images.length).toBeGreaterThan(1);
+      for (const image of images) expect(jpegSize(image.src)[0]).toBeGreaterThan(0);
     }
   });
 
@@ -375,7 +392,7 @@ describe('HomeOverview', () => {
     const row = cases.querySelector<HTMLElement>('#use-cases')!;
     Object.defineProperties(row, {
       clientWidth: { value: 390 },
-      scrollWidth: { value: 1350 },
+      scrollWidth: { value: 48 + 318 * row.children.length + 10 * (row.children.length - 1) },
     });
     Array.from(row.children).forEach((card, i) => {
       Object.defineProperties(card, {
@@ -387,7 +404,7 @@ describe('HomeOverview', () => {
     return { cases, row, photos: within(row).getAllByRole('img') };
   }
 
-  it('keeps the arrows and the four dots in step with a swipe', () => {
+  it('keeps the arrows and dots in step with a swipe', () => {
     const { cases, row } = phoneCarousel();
     const back = within(cases).getByRole('button', { name: 'Previous use case' });
     const next = within(cases).getByRole('button', { name: 'Next use case' });
@@ -401,12 +418,12 @@ describe('HomeOverview', () => {
     expect(row.scrollTo).toHaveBeenCalledWith({ left: 316 });
     fireEvent.scroll(row, { target: { scrollLeft: 644 } });
     expect(current()).toBe(2);
-    expect(status).toHaveTextContent('3 of 4. Playing a painting');
-    fireEvent.scroll(row, { target: { scrollLeft: 960 } });
+    expect(status).toHaveTextContent('3 of 5. A signed artwork');
+    fireEvent.scroll(row, { target: { scrollLeft: 1288 } });
     expect(next).toBeDisabled();
-    expect(current()).toBe(3);
+    expect(current()).toBe(4);
     fireEvent.click(back);
-    expect(row.scrollTo).toHaveBeenCalledWith({ left: 644 });
+    expect(row.scrollTo).toHaveBeenCalledWith({ left: 972 });
     fireEvent.scroll(row, { target: { scrollLeft: -230 } });
     expect(back).toBeDisabled();
     expect(current()).toBe(0);
@@ -444,7 +461,7 @@ describe('HomeOverview', () => {
     fireEvent.pointerDown(photos[1], { ...mouse, clientX: 120 });
     fireEvent.pointerUp(photos[1], { ...mouse, clientX: 122 });
     fireEvent.click(photos[1], { detail: 1 });
-    expect(window.location.pathname).toBe('/inside/seunghun-san-francisco');
+    expect(window.location.pathname).toBe('/inside/rele-connect-italy');
     window.history.replaceState(null, '', path);
   });
 
@@ -801,7 +818,11 @@ describe('HomeOverview', () => {
     expect(sizes(posts[2])).toBe(
       '(max-width: 900px) calc(min(26vw - 12px, 128px) * 1.5), calc(min(13vw - 37px, 128px) * 1.5)',
     );
-    for (const img of section('Use cases').querySelectorAll('img')) {
+    const [cover, ...scenes] = section('Use cases').querySelectorAll('img');
+    expect(sizes(cover)).toBe(
+      '(max-width: 599px) calc(100vw - 72px), (max-width: 900px) 512px, (max-width: 1190px) 440px, calc(50vw - 140px)',
+    );
+    for (const img of scenes) {
       expect(sizes(img)).toBe(
         '(max-width: 599px) calc(100vw - 72px), (max-width: 900px) 512px, (max-width: 1190px) 440px, calc(25vw - 80px)',
       );

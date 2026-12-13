@@ -566,7 +566,7 @@ export const builds: Build[] = [
   },
   {
     id: 'russia-dmitryleeo',
-    title: 'On air',
+    title: 'Figures',
     category: 'builds',
     slug: 'dmitryleeo-russia',
     kind: 'build',
@@ -574,11 +574,12 @@ export const builds: Build[] = [
     maker: "Dmitry Lee'O",
     date: '2026-10',
     description:
-      'A black Patternflow connected to Cubase over RTP-MIDI and used in live performance. The maker plays original electronic music on YouTube, and the panel is joining the Friday stream.',
+      'In the 1990s, Dmitry made lamps flash in time with music. In Figures, his monome norns turns shapes into notes and cues Patternflow over Wi-Fi.',
     links: [
-      { href: 'https://www.youtube.com/@dmitryleeo', label: 'youtube.com/@dmitryleeo' },
+      { href: 'https://www.youtube.com/@dmitryleeo/streams', label: 'Live sets on YouTube' },
     ],
     images: [
+      { src: '/builds/dmitryleeo/figures.jpg', alt: 'Yellow shapes on a monome norns screen below a Patternflow filled with red rings' },
       { src: '/builds/dmitryleeo/on-air.jpg', alt: "Dmitry Lee'O's black Patternflow standing on a desk in a home studio, a red and white tile pattern on the panel and an ON AIR sign behind it" },
       { src: '/builds/dmitryleeo/space.jpg', alt: 'The same Patternflow on its side, a pixel-art spaceship and a planet on the panel' },
       { src: '/builds/dmitryleeo/studio.jpg', alt: 'The same Patternflow on its side between a mixer and a keyboard, a pixel-art platform game on the panel' },
@@ -640,7 +641,7 @@ export const builds: Build[] = [
   },
   {
     id: 'naples-rele-connect',
-    title: 'A media partner’s panel',
+    title: 'RELE in Naples',
     category: 'in-use',
     slug: 'rele-connect-italy',
     kind: 'build',
@@ -648,8 +649,15 @@ export const builds: Build[] = [
     maker: 'RELE',
     date: '2026-11',
     description:
-      'Patternflow sent to RELE in Naples, who take it on as a media partner. It has just arrived, and what it will light up is still to come.',
-    links: [{ href: 'https://www.instagram.com/rele_connect/', label: 'RELE on Instagram' }],
+      'We sent a Patternflow to RELE in Naples. They hung it sideways on the wall at a party. Video stills by RELE.',
+    links: [
+      { href: 'https://www.instagram.com/p/Dg5oiVxCJnE/', label: 'Watch @rele_connect on Instagram' },
+    ],
+    // The video stills belong to their creators. The default CC BY-SA license does not cover them.
+    images: [
+      { src: '/builds/rele/party.jpg', alt: 'A guest turning a knob on a vertical Patternflow at a RELE party in Naples' },
+      { src: '/builds/rele/gold_tiles.jpg', alt: 'White and gold tiles on the LED panel, seen up close' },
+    ],
   },
   {
     id: 'switzerland-philill',
