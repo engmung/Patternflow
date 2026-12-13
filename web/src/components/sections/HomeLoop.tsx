@@ -24,27 +24,25 @@ interface Step {
 const STEPS: Step[] = [
   {
     title: 'Build one',
-    body: 'The guide shows every step on a 3D Patternflow you can turn. Parts cost about $100–\u2060200.',
+    body: 'The 3D guide walks through every step. Parts cost $100–\u2060200.',
     href: '/guide/build',
     kind: 'page',
   },
   {
     title: 'Try it in your browser',
-    body: 'Turn the four knobs on a virtual Patternflow, with no account and no install.',
+    body: 'Turn the four knobs on a virtual Patternflow. No account, no install.',
     href: '/pattern',
     kind: 'tab',
   },
   {
     title: 'Make a pattern',
-    // "with AI" is held together: balanced over two lines on a 390px phone
-    // it broke as "make one with / AI, so you".
-    body: 'Pattern Lab helps you make one with\u00a0AI, so you do not need to write code.',
+    body: 'Use\u00a0AI in Pattern Lab to create your own pattern. No coding needed.',
     href: '/pattern-lab',
     kind: 'page',
   },
   {
     title: 'Share it on Community',
-    body: 'A pattern is a small file, and it runs on any Patternflow in the world.',
+    body: 'A pattern is a small file that runs on any Patternflow in the world.',
     href: '',
     kind: 'away',
   },

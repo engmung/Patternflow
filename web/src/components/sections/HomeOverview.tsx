@@ -96,12 +96,9 @@ const POSTER_BLOCKS: PosterBlock[] = [
     },
   },
   {
-    title: 'Media art, made easy to make',
-    // "do not" is held together. On a 390px phone the line broke between
-    // them, "You do / not need to write code either", and the line read as
-    // a yes before it read as a no. The words are the maker's.
+    title: 'Media art anyone can make',
     body:
-      'Even if you have never soldered before, you can finish the hardware. You do\u00a0not need to write code either. Use AI to create your own pattern and share it with everyone.',
+      "Even if you've never soldered before, you can finish the hardware. You don't need to write code either. Use AI to create your own pattern and share it with everyone.",
     voice: {
       slug: 'simonepda-lasercut-uae',
       photo: 0,
@@ -294,10 +291,10 @@ const SCENES: SceneItem[] = [
     photo: 0,
     position: '50% 76%',
     title: 'Anbu exhibition',
-    place: 'Seoul · Visually impaired artists',
+    place: 'Seoul · Interactive exhibition corner',
     note: (
       <>
-        Visitors played the artists&rsquo; works as patterns with Ableton Live.{' '}
+        Visitors played paintings from the show as patterns, with sound from Ableton Live.{' '}
         <a href="https://github.com/engmung/patternflow-exhibition-2026" {...away}>
           Setup on GitHub
         </a>
@@ -488,34 +485,33 @@ const QUESTIONS: Question[] = [
           >
             Crowd Supply
           </a>
-          , where it raised about $23,000. Have a look there if you are curious.
+          , where it raised about $23,000. Have a look there if you&rsquo;re curious.
         </p>
         <p>
           You can also buy one directly as a signed work with a certificate, without waiting on a
           production run. The price rises with each sale: the{' '}
           <TabLink href="/inside/seunghun-san-francisco">first one sold for $500</TabLink>, and the
-          next one is $750. Use the <Link href="/contact">Contact page</Link> if you want to buy
-          one as a work.
+          next one is $750. Reach out on the <Link href="/contact">Contact page</Link> if you want
+          to collect one.
         </p>
         <p>
-          For most people we still recommend building your own. It is cheaper, and more fun.
+          For most people we still recommend building your own. It&rsquo;s cheaper, and more fun.
         </p>
       </>
     ),
   },
   {
-    q: 'Can I build one if I am a beginner?',
+    q: 'Can I build one as a beginner?',
     a: (
       <>
         <p>
-          Yes. You buy the parts, print the case and solder the board yourself. Every joint is big and
-          through-hole, and the board was kept that simple on purpose, so someone soldering for the
-          first time can finish it.
+          Yes. Every solder joint is big through-hole. The board is kept simple on purpose so a
+          first-timer can finish it.
         </p>
         <p>
-          Several people made it their first hardware project and said it was fun. Enerjoy&rsquo;s
-          black one and mbchars&rsquo;s orange one were the first things they ever soldered. In
-          Switzerland two kids built one each on a rainy day, and they play Tetris and Pong on theirs.
+          Enerjoy&rsquo;s black unit and mbchars&rsquo;s orange one were both first-time soldering
+          jobs. Two kids in Switzerland built one each on a rainy day and play Tetris and Pong on
+          theirs.
         </p>
       </>
     ),
@@ -529,15 +525,15 @@ const QUESTIONS: Question[] = [
           <a href="https://github.com/engmung/Patternflow" {...away} onClick={githubClick}>
             GitHub
           </a>
-          , the build guide included. The <Link href="/guide/build">Guide</Link> on this site walks
-          through the same build in 3D, and its simulation shows you the device before you start.
+          , including the build guide. The 3D <Link href="/guide/build">Guide</Link> here walks
+          through the same steps so you can test the device before you start.
         </p>
         <p>
-          The parts cost about $100–&#8288;200 and take about two weeks to arrive. The case prints in
-          about ten hours on a 256&nbsp;mm bed, and the soldering and assembly take an hour or so.
+          Parts run $100–&#8288;200 and usually arrive in two weeks. Printing the case takes around
+          ten hours on a 256&nbsp;mm bed, and soldering takes about an hour.
         </p>
         <p>
-          Cases other people designed, each with its files, are in the{' '}
+          Community-designed cases and their files are in the{' '}
           <TabLink href="/build">Build tab</TabLink>.
         </p>
       </>
@@ -548,15 +544,14 @@ const QUESTIONS: Question[] = [
     a: (
       <>
         <p>
-          In <Link href="/pattern-lab">Pattern Lab</Link>. It gives you a prompt for any AI, and you
-          paste the code that comes back into the Lab, so you never write code yourself. Publish
-          the pattern to <a href={communityHref()}>Community</a> and it plays on every Patternflow
-          in the world.
+          In <Link href="/pattern-lab">Pattern Lab</Link>. Copy its prompt into any AI and paste the
+          result back in. Publish the pattern to <a href={communityHref()}>Community</a> and it
+          plays on every Patternflow.
         </p>
         <p>
-          You can start before you have a device. The{' '}
-          <TabLink href="/pattern">Pattern tab</TabLink> is a Patternflow in your browser, with the
-          same four knobs.
+          You don&rsquo;t need hardware to start. The{' '}
+          <TabLink href="/pattern">Pattern tab</TabLink> runs a virtual Patternflow right in your
+          browser with the same four knobs.
         </p>
       </>
     ),
@@ -566,13 +561,13 @@ const QUESTIONS: Question[] = [
     a: (
       <>
         <p>
-          Yes, with the Audio edition. It hears the room through a microphone soldered to the board,
-          and makes the panel a MIDI port in Ableton, Logic or Bitwig.
+          Yes, with the Audio edition. Add an on-board microphone for sound-reactive patterns, or
+          connect over MIDI from Ableton, Logic or Bitwig.
         </p>
         <p>
-          The default firmware leaves sound out, so the board keeps the most room for patterns. You
-          switch to Audio in one click from <Link href="/editions">Editions</Link>, and back the same
-          way. <Link href="/features">Features</Link> shows each of them running.
+          The default firmware skips audio to leave more memory for patterns. Switch to Audio in one
+          click from <Link href="/editions">Editions</Link>, and back anytime. See them running on{' '}
+          <Link href="/features">Features</Link>.
         </p>
       </>
     ),
@@ -581,11 +576,11 @@ const QUESTIONS: Question[] = [
     q: 'What if I get stuck?',
     a: (
       <p>
-        Ask in whatever way suits you. Join the{' '}
+        Ask on{' '}
         <a href="https://discord.gg/Vr9QtsxeTk" {...away}>
           Discord
-        </a>{' '}
-        and ask there, open an issue on{' '}
+        </a>
+        , open an issue on{' '}
         <a href="https://github.com/engmung/Patternflow/issues" {...away} onClick={githubClick}>
           GitHub
         </a>
@@ -593,7 +588,8 @@ const QUESTIONS: Question[] = [
         <a href="https://www.instagram.com/patternflow.work/" {...away}>
           Instagram
         </a>
-        . Each step of the <Link href="/guide">Guide</Link> also has a &ldquo;Stuck here?&rdquo; link.
+        . Every step in the <Link href="/guide">Guide</Link> also has a &ldquo;Stuck here?&rdquo;
+        link.
       </p>
     ),
   },
@@ -631,7 +627,7 @@ export default function HomeOverview() {
           ))}
         </div>
         <p className={styles.photoNote}>
-          Select a photo to see who built it. Every build is on the map in the{' '}
+          Pick a photo to see who built it. Every build is on the map in the{' '}
           <TabLink href="/inside" className={styles.inlineLink}>
             Inside tab
           </TabLink>
