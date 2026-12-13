@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import Link from 'next/link';
@@ -11,6 +11,11 @@ import { captureEvent } from '@/lib/posthogEvents';
 import { communityHref } from '@/lib/community/apiBase';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { useResettingState } from '@/lib/hooks/useResettingState';
+import {
+  holdKnobValue, knobArrowValue, LOGICAL_KNOB_DEFAULTS, LOGICAL_KNOB_TO_WEB_KNOB,
+  LOGICAL_KNOB_WRAP, normalizeKnob, type KnobId,
+} from '@/lib/pattern/controls';
+import { knobSetupFromCode } from '@/lib/community/knobs';
 import styles from './PatternPanel.module.css';
 import { getVariantPrompt } from './variantPrompt';
 
@@ -28,10 +33,103 @@ interface PatternPanelProps {
 
 const EDITOR_LINE_HEIGHT = 20;
 
-// Phones show a sliding window of preset numbers around the active one instead
-// of the whole library — all 42 would wrap into a wall of rows. Keep in sync
-// with the `.presetNumbers` column count in the 720px media query.
-const MOBILE_PRESET_WINDOW = 7;
+const ORIGIN_LABELS = ['Color', 'Speed', 'Tiles', 'Freq.'];
+const DIAL_TRAVEL_PX = 160;
+
+// The model's knobs sit a thumb's width apart on a phone. Each dial below
+// turns the same knob, with room for a finger to travel past its edge.
+function PlayDials({ code, origin }: { code: string; origin: boolean }) {
+  const { labels, ranges } = useMemo(() => knobSetupFromCode(code), [code]);
+  const values = useAppStore(state => state.knobValues);
+  const active = useAppStore(state => state.activeKnobId);
+  const setKnobValue = useAppStore(state => state.setKnobValue);
+  const setActive = useAppStore(state => state.setActiveKnobId);
+  const drag = useRef<{ pointer: number; knob: KnobId; y: number } | null>(null);
+
+  useEffect(() => () => {
+    if (drag.current) setActive(null);
+  }, [setActive]);
+
+  function release(event: React.PointerEvent) {
+    if (drag.current?.pointer !== event.pointerId) return;
+    drag.current = null;
+    setActive(null);
+  }
+
+  return (
+    <div className={styles.dialPad} role="group" aria-label="Knobs">
+      <div className={styles.dials}>
+        {LOGICAL_KNOB_TO_WEB_KNOB.map((id, i) => {
+          const range = ranges[i];
+          const [min, max] = range;
+          const label = origin ? ORIGIN_LABELS[i] : labels[i];
+          const value = Math.max(min, Math.min(max, values[id]));
+          const fraction = normalizeKnob(value, range);
+          const wrap = LOGICAL_KNOB_WRAP[i];
+          return (
+            <div
+              key={id}
+              className={styles.dial}
+              role="slider"
+              tabIndex={0}
+              aria-label={label}
+              aria-valuemin={min}
+              aria-valuemax={max}
+              aria-valuenow={value}
+              aria-valuetext={`${Math.round(fraction * 100)}%`}
+              aria-orientation="vertical"
+              data-active={active === id}
+              onPointerDown={(event) => {
+                if (event.button !== 0 || drag.current) return;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                drag.current = { pointer: event.pointerId, knob: id, y: event.clientY };
+                setActive(id);
+              }}
+              onPointerMove={(event) => {
+                const held = drag.current;
+                if (!held || held.pointer !== event.pointerId || held.knob !== id) return;
+                const delta = (held.y - event.clientY) / DIAL_TRAVEL_PX;
+                held.y = event.clientY;
+                const now = useAppStore.getState().knobValues[id];
+                setKnobValue(id, holdKnobValue(now + delta * (max - min), range, wrap));
+              }}
+              onLostPointerCapture={release}
+              onPointerUp={release}
+              onPointerCancel={release}
+              onKeyDown={(event) => {
+                const next = event.key === 'Home' ? min : event.key === 'End' ? max
+                  : knobArrowValue(event, value, range);
+                if (next === null) return;
+                event.preventDefault();
+                setKnobValue(id, next);
+              }}
+            >
+              <span
+                className={styles.scale}
+                style={{
+                  '--angle': `${wrap ? 360 * fraction : 270 * fraction - 135}deg`,
+                  '--light': origin && i === 0 ? `hsl(${360 * fraction} 100% 54%)` : undefined,
+                } as React.CSSProperties}
+              />
+              <span className={styles.dialLabel}>{label}</span>
+            </div>
+          );
+        })}
+      </div>
+      <div className={styles.dialFoot}>
+        <span>Drag a knob up or down.</span>
+        <button
+          type="button"
+          onClick={() => LOGICAL_KNOB_TO_WEB_KNOB.forEach((id, i) => {
+            setKnobValue(id, holdKnobValue(LOGICAL_KNOB_DEFAULTS[i], ranges[i], false));
+          })}
+        >
+          Reset
+        </button>
+      </div>
+    </div>
+  );
+}
 
 // Patterns in the Basics pack, which a freshly flashed board installs in one
 // click from the community's decks shelf. Keep in sync with
@@ -64,23 +162,26 @@ export default function PatternPanel({ content, isActive }: PatternPanelProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once on mount; a later run would put Origin over the reader's own code
   }, []);
 
-  // The panel is mounted on /, /build and /inside too, folded away, so the
-  // effect above can point the hero preview at Origin. The editor and the
-  // flasher are not: Monaco comes from jsdelivr, 4.2 MB once its loader is
-  // in, and the flasher from unpkg. Both wait for the first time the tab
-  // opens. After that they stay, so going back to the tab finds the editor
-  // as it was left, undo history included. Latched while rendering, so the
-  // editor is there in the render that opens the tab.
-  const [opened, setOpened] = useState(isActive);
-  if (isActive && !opened) {
-    setOpened(true);
-  }
+  // Monaco weighs 4.2 MB. Wait for a desktop or a tap on Edit code before
+  // loading it. Keep it mounted after that to preserve the undo history.
+  const desktop = useMediaQuery('(min-width: 901px)');
+  const [editing, setEditing] = useState(false);
+  const [opened, setOpened] = useState(false);
+  if (isActive && (desktop || editing) && !opened) setOpened(true);
+
+  const [showAllPresets, setShowAllPresets] = useState(false);
+  const allButton = useRef<HTMLButtonElement>(null);
 
   const handleLoadPreset = (presetId: string) => {
     const preset = showcasePresets.find((p) => p.id === presetId);
     if (!preset) return;
     setCustomJsCode(preset.code);
     setActivePresetId(preset.id);
+    if (!desktop && showAllPresets) {
+      setShowAllPresets(false);
+      allButton.current?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
     // Make sure the 3D preview is showing the editor output, not a flash preset.
     useAppStore.getState().setActivePatternId('custom');
     captureEvent('live_preset_loaded', {
@@ -92,23 +193,6 @@ export default function PatternPanel({ content, isActive }: PatternPanelProps) {
 
   const activePresetIndex = showcasePresets.findIndex((p) => p.id === activePresetId);
 
-  // Which numbered cells to render: everything on desktop, a window centred on
-  // the active preset (clamped at both ends) on phones. Tapping near the edge
-  // of the window re-centres it, so the whole library stays reachable.
-  const isNarrow = useMediaQuery('(max-width: 720px)');
-  const windowStart = isNarrow
-    ? Math.max(
-        0,
-        Math.min(
-          (activePresetIndex >= 0 ? activePresetIndex : 0) - Math.floor(MOBILE_PRESET_WINDOW / 2),
-          showcasePresets.length - MOBILE_PRESET_WINDOW,
-        ),
-      )
-    : 0;
-  const visiblePresets = isNarrow
-    ? showcasePresets.slice(windowStart, windowStart + MOBILE_PRESET_WINDOW)
-    : showcasePresets;
-
   const handleStepPreset = (dir: number) => {
     if (showcasePresets.length === 0) return;
     const base = activePresetIndex >= 0 ? activePresetIndex : dir > 0 ? -1 : 0;
@@ -118,18 +202,12 @@ export default function PatternPanel({ content, isActive }: PatternPanelProps) {
 
   const handleRandomPreset = () => {
     if (showcasePresets.length === 0) return;
-    let nextPreset = showcasePresets[Math.floor(Math.random() * showcasePresets.length)];
-    if (activePresetId && showcasePresets.length > 1) {
-      while (nextPreset.id === activePresetId) {
-        nextPreset = showcasePresets[Math.floor(Math.random() * showcasePresets.length)];
-      }
-    }
-    handleLoadPreset(nextPreset.id);
+    const skipActive = activePresetIndex >= 0 && showcasePresets.length > 1;
+    const count = showcasePresets.length - (skipActive ? 1 : 0);
+    const pick = Math.floor(Math.random() * count);
+    handleLoadPreset(showcasePresets[skipActive && pick >= activePresetIndex ? pick + 1 : pick].id);
   };
 
-  // The 42-cell number wall is folded away by default — it was the loudest
-  // thing in the panel and said nothing about which preset you were on.
-  const [showAllPresets, setShowAllPresets] = useState(false);
   const activePreset = activePresetIndex >= 0 ? showcasePresets[activePresetIndex] : null;
 
   // The alert says the prompt is on the clipboard, so it waits for the write.
@@ -151,8 +229,8 @@ export default function PatternPanel({ content, isActive }: PatternPanelProps) {
   };
 
   return (
-    <div className="panel-content pf-section-panel" id="pattern">
-      <div className="panel-header">
+    <div className={`panel-content pf-section-panel ${styles.panel}`} id="pattern">
+      <div className={`panel-header ${styles.header}`}>
         <h1 className="pf-h2">{content.title}</h1>
         <p className="pf-sub">{content.subtitle}</p>
       </div>
@@ -176,7 +254,7 @@ export default function PatternPanel({ content, isActive }: PatternPanelProps) {
           </div>
         )}
 
-        {opened && (
+        {(opened || isActive) && (
           <Script
             type="module"
             src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"
@@ -195,10 +273,9 @@ export default function PatternPanel({ content, isActive }: PatternPanelProps) {
                 <button type="button" onClick={() => handleStepPreset(-1)} aria-label="Previous preset">
                   ‹
                 </button>
-                <div className={styles.presetNow}>
+                <div className={styles.presetNow} aria-live="polite" aria-atomic="true">
                   <span className={styles.presetIndex}>
                     {String(activePresetIndex >= 0 ? activePresetIndex + 1 : 0).padStart(2, '0')}
-                    {/* Dropped on phones, where "All 42" sits right under it. */}
                     <span className={styles.presetTotal}> / {showcasePresets.length}</span>
                   </span>
                   <span className={styles.presetName}>{activePreset?.name ?? 'Custom'}</span>
@@ -209,11 +286,14 @@ export default function PatternPanel({ content, isActive }: PatternPanelProps) {
                 <button type="button" onClick={() => handleStepPreset(1)} aria-label="Next preset">
                   ›
                 </button>
-                <button type="button" onClick={handleRandomPreset} aria-label="Random preset" title="Random preset">
+                {isActive && !desktop && <PlayDials code={customJsCode} origin={activePresetId === 'origin'} />}
+                <button type="button" className={styles.choice} onClick={handleRandomPreset} aria-label="Random preset" title="Random preset">
                   Random
                 </button>
                 <button
                   type="button"
+                  className={styles.choice}
+                  ref={allButton}
                   aria-expanded={showAllPresets}
                   onClick={() => setShowAllPresets((open) => !open)}
                 >
@@ -222,77 +302,85 @@ export default function PatternPanel({ content, isActive }: PatternPanelProps) {
               </div>
               {showAllPresets && (
                 <div className={styles.presetNumbers} role="group" aria-label="Jump to preset">
-                  {visiblePresets.map((preset, i) => {
-                    const idx = windowStart + i;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        className={idx === activePresetIndex ? styles.presetNumActive : undefined}
-                        title={preset.name}
-                        aria-label={`Preset ${idx + 1}: ${preset.name}`}
-                        aria-current={idx === activePresetIndex ? 'true' : undefined}
-                        onClick={() => handleLoadPreset(preset.id)}
-                      >
-                        {idx + 1}
-                      </button>
-                    );
-                  })}
+                  {showcasePresets.map((preset, idx) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className={idx === activePresetIndex ? styles.presetNumActive : undefined}
+                      title={preset.name}
+                      aria-label={`Preset ${idx + 1}: ${preset.name}`}
+                      aria-current={idx === activePresetIndex ? 'true' : undefined}
+                      onClick={() => handleLoadPreset(preset.id)}
+                    >
+                      {idx + 1}
+                    </button>
+                  ))}
                 </div>
               )}
-              {/* The box holds the editor's height, before Monaco loads and
-                  after, so the page does not jump when the tab first opens.
-                  The CSS shrinks it on phones (.editorBox). */}
-              <div className={styles.editorBox}>
-                {opened && (
-                  <Editor
-                    height="100%"
-                    defaultLanguage="javascript"
-                    theme="vs-dark"
-                    value={customJsCode}
-                    onChange={(val) => {
-                      const next = val || '';
-                      setCustomJsCode(next);
-                      // Deselect the chip once the code is edited away from the preset.
-                      if (activePresetId) {
-                        const preset = showcasePresets.find((p) => p.id === activePresetId);
-                        if (!preset || preset.code !== next) setActivePresetId(null);
-                      }
-                    }}
-                    options={{
-                      minimap: { enabled: false },
-                      fontSize: 14,
-                      lineHeight: EDITOR_LINE_HEIGHT,
-                      scrollBeyondLastLine: false,
-                      scrollbar: {
-                        vertical: 'auto',
-                        horizontal: 'auto',
-                        handleMouseWheel: true,
-                      },
-                      overviewRulerLanes: 0,
-                      hideCursorInOverviewRuler: true,
-                      automaticLayout: true,
-                    }}
-                  />
-                )}
-              </div>
-              {/* Why the code above is not what the preview shows. Pasted code
-                  that threw used to reach the browser console and nothing
-                  else. The region stays mounted so a reader hears it change. */}
-              <div role="status">
-                {customJsError && <pre className={styles.editorError}>{customJsError}</pre>}
-              </div>
-              {/* The four numbered steps collapsed to this: what the editor is
-                  for, and the one button that belongs next to it. Everything
-                  about hardware moved to its own block below. */}
-              <div className={styles.editorFoot}>
-                <span>
-                  Paste AI-generated code here, or edit the preset. The preview updates as
-                  you type.
-                </span>
-                <button type="button" onClick={() => void handleCopyVariantPrompt()}>
-                  {copyFailed ? 'Copy failed' : 'Copy creation prompt'}
-                </button>
+              <button
+                type="button"
+                className={styles.editorToggle}
+                aria-controls="pattern-code"
+                aria-expanded={editing}
+                onClick={() => setEditing(!editing)}
+              >
+                Edit code <span aria-hidden="true">{editing ? '−' : '+'}</span>
+              </button>
+              <div id="pattern-code" className={styles.code} data-open={editing}>
+                {/* The box holds the editor's height, before Monaco loads and
+                    after, so the page does not jump when the tab first opens.
+                    The CSS shrinks it on phones (.editorBox). */}
+                <div className={styles.editorBox}>
+                  {opened && (
+                    <Editor
+                      height="100%"
+                      defaultLanguage="javascript"
+                      theme="vs-dark"
+                      value={customJsCode}
+                      onChange={(val) => {
+                        const next = val || '';
+                        setCustomJsCode(next);
+                        // Deselect the chip once the code is edited away from the preset.
+                        if (activePresetId) {
+                          const preset = showcasePresets.find((p) => p.id === activePresetId);
+                          if (!preset || preset.code !== next) setActivePresetId(null);
+                        }
+                      }}
+                      options={{
+                        minimap: { enabled: false },
+                        fontSize: 14,
+                        lineHeight: EDITOR_LINE_HEIGHT,
+                        scrollBeyondLastLine: false,
+                        scrollbar: {
+                          vertical: 'auto',
+                          horizontal: 'auto',
+                          handleMouseWheel: true,
+                        },
+                        overviewRulerLanes: 0,
+                        hideCursorInOverviewRuler: true,
+                        automaticLayout: true,
+                      }}
+                    />
+                  )}
+                </div>
+                {/* Why the code above is not what the preview shows. Pasted code
+                    that threw used to reach the browser console and nothing
+                    else. The region stays mounted so a reader hears it change. */}
+                <div role="status">
+                  {customJsError && <pre className={styles.editorError}>{customJsError}</pre>}
+                </div>
+                {/* The four numbered steps collapsed to this: what the editor is
+                    for, and the one button that belongs next to it. Everything
+                    about hardware moved to its own block below. */}
+                <div className={styles.editorFoot}>
+                  <span>
+                    Paste AI-generated code here, or edit the preset. The preview updates as
+                    you type.
+                  </span>
+                  <button type="button" onClick={() => void handleCopyVariantPrompt()}>
+                    {copyFailed ? 'Copy failed' : 'Copy creation prompt'}
+                  </button>
+                </div>
               </div>
           </div>
 

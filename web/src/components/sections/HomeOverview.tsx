@@ -1,6 +1,6 @@
 'use client';
 
-import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { communityHref } from '@/lib/community/apiBase';
@@ -26,13 +26,13 @@ interface BuildShot {
 
 interface BuilderQuote {
   slug: string;
-  // Which of the pin's photos stands over the words: one with the panel lit
-  // where the pin has one.
+  // Use a photo with the panel lit where the pin has one.
   photo: number;
   // For a photo where the build is a small part of the room: how many times
   // over the photo is drawn, and the point it grows from, so the build
   // fills the post.
   zoom?: { scale: number; origin: string };
+  excerpt: string;
   quote: string;
   author: string;
 }
@@ -64,7 +64,6 @@ interface SceneItem {
   photo: number;
   position: string;
   title: string;
-  place: string;
   // Direct link for the photo. Defaults to /inside/<slug>.
   href?: string;
   ariaLabel?: string;
@@ -90,6 +89,7 @@ const POSTER_BLOCKS: PosterBlock[] = [
     voice: {
       slug: 'jof-patternflood-usa',
       photo: 0,
+      excerpt: "it's like a nice crossover of hacker culture and arts",
       quote:
         "in a world with so much bullshit, rent-seeking, and general misery having something so simple and pure like this to share with other people feels like an important way to connect in an honest way. it's like a nice crossover of hacker culture and arts",
       author: 'jof',
@@ -102,6 +102,7 @@ const POSTER_BLOCKS: PosterBlock[] = [
     voice: {
       slug: 'simonepda-lasercut-uae',
       photo: 0,
+      excerpt: 'fully Open Sourced and very well documented, that is the true meaning of open sourcing a project.',
       quote:
         'This one stands out because it is both huge and interactive. Generative Art using AI to code is another cool recent development and this design is made explicitly to include patterns designed and coded using even simple chatbots. Last but not least important is fully Open Sourced and very well documented, that is the true meaning of open sourcing a project.',
       author: 'SimonePDA',
@@ -114,13 +115,9 @@ const POSTER_BLOCKS: PosterBlock[] = [
     voice: {
       slug: 'saladman-uk',
       photo: 0,
-      // saladman's Patternflow stands on the shelf under the boomboxes, 3 to
-      // 60% across the photo and 52 to 94% down. Drawn whole, the boomboxes
-      // took the post's top half and the lit panel was 207 by 138px of a
-      // 390 by 488px post on a 390px phone. Drawn 1.5 times from the
-      // photo's bottom left, the Patternflow runs 86% of the post's width,
-      // a panel of 311 by 207px, with the boombox over it still in sight.
+      // The panel is on the shelf below the boomboxes, on the left.
       zoom: { scale: 1.5, origin: '2% 88%' },
+      excerpt: 'I had to build one for me and my kids to jam with.',
       quote:
         'Patternflow is such a crazy, cool and unique thing I had to build one for me and my kids to jam with. This is the start of a beautiful journey',
       author: 'saladman',
@@ -251,22 +248,18 @@ function wallInPage(): BuildShot[] | null {
 
 const wallShots = () => (pickedShots ??= wallInPage() ?? pickRandomShots(SHOT_COUNT));
 
-// Real spaces where Patternflow lives: live MIDI performance, the first
-// signed gallery sale, an exhibition collaboration and an eight-unit wall.
+// Each photo opens its build. The last one goes to the film of all eight.
 const SCENES: SceneItem[] = [
   {
     slug: 'dmitryleeo-russia',
     photo: 2,
     position: '50% 48%',
-    title: "Dmitry Lee'O",
-    place: 'Moscow · Cubase & RTP-MIDI',
+    title: 'Live visuals',
     note: (
       <>
-        Connected to Cubase over RTP-MIDI for live electronic sets on{' '}
-        <a href="https://www.youtube.com/@dmitryleeo" {...away}>
-          YouTube
-        </a>
-        .
+        Dmitry Lee&#39;O plays{' '}
+        <a href="https://www.youtube.com/@dmitryleeo" {...away}>live on YouTube</a>{' '}
+        with Patternflow connected to Cubase over RTP-MIDI.
       </>
     ),
   },
@@ -274,15 +267,12 @@ const SCENES: SceneItem[] = [
     slug: 'seunghun-san-francisco',
     photo: 0,
     position: '50% 70%',
-    title: 'USER EXPERIENCE',
-    place: 'San Francisco · Gallery & first sale',
+    title: 'A signed artwork',
     note: (
       <>
-        First Patternflow sold as a signed work ($500), shown at{' '}
-        <a href="https://www.instagram.com/userexperience.place" {...away}>
-          USER EXPERIENCE
-        </a>
-        .
+        The first Patternflow sold for $500. It went on show at{' '}
+        <a href="https://www.instagram.com/userexperience.place" {...away}>USER EXPERIENCE</a>{' '}
+        in San Francisco.
       </>
     ),
   },
@@ -290,33 +280,25 @@ const SCENES: SceneItem[] = [
     slug: 'seunghun-anbu-seoul',
     photo: 0,
     position: '50% 76%',
-    title: 'Anbu exhibition',
-    place: 'Seoul · Interactive exhibition corner',
+    title: 'Playing a painting',
     note: (
       <>
-        Visitors played paintings from the show as patterns, with sound from Ableton Live.{' '}
-        <a href="https://github.com/engmung/patternflow-exhibition-2026" {...away}>
-          Setup on GitHub
-        </a>
-        .
+        Visitors played paintings at Anbu in Seoul, with sound from Ableton Live.{' '}
+        <a href="https://github.com/engmung/patternflow-exhibition-2026" {...away}>Setup on GitHub</a>
       </>
     ),
   },
   {
     slug: 'seunghun-sdf-seoul',
     photo: 2,
-    position: '50% 50%',
-    title: 'Seoul Design Festival',
-    place: 'COEX, Seoul · Eight units synced',
+    position: '38% 50%',
+    title: 'Eight panels in sync',
     href: 'https://www.instagram.com/p/DgTXBUSSGrv/',
     ariaLabel: 'Watch eight Patternflows running together at Seoul Design Festival on Instagram',
     note: (
       <>
-        Eight units synced with Patternflow Ensemble.{' '}
-        <a href="https://www.instagram.com/p/DgTXBUSSGrv/" {...away}>
-          Watch on Instagram
-        </a>
-        .
+        Patternflow Ensemble ran all eight panels at Seoul Design Festival.{' '}
+        <a href="https://www.instagram.com/p/DgTXBUSSGrv/" {...away}>Watch on Instagram</a>
       </>
     ),
   },
@@ -331,25 +313,74 @@ function sceneImage(item: SceneItem) {
   return builds.find((b) => b.slug === item.slug)?.images?.[item.photo] ?? null;
 }
 
-// The width a post's photo is drawn at, times its zoom. On a phone it is the
-// screen's width, written calc(100vw): next/image reads a bare 100vw as the
-// smallest width a photo is ever drawn at, and leaves every file under 640px
-// out of the srcset. From 520px of column it is half the column (276px at
-// 1440, 401px at 1920).
-function postSizes(scale = 1): string {
+// Match the portrait beside each excerpt, including the shelf photo's zoom.
+function quoteSizes(scale = 1): string {
   const times = scale === 1 ? '' : ` * ${scale}`;
-  const phone = `calc(100vw${times})`;
-  const wide = scale === 1 ? 'calc(25vw - 80px)' : `calc((25vw - 80px)${times})`;
-  return `(max-width: 599px) ${phone}, (max-width: 900px) ${270 * scale}px, (max-width: 1335px) ${520 * scale}px, ${wide}`;
+  return `(max-width: 900px) calc(min(26vw - 12px, 128px)${times}), calc(min(13vw - 37px, 128px)${times})`;
 }
 
-// Where each speaker's build is and the photo over their words, from its pin.
+const sceneSizes = '(max-width: 599px) calc(100vw - 72px), (max-width: 900px) 512px, (max-width: 1190px) 440px, calc(25vw - 80px)';
+
+// The photo and the place come from the same pin.
 function quotePin(item: BuilderQuote) {
   const build = builds.find((b) => b.slug === item.slug);
   return {
     place: build?.location.label ?? null,
     image: build?.images?.[item.photo] ?? null,
   };
+}
+
+function BuilderPost({ voice }: { voice: BuilderQuote }) {
+  const [open, setOpen] = useState(false);
+  const post = useRef<HTMLElement>(null);
+  const { image, place } = quotePin(voice);
+  const id = `quote-${voice.slug}`;
+
+  useEffect(() => {
+    if (!open) return;
+    post.current?.scrollIntoView?.({
+      block: 'nearest',
+      behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  }, [open]);
+
+  return (
+    <figure className={styles.post} ref={post} data-open={open}>
+      {image && (
+        <TabLink href={`/inside/${voice.slug}`} className={styles.postPhoto}>
+          <span
+            className={styles.postZoom}
+            style={voice.zoom && {
+              transform: `scale(${voice.zoom.scale})`,
+              transformOrigin: voice.zoom.origin,
+            }}
+          >
+            <Image src={image.src} alt={image.alt} fill sizes={quoteSizes(voice.zoom?.scale)} className={styles.photoImg} />
+          </span>
+        </TabLink>
+      )}
+      <blockquote className={styles.postText} id={id} aria-live="polite">
+        {open ? voice.quote : voice.excerpt}
+      </blockquote>
+      <figcaption className={styles.postMeta}>
+        <button
+          type="button"
+          className={styles.quoteToggle}
+          aria-controls={id}
+          aria-expanded={open}
+          aria-label={open ? `Collapse quote by ${voice.author}` : `Read full quote by ${voice.author}`}
+          onClick={() => setOpen(!open)}
+        >
+          <span className={styles.postName}>{voice.author}</span>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <path d="M2 8h12" />
+            <path className={styles.quoteUpright} d="M8 2v12" />
+          </svg>
+        </button>
+        {open && place && <span className={styles.postPlace}>{place}</span>}
+      </figcaption>
+    </figure>
+  );
 }
 
 const PRESS: PressItem[] = [
@@ -456,22 +487,15 @@ function pressTone(dark: number): number {
 const githubClick = () =>
   captureEvent('github_cta_clicked', { surface: 'home_faq', destination: 'github_repository' });
 
-// The questions someone from Instagram asks first, in that order: can I have
-// one, can I make one if I have never built anything, how, then patterns,
-// sound and where to ask. Every answer says what the site already says (the
-// times and the printer bed are the build guide's, the prompt for any AI is
-// Pattern Lab's own, and the first soldering jobs are Enerjoy's, mbchars's
-// and philill's pins in builds.ts), and links only where the site already links. The four
-// steps over them already say "a 3D Patternflow you can turn", "no account
-// and no install" and "you do not need to write code", so the answers say
-// what the steps do not: how the build goes, and how a pattern gets made.
+// The build times come from BUILD_GUIDE.md. The first soldering jobs are
+// Enerjoy's, mbchars's and philill's pins in builds.ts.
 const QUESTIONS: Question[] = [
   {
     q: 'Can I buy one?',
     a: (
       <>
         <p>
-          Patternflow was crowdfunded on{' '}
+          For an assembled Patternflow, check availability on{' '}
           <a
             href={CROWD_SUPPLY_URL}
             {...away}
@@ -485,18 +509,15 @@ const QUESTIONS: Question[] = [
           >
             Crowd Supply
           </a>
-          , where it raised about $23,000. Have a look there if you&rsquo;re curious.
+          .
         </p>
+        <p>We still recommend <Link href="/guide/build">building your own</Link>.</p>
         <p>
-          You can also buy one directly as a signed work with a certificate, without waiting on a
-          production run. The price rises with each sale: the{' '}
-          <TabLink href="/inside/seunghun-san-francisco">first one sold for $500</TabLink>, and the
-          next one is $750. Reach out on the <Link href="/contact">Contact page</Link> if you want
-          to collect one.
+          <Link href="/contact">Contact us</Link> for a signed work with a certificate.
+          The next one is $750.{' '}
+          <TabLink href="/inside/seunghun-san-francisco">The first one</TabLink> sold for $500.
         </p>
-        <p>
-          For most people we still recommend building your own. It&rsquo;s cheaper, and more fun.
-        </p>
+        <p>The original Crowd Supply campaign raised about $23,000.</p>
       </>
     ),
   },
@@ -521,20 +542,19 @@ const QUESTIONS: Question[] = [
     a: (
       <>
         <p>
-          Everything is on{' '}
-          <a href="https://github.com/engmung/Patternflow" {...away} onClick={githubClick}>
+          Parts cost $100–&#8288;200. Allow about an hour (30 minutes for soldering and 30 for
+          assembly).
+        </p>
+        <p>
+          Parts usually arrive in two weeks. The case takes about ten hours to print on a
+          256&nbsp;mm bed.
+        </p>
+        <p>
+          Follow the <Link href="/guide/build">3D build guide</Link> or read the steps on{' '}
+          <a href="https://github.com/engmung/Patternflow/blob/main/BUILD_GUIDE.md" {...away} onClick={githubClick}>
             GitHub
           </a>
-          , including the build guide. The 3D <Link href="/guide/build">Guide</Link> here walks
-          through the same steps so you can test the device before you start.
-        </p>
-        <p>
-          Parts run $100–&#8288;200 and usually arrive in two weeks. Printing the case takes around
-          ten hours on a 256&nbsp;mm bed, and soldering takes about an hour.
-        </p>
-        <p>
-          Community-designed cases and their files are in the{' '}
-          <TabLink href="/build">Build tab</TabLink>.
+          . The <TabLink href="/build">Build tab</TabLink> has case files from other builders.
         </p>
       </>
     ),
@@ -549,9 +569,8 @@ const QUESTIONS: Question[] = [
           plays on every Patternflow.
         </p>
         <p>
-          You don&rsquo;t need hardware to start. The{' '}
-          <TabLink href="/pattern">Pattern tab</TabLink> runs a virtual Patternflow right in your
-          browser with the same four knobs.
+          You don&rsquo;t need hardware to start.{' '}
+          <TabLink href="/pattern">Try the four knobs</TabLink> in your browser.
         </p>
       </>
     ),
@@ -595,6 +614,149 @@ const QUESTIONS: Question[] = [
   },
 ];
 
+// The end photos sit against the page margins. The middle two snap to the centre.
+function sceneOffset(row: HTMLDivElement, index: number) {
+  const card = row.children[index] as HTMLElement;
+  const centre = card.offsetLeft + (card.offsetWidth - row.clientWidth) / 2;
+  return Math.max(0, Math.min(centre, row.scrollWidth - row.clientWidth));
+}
+
+function UseCases() {
+  const strip = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+  const drag = useRef<{ id: number; x: number; left: number; index: number } | null>(null);
+  const dragged = useRef(false);
+
+  function goTo(target: number) {
+    const row = strip.current;
+    if (!row || row.scrollWidth <= row.clientWidth) return;
+    const page = Math.max(0, Math.min(target, SCENES.length - 1));
+    row.scrollTo({ left: sceneOffset(row, page) });
+  }
+
+  function finishDrag(event: React.PointerEvent<HTMLDivElement>) {
+    const start = drag.current;
+    if (!start || start.id !== event.pointerId) return;
+    drag.current = null;
+    if (!dragged.current) return;
+    const row = event.currentTarget;
+    delete row.dataset.dragging;
+    const distance = start.x - event.clientX;
+    const advance = event.type === 'pointerup' && Math.abs(distance) >= Math.min(48, row.clientWidth * 0.14);
+    goTo(start.index + (advance ? Math.sign(distance) : 0));
+  }
+
+  return (
+    <section className={styles.section} aria-label="Use cases">
+      <div className={styles.sceneHead}>
+        <h2 className={styles.display}>Use cases</h2>
+        <div className={styles.sceneNav}>
+          <button type="button" aria-label="Previous use case" aria-controls="use-cases" disabled={index === 0} onClick={() => goTo(index - 1)}>
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M17 10H3m6-6-6 6 6 6" />
+            </svg>
+          </button>
+          <span className={styles.sceneDots} aria-hidden="true">
+            {SCENES.map((item, i) => <span key={item.slug} data-current={index === i} />)}
+          </span>
+          <span className="sr-only" role="status">{index + 1} of {SCENES.length}. {SCENES[index].title}</span>
+          <button type="button" aria-label="Next use case" aria-controls="use-cases" disabled={index === SCENES.length - 1} onClick={() => goTo(index + 1)}>
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M3 10h14m-6-6 6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div
+        id="use-cases"
+        ref={strip}
+        className={styles.sceneGrid}
+        onDragStart={(event) => {
+          if (drag.current) event.preventDefault();
+        }}
+        onPointerDown={(event) => {
+          dragged.current = false;
+          const row = event.currentTarget;
+          if (event.pointerType !== 'mouse' || event.button !== 0 || row.scrollWidth <= row.clientWidth) return;
+          if ((event.target as Element).closest('figcaption')) return;
+          drag.current = { id: event.pointerId, x: event.clientX, left: row.scrollLeft, index };
+        }}
+        onPointerMove={(event) => {
+          const start = drag.current;
+          if (!start || start.id !== event.pointerId) return;
+          const row = event.currentTarget;
+          const distance = start.x - event.clientX;
+          if (!dragged.current) {
+            if (Math.abs(distance) < 6) return;
+            row.setPointerCapture(event.pointerId);
+            row.dataset.dragging = 'true';
+            dragged.current = true;
+          }
+          row.scrollLeft = start.left + distance;
+        }}
+        onPointerLeave={(event) => {
+          if (!dragged.current) finishDrag(event);
+        }}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        onLostPointerCapture={finishDrag}
+        onScroll={({ currentTarget: row }) => {
+          if (!row.clientWidth || row.scrollWidth <= row.clientWidth) return;
+          const distances = SCENES.map((_, i) => Math.abs(row.scrollLeft - sceneOffset(row, i)));
+          setIndex(distances.indexOf(Math.min(...distances)));
+        }}
+      >
+        {SCENES.map((item, i) => {
+          const image = sceneImage(item);
+          const photo = image && (
+            <Image
+              src={image.src}
+              alt={image.alt}
+              fill
+              draggable={false}
+              sizes={sceneSizes}
+              style={{ objectPosition: item.position }}
+              className={styles.photoImg}
+            />
+          );
+          return (
+            <figure
+              key={item.slug}
+              className={styles.scene}
+              data-active={i === index}
+              onClickCapture={(event) => {
+                const row = strip.current;
+                if (!event.detail || !row || row.scrollWidth <= row.clientWidth) return;
+                if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+                if (!dragged.current && i === index) return;
+                event.preventDefault();
+                event.stopPropagation();
+                if (!dragged.current) goTo(i);
+              }}
+            >
+              {photo && (
+                item.href ? (
+                  <a href={item.href} {...away} aria-label={item.ariaLabel ?? item.title} className={styles.scenePhoto}>
+                    {photo}
+                  </a>
+                ) : (
+                  <TabLink href={`/inside/${item.slug}`} className={styles.scenePhoto}>
+                    {photo}
+                  </TabLink>
+                )
+              )}
+              <figcaption className={styles.sceneBody}>
+                <span className={styles.sceneTitle}>{item.title}</span>
+                <p className={styles.sceneNote}>{item.note}</p>
+              </figcaption>
+            </figure>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 export default function HomeOverview() {
   const shots = useSyncExternalStore(noSubscription, wallShots, wallShots);
 
@@ -627,118 +789,28 @@ export default function HomeOverview() {
           ))}
         </div>
         <p className={styles.photoNote}>
-          Pick a photo to see who built it. Every build is on the map in the{' '}
           <TabLink href="/inside" className={styles.inlineLink}>
-            Inside tab
+            Meet the builders <span aria-hidden="true">→</span>
           </TabLink>
-          .
         </p>
       </section>
 
-      {/* The three blocks are the maker's own words. Plain prose, no links.
-          Each title is a display line, as the maker set them (28px bold on
-          12 December), and the words under it are the page's reading text
-          in ink. Set at 20 to 24px over a grey paragraph they read as a
-          product's three features, and in the kickers' 13px mono they
-          were the quietest words on the page. Under each stands a builder's
-          post: the builder's name, where they built it, the build, and
-          their words under it. The section's name went with it, so
-          "Built in" says who is speaking. */}
+      {/* The maker's words stay in full. Each builder's quote opens in place. */}
       <section className={styles.section} aria-label="About Patternflow">
         <div className={styles.blocks}>
-          {POSTER_BLOCKS.map((item) => {
-            const { place, image } = quotePin(item.voice);
-            return (
-              <div key={item.title} className={styles.block}>
-                <h2 className={`${styles.display} ${styles.blockTitle}`}>{item.title}</h2>
-                <p className={styles.blockBody}>{item.body}</p>
-                {/* A post as Instagram lays one out: who and where, the
-                    build, then their words. The photo is the screen's width
-                    on a phone and half the column from a 520px column, so
-                    the sizes follow the column (postSizes): 276px at 1440,
-                    401px at 1920. It said 410px for every window from
-                    1340px, and a 1440px window fetched the 640px file for a
-                    276px photo. A zoomed photo is drawn inside a frame of
-                    its own, so the hover's 4% still grows it from the
-                    middle. */}
-                <figure className={styles.post}>
-                  <figcaption className={styles.postMeta}>
-                    <span className={styles.postName}>{item.voice.author}</span>
-                    {place && <span className={styles.postPlace}>Built in {place}</span>}
-                  </figcaption>
-                  {image && (
-                    <TabLink href={`/inside/${item.voice.slug}`} className={styles.postPhoto}>
-                      <span
-                        className={styles.postZoom}
-                        style={
-                          item.voice.zoom && {
-                            transform: `scale(${item.voice.zoom.scale})`,
-                            transformOrigin: item.voice.zoom.origin,
-                          }
-                        }
-                      >
-                        <Image
-                          src={image.src}
-                          alt={image.alt}
-                          fill
-                          sizes={postSizes(item.voice.zoom?.scale)}
-                          className={styles.photoImg}
-                        />
-                      </span>
-                    </TabLink>
-                  )}
-                  <blockquote className={styles.postText}>{item.voice.quote}</blockquote>
-                </figure>
-              </div>
-            );
-          })}
+          {POSTER_BLOCKS.map((item) => (
+            <div key={item.title} className={styles.block}>
+              <h2 className={`${styles.display} ${styles.blockTitle}`}>{item.title}</h2>
+              <p className={styles.blockBody}>{item.body}</p>
+              <BuilderPost voice={item.voice} />
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* Use cases — real spaces, live rigs, galleries and installations */}
-      <section className={styles.section} aria-label="Use cases">
-        <h2 className={`${styles.display} ${styles.displayHead}`}>Use cases</h2>
+      <UseCases />
 
-        <div className={styles.sceneGrid}>
-          {SCENES.map((item) => {
-            const image = sceneImage(item);
-            const photo = image && (
-              <Image
-                src={image.src}
-                alt={image.alt}
-                fill
-                sizes={postSizes()}
-                style={{ objectPosition: item.position }}
-                className={styles.photoImg}
-              />
-            );
-            return (
-              <figure key={item.slug} className={styles.scene}>
-                {photo &&
-                  (item.href ? (
-                    <a
-                      href={item.href}
-                      {...away}
-                      aria-label={item.ariaLabel ?? item.title}
-                      className={styles.scenePhoto}
-                    >
-                      {photo}
-                    </a>
-                  ) : (
-                    <TabLink href={`/inside/${item.slug}`} className={styles.scenePhoto}>
-                      {photo}
-                    </TabLink>
-                  ))}
-                <figcaption className={styles.sceneBody}>
-                  <span className={styles.sceneTitle}>{item.title}</span>
-                  <span className={styles.scenePlace}>{item.place}</span>
-                  <p className={styles.sceneNote}>{item.note}</p>
-                </figcaption>
-              </figure>
-            );
-          })}
-        </div>
-      </section>
+      <HomeLoop />
 
       {/* Practical Q&A — holds the links and routes out of the poster prose */}
       <section className={`${styles.section} ${styles.listSection}`} aria-label="Questions">
@@ -774,8 +846,6 @@ export default function HomeOverview() {
           ))}
         </div>
       </section>
-
-      <HomeLoop />
 
       {/* In the Press — one row of logos at one weight */}
       <section className={styles.section} aria-label="In the Press">

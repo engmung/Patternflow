@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { SectionContent } from '@/lib/content';
 import { useAppStore } from '@/store/useAppStore';
 import { showcasePresets } from '@/lib/presets';
@@ -18,21 +18,82 @@ vi.mock('@/lib/posthogEvents', () => ({ captureEvent: () => {} }));
 
 const content: SectionContent = { title: 'Pattern', subtitle: '', content: '' };
 
-beforeEach(() => {
+function setDesktop(desktop: boolean) {
   vi.stubGlobal('matchMedia', (query: string) => ({
     media: query,
-    matches: false,
+    matches: desktop && query === '(min-width: 901px)',
     addEventListener: () => {},
     removeEventListener: () => {},
   }));
+}
+
+beforeEach(() => {
+  setDesktop(true);
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
   useAppStore.getState().setCustomJsError(null);
+  useAppStore.setState({ knobValues: useAppStore.getInitialState().knobValues, activeKnobId: null });
 });
 
 describe('PatternPanel', () => {
+  it('lets a phone play every preset without loading Monaco', () => {
+    setDesktop(false);
+    vi.stubGlobal('scrollTo', vi.fn());
+    render(<PatternPanel content={content} isActive />);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    const all = screen.getByRole('button', { name: `All ${showcasePresets.length}` });
+    fireEvent.click(all);
+    expect(screen.getAllByRole('button', { name: /^Preset \d+:/ })).toHaveLength(showcasePresets.length);
+    fireEvent.click(screen.getByRole('button', { name: 'Preset 2: Wave Saw' }));
+    expect(all).toHaveAttribute('aria-expanded', 'false');
+    expect(all).toHaveFocus();
+    expect(useAppStore.getState().customJsCode).toBe(showcasePresets[1].code);
+    expect(screen.queryByRole('slider', { name: 'Color' })).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+
+    const edit = screen.getByRole('button', { name: 'Edit code' });
+    fireEvent.click(edit);
+    expect(edit).toHaveAttribute('aria-expanded', 'true');
+    const editor = screen.getByRole('textbox', { name: 'Code' });
+    fireEvent.click(edit);
+    expect(edit).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(edit);
+    expect(screen.getByRole('textbox', { name: 'Code' })).toBe(editor);
+  });
+
+  it('turns the same four knobs as the preview and resets them', () => {
+    setDesktop(false);
+    render(<PatternPanel content={content} isActive />);
+    const tiles = screen.getByRole('slider', { name: 'Tiles' });
+    fireEvent.keyDown(tiles, { key: 'End' });
+    expect(useAppStore.getState().knobValues.c4).toBe(4.9);
+    fireEvent.keyDown(tiles, { key: 'ArrowRight' });
+    expect(useAppStore.getState().knobValues.c4).toBe(4.9);
+    act(() => useAppStore.getState().setKnobValue('c2', 6));
+    expect(screen.getByRole('slider', { name: 'Speed' })).toHaveAttribute('aria-valuenow', '6');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(useAppStore.getState().knobValues).toEqual(useAppStore.getInitialState().knobValues);
+  });
+
+  it('tracks a drag past the edge of the dial and releases on cancel', () => {
+    setDesktop(false);
+    const { rerender } = render(<PatternPanel content={content} isActive />);
+    const color = screen.getByRole('slider', { name: 'Color' });
+    fireEvent.pointerDown(color, { pointerId: 2, clientY: 600, button: 0 });
+    expect(useAppStore.getState().activeKnobId).toBe('c1');
+    fireEvent.pointerMove(color, { pointerId: 2, clientY: 520 });
+    expect(useAppStore.getState().knobValues.c1).toBe(0.5);
+    fireEvent.pointerMove(color, { pointerId: 2, clientY: 400 });
+    expect(useAppStore.getState().knobValues.c1).toBe(0.25);
+    fireEvent.pointerCancel(color, { pointerId: 2 });
+    expect(useAppStore.getState().activeKnobId).toBeNull();
+    fireEvent.pointerDown(color, { pointerId: 3, clientY: 500, button: 0 });
+    rerender(<PatternPanel content={content} isActive={false} />);
+    expect(useAppStore.getState().activeKnobId).toBeNull();
+  });
+
   it('shows why the code is not running under the editor, and clears it', () => {
     render(<PatternPanel content={content} isActive />);
     const status = screen.getByRole('status');

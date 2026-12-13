@@ -119,12 +119,15 @@ describe('the home view on a phone', () => {
     expect(declaration(footer.body, 'max-width')).toBe('560px');
     expect(declaration(footer.body, 'margin')).toBe('0 auto');
     // The wordmark is held by the column now, not by a 64px cap.
-    for (const r of own('.hero-copy h1')) expect(declaration(r.body, 'font-size')).toBeUndefined();
+    expect(declaration(own('.hero-copy h1')[0].body, 'font-size')).toBe('19.2cqi');
   });
 
-  it('clears the fixed 56px mobile header above the wordmark and ends on --pf-home-sec', () => {
+  it('clears the fixed header above the wordmark and keeps the film below it', () => {
     const hero = own('.hero').find((r) => declaration(r.body, 'padding'));
-    expect(declaration(hero!.body, 'padding')).toBe('70px 0 var(--pf-home-sec)');
+    expect(declaration(hero!.body, 'padding')).toBe('calc(72px + env(safe-area-inset-top, 0px)) 0 var(--pf-home-sec)');
+    for (const rule of phone.filter((r) => r.selectors.some((s) => s.endsWith('.hero-film')))) {
+      expect(declaration(rule.body, 'order')).toBeUndefined();
+    }
     const root = own(':root').find((r) => declaration(r.body, '--pf-home-sec'));
     expect(declaration(root!.body, '--pf-home-sec')).toBe('48px');
     expect(declaration(hero!.body, 'gap')).toBe('0');

@@ -7,42 +7,35 @@ import TabLink from './TabLink';
 import home from './HomeOverview.module.css';
 import styles from './HomeLoop.module.css';
 
-// The four things someone can do next, in the order the manifesto's pipeline
-// runs (docs/manifesto.md §10): build one, try it, make a pattern, share it,
-// and the pattern plays on every Patternflow in the world. It sits under the
-// questions, right after practical doubts are answered, and uses the same
-// mono section kicker as Questions and In the Press. Each row is one link, so
-// the whole row is a finger's target on a phone.
-
 interface Step {
   title: string;
-  body: string;
+  body: ReactNode;
   href: string;
   kind: 'page' | 'tab' | 'away';
 }
 
 const STEPS: Step[] = [
   {
-    title: 'Build one',
-    body: 'The 3D guide walks through every step. Parts cost $100–\u2060200.',
-    href: '/guide/build',
-    kind: 'page',
-  },
-  {
     title: 'Try it in your browser',
-    body: 'Turn the four knobs on a virtual Patternflow. No account, no install.',
+    body: <>Turn the four knobs to shape the light.<br />No account, no install.</>,
     href: '/pattern',
     kind: 'tab',
   },
   {
+    title: 'Build one',
+    body: 'See the 3D guide. Parts cost $100–\u2060200.',
+    href: '/guide/build',
+    kind: 'page',
+  },
+  {
     title: 'Make a pattern',
-    body: 'Use\u00a0AI in Pattern Lab to create your own pattern. No coding needed.',
+    body: 'Start in Pattern Lab. No coding needed.',
     href: '/pattern-lab',
     kind: 'page',
   },
   {
-    title: 'Share it on Community',
-    body: 'A pattern is a small file that runs on any Patternflow in the world.',
+    title: 'Explore community patterns',
+    body: 'Play a pattern someone else made.',
     href: '',
     kind: 'away',
   },
@@ -66,7 +59,7 @@ function Row({ item }: { item: Step }) {
   );
   if (item.kind === 'tab') {
     return (
-      <TabLink href={item.href} className={styles.row}>
+      <TabLink href={item.href} className={`${styles.row} ${styles.tryIt}`}>
         {inner}
       </TabLink>
     );

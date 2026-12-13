@@ -5,10 +5,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import HomeLoop from './HomeLoop';
 
-// The four next steps under the wall of builds: build, play, make, share. Each row is a
-// single link, and the Play row changes the tab in place as the other tab
-// links on the page do.
-
 vi.mock('next/link', () => ({
   default: ({
     href,
@@ -22,21 +18,26 @@ vi.mock('next/link', () => ({
 }));
 
 describe('HomeLoop', () => {
-  it('names the four steps in the order the manifesto runs them', () => {
+  it('leads with the browser instrument and keeps each step a single link', () => {
     render(<HomeLoop />);
     const rows = screen.getAllByRole('link');
     expect(rows.map((a) => a.querySelector('span')?.textContent)).toEqual([
-      'Build one',
       'Try it in your browser',
+      'Build one',
       'Make a pattern',
-      'Share it on Community',
+      'Explore community patterns',
     ]);
-    expect(rows.map((a) => a.textContent)).toEqual([
-      'Build oneThe 3D guide walks through every step. Parts cost $100–\u2060200.',
-      'Try it in your browserTurn the four knobs on a virtual Patternflow. No account, no install.',
-      'Make a patternUse\u00a0AI in Pattern Lab to create your own pattern. No coding needed.',
-      'Share it on CommunityA pattern is a small file that runs on any Patternflow in the world.',
+    expect(rows.map((a) => a.getAttribute('href'))).toEqual([
+      '/pattern',
+      '/guide/build',
+      '/pattern-lab',
+      '/community',
     ]);
+    expect(rows[0]).toHaveTextContent('Turn the four knobs');
+    expect(rows[0]).toHaveTextContent('No account, no install.');
+    expect(rows[1]).toHaveTextContent('$100–\u2060200');
+    expect(rows[2]).toHaveTextContent('No coding needed.');
+    expect(rows[3]).toHaveTextContent('Play a pattern someone else made.');
   });
 
   it('names itself with the same mono heading as Questions and In the Press', () => {
@@ -45,50 +46,23 @@ describe('HomeLoop', () => {
     expect(screen.getByRole('region', { name: 'Next steps' })).toBeTruthy();
   });
 
-  it('balances the lines of each step’s words, so none ends on two words', () => {
-    // At 1440 three of the four ran a full line and then "cost about
-    // $100–200.", "no install." and "write code.", 174, 76 and 90px long.
-    const css = readFileSync(path.resolve(__dirname, 'HomeLoop.module.css'), 'utf8').replace(
-      /\/\*[\s\S]*?\*\//g,
-      '',
-    );
-    const body = css.match(/\.body\s*\{([^}]*)\}/)![1];
-    expect(body).toMatch(/text-wrap: balance;/);
-  });
-
-  it('holds each step’s words to 26em, so on a desktop each takes two lines and the rows are one height', () => {
-    // At the page's 34em measure the last step's words took one line of
-    // 535px at 1440, under three of two lines: rows of 143, 143, 143 and
-    // 116px. At 26em the widest step's words, 720px at 17px, still balance
-    // into two lines of the 442px it allows.
-    const css = readFileSync(path.resolve(__dirname, 'HomeLoop.module.css'), 'utf8').replace(
-      /\/\*[\s\S]*?\*\//g,
-      '',
-    );
-    const body = css.match(/\.body\s*\{([^}]*)\}/)![1];
-    expect(body).toMatch(/max-width: 26em;/);
-  });
-
-  it('sets the four steps at the hero line’s size, louder than the questions under them', () => {
-    // Until 12 December 2026 a step's title was --pf-home-lead at 600, the
-    // size and weight of a question, so the way in and the six questions
-    // read as one kind of list.
-    const strip = (file: string) =>
-      readFileSync(path.resolve(__dirname, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const css = strip('HomeLoop.module.css');
-    const row = css.match(/^\.row\s*\{([^}]*)\}/m)![1];
-    expect(row).toMatch(/--step: max\(20px, var\(--pf-home-display\)\);/);
-    const title = css.match(/^\.title\s*\{([^}]*)\}/m)![1];
-    expect(title).toMatch(/font-size: var\(--step\);/);
-    expect(title).toMatch(/font-weight: 700;/);
-    const question = strip('HomeOverview.module.css').match(/^\.faqQ\s*\{([^}]*)\}/m)![1];
-    expect(question).toMatch(/font-size: var\(--pf-home-lead\);/);
-    // At 20px at least, where the hero's line is 17.4px on a 320px phone. A
-    // title stands --pf-home-tight over its words at every width, and the
-    // arrow grows with the title.
-    expect(row).toMatch(/row-gap: var\(--pf-home-tight\);/);
-    expect(css).not.toMatch(/row-gap: \d+px/);
-    expect(css.match(/^\.arrow\s*\{([^}]*)\}/m)![1]).toMatch(/width: calc\(var\(--step\) \* 0\.75\);/);
+  it('reserves the larger title and orange arrow for the browser instrument', () => {
+    render(<HomeLoop />);
+    const rows = screen.getAllByRole('link');
+    expect(rows.filter((row) => row.classList.contains('tryIt'))).toEqual([rows[0]]);
+    const css = readFileSync(path.resolve(__dirname, 'HomeLoop.module.css'), 'utf8');
+    const size = (selector: string, width: number) => {
+      const rule = css.split(selector + ' {')[1].split('}')[0];
+      const [, min, scale, max] = rule.match(/--step: clamp\(([\d.]+)px, ([\d.]+)cqi, ([\d.]+)px\)/)!;
+      return Math.min(Number(max), Math.max(Number(min), (width * Number(scale)) / 100));
+    };
+    for (const width of [272, 342, 560, 826]) {
+      expect(size('.tryIt', width)).toBeGreaterThan(size('.row', width));
+    }
+    expect(css).toMatch(/\.title\s*\{[^}]*font-size: var\(--step\)/);
+    expect(css).toMatch(/\.tryIt \.arrow\s*\{[^}]*background: var\(--pf-led\)/);
+    expect(css).toMatch(/\.body\s*\{[^}]*text-wrap: balance/);
+    expect(css).toMatch(/\.tryIt \.body\s*\{[^}]*max-width: 26em/);
   });
 
   it('opens the Pattern tab in place, without a page load', () => {
