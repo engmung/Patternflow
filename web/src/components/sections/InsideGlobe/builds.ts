@@ -72,6 +72,8 @@ export type Build = {
 export const STRIP_TILES = 3;
 export const CARD_TILES = 2;
 
+export const ENSEMBLE_URL = 'https://engmung.github.io/patternflow-exhibition-2026/';
+
 export const builds: Build[] = [
   {
     id: 'seoul-v1',
@@ -714,6 +716,28 @@ export const builds: Build[] = [
       'The PCB was redesigned single-sided and milled on a CNC instead of waiting for the ordered one, and it all works. The case was redrawn too, with the battery panel moved to the side.',
     images: [
       { src: '/builds/zeddi/front.jpg', alt: "zeddi's black Patternflow standing on a wooden table, four silver knobs beside a lattice of purple and blue diamonds on the panel" },
+    ],
+  },
+  {
+    id: 'seoul-sdsc',
+    title: 'At Seoul Design Startup Center',
+    category: 'in-use',
+    slug: 'seunghun-sdsc-seoul',
+    kind: 'showing',
+    originId: 'seoul-v1',
+    location: { lat: 37.5665, lng: 126.978, label: 'Seoul, Korea' },
+    maker: 'Seunghun LEE',
+    date: '2026-12',
+    description:
+      'At the Seoul Design Startup Center networking party, one Patternflow controlled the music and the big screen. In Christmas Eve, press Play and turn the fourth knob to add sleigh bells.',
+    links: [
+      { href: `${ENSEMBLE_URL}#christmas`, label: 'Play in Ensemble' },
+      { href: 'https://www.instagram.com/p/Dg68BQmyeos/', label: 'Instagram' },
+      { href: `${ENSEMBLE_URL}show-guide.html#en`, label: 'Setup guide' },
+    ],
+    images: [
+      { src: '/builds/sdsc/tree.jpg', alt: 'A hand on a white Patternflow with a Christmas tree on its panel and on the screen behind it' },
+      { src: '/builds/sdsc/galaxy.jpg', alt: 'A pink spiral on the LED panel and the large screen behind it' },
     ],
   },
 ];

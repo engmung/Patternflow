@@ -351,6 +351,7 @@ describe('HomeOverview', () => {
     const world = section('Use cases');
     const figures = [...world.querySelectorAll('figure')];
     expect(figures.map((f) => f.querySelector('.sceneTitle')?.textContent)).toEqual([
+      'Christmas on the big screen',
       'Figures',
       'RELE in Naples',
       'A signed artwork',
@@ -359,6 +360,7 @@ describe('HomeOverview', () => {
     ]);
     const photoLinks = figures.map((f) => f.querySelector('a.scenePhoto')?.getAttribute('href'));
     expect(photoLinks).toEqual([
+      '/inside/seunghun-sdsc-seoul',
       '/inside/dmitryleeo-russia',
       '/inside/rele-connect-italy',
       '/inside/seunghun-san-francisco',
@@ -369,21 +371,39 @@ describe('HomeOverview', () => {
       expect(within(figure).getByRole('img')).toBeTruthy();
     }
     const liveTab = 'https://www.youtube.com/@dmitryleeo/streams';
-    expect(within(figures[0]).getByRole('link', { name: 'Watch on YouTube' }))
+    expect(within(figures[1]).getByRole('link', { name: 'Watch on YouTube' }))
       .toHaveAttribute('href', liveTab);
     expect(builds.find((build) => build.slug === 'dmitryleeo-russia')?.links)
       .toContainEqual(expect.objectContaining({ href: liveTab }));
-    expect(within(figures[1]).getByRole('link', { name: 'Watch on Instagram' }))
+    expect(within(figures[2]).getByRole('link', { name: 'Watch on Instagram' }))
       .toHaveAttribute('href', 'https://www.instagram.com/p/Dg5oiVxCJnE/');
-    const covers = figures.slice(0, 2).map((figure) =>
+    const covers = figures.slice(0, 3).map((figure) =>
       new URL(within(figure).getByRole('img').getAttribute('src')!, 'http://x').searchParams.get('url'),
     );
-    expect(covers).toEqual(['/builds/dmitryleeo/figures.jpg', '/builds/rele/party.jpg']);
+    expect(covers).toEqual(['/builds/sdsc/tree.jpg', '/builds/dmitryleeo/figures.jpg', '/builds/rele/party.jpg']);
     for (const slug of ['dmitryleeo-russia', 'rele-connect-italy']) {
       const images = builds.find((build) => build.slug === slug)!.images!;
       expect(images.length).toBeGreaterThan(1);
       for (const image of images) expect(jpegSize(image.src)[0]).toBeGreaterThan(0);
     }
+  });
+
+  it('opens the Christmas set without hardware and keeps the setup guide on the Seoul pin', () => {
+    render(<HomeOverview />);
+    const pin = builds.find((b) => b.slug === 'seunghun-sdsc-seoul')!;
+    const card = within(section('Use cases')).getByText('Christmas on the big screen').closest('figure')!;
+    const play = 'https://engmung.github.io/patternflow-exhibition-2026/#christmas';
+    const watch = 'https://www.instagram.com/p/Dg68BQmyeos/';
+    const guide = 'https://engmung.github.io/patternflow-exhibition-2026/show-guide.html#en';
+    expect(pin).toMatchObject({ kind: 'showing', category: 'in-use', originId: 'seoul-v1', date: '2026-12' });
+    expect(pin.description).toMatch(/Seoul Design Startup Center.*press Play.*fourth knob/);
+    expect(pin.links?.map((link) => link.href)).toEqual([play, watch, guide]);
+    expect(card).toHaveTextContent(/press Play and drag the fourth knob up/);
+    expect(within(card).getByRole('link', { name: 'Try it without a panel' })).toHaveAttribute('href', play);
+    expect(within(card).getByRole('link', { name: 'Watch on Instagram' })).toHaveAttribute('href', watch);
+    expect(card.querySelector('a.scenePhoto')).toHaveAttribute('href', `/inside/${pin.slug}`);
+    expect(pin.images?.map((img) => img.src)).toEqual(['/builds/sdsc/tree.jpg', '/builds/sdsc/galaxy.jpg']);
+    for (const img of pin.images!) expect(jpegSize(img.src)).toEqual([960, 1200]);
   });
 
   function phoneCarousel() {
@@ -418,12 +438,13 @@ describe('HomeOverview', () => {
     expect(row.scrollTo).toHaveBeenCalledWith({ left: 316 });
     fireEvent.scroll(row, { target: { scrollLeft: 644 } });
     expect(current()).toBe(2);
-    expect(status).toHaveTextContent('3 of 5. A signed artwork');
-    fireEvent.scroll(row, { target: { scrollLeft: 1288 } });
+    expect(status).toHaveTextContent('3 of 6. RELE in Naples');
+    fireEvent.scroll(row, { target: { scrollLeft: row.scrollWidth - row.clientWidth } });
     expect(next).toBeDisabled();
-    expect(current()).toBe(4);
+    expect(current()).toBe(5);
+    expect(status).toHaveTextContent('6 of 6. Eight panels in sync');
     fireEvent.click(back);
-    expect(row.scrollTo).toHaveBeenCalledWith({ left: 972 });
+    expect(row.scrollTo).toHaveBeenCalledWith({ left: 1300 });
     fireEvent.scroll(row, { target: { scrollLeft: -230 } });
     expect(back).toBeDisabled();
     expect(current()).toBe(0);
@@ -461,7 +482,7 @@ describe('HomeOverview', () => {
     fireEvent.pointerDown(photos[1], { ...mouse, clientX: 120 });
     fireEvent.pointerUp(photos[1], { ...mouse, clientX: 122 });
     fireEvent.click(photos[1], { detail: 1 });
-    expect(window.location.pathname).toBe('/inside/rele-connect-italy');
+    expect(window.location.pathname).toBe('/inside/dmitryleeo-russia');
     window.history.replaceState(null, '', path);
   });
 
@@ -536,12 +557,15 @@ describe('HomeOverview', () => {
     expect(arrows[0].querySelector('path')!.getAttribute('stroke-width')).toBe('1.5');
   });
 
-  it('answers sound with the edition that has it', () => {
+  it('separates sound on the panel from playing a set in a browser', () => {
     const { container } = render(<HomeOverview />);
     const sound = [...container.querySelectorAll('details')].find(
       (d) => d.querySelector('summary')!.textContent === 'Does it work with sound or MIDI?',
     )!;
-    expect(sound.textContent).toMatch(/^Does it work with sound or MIDI\?Yes, with the Audio edition\./);
+    expect(sound).toHaveTextContent(/On the panel, the Audio edition.*microphone.*MIDI/);
+    expect(sound).toHaveTextContent('The on-screen knobs work without a panel.');
+    expect(sound.querySelector('a[href^="https://engmung.github.io/"]'))
+      .toHaveAttribute('href', 'https://engmung.github.io/patternflow-exhibition-2026/');
   });
 
   it('asks the questions someone from Instagram asks, in their order', () => {
@@ -576,6 +600,7 @@ describe('HomeOverview', () => {
         '/pattern',
         '/editions',
         '/features',
+        'https://engmung.github.io/patternflow-exhibition-2026/',
         'https://discord.gg/Vr9QtsxeTk',
         'https://github.com/engmung/Patternflow/issues',
         'https://www.instagram.com/patternflow.work/',
@@ -818,10 +843,8 @@ describe('HomeOverview', () => {
     expect(sizes(posts[2])).toBe(
       '(max-width: 900px) calc(min(26vw - 12px, 128px) * 1.5), calc(min(13vw - 37px, 128px) * 1.5)',
     );
-    const [cover, ...scenes] = section('Use cases').querySelectorAll('img');
-    expect(sizes(cover)).toBe(
-      '(max-width: 599px) calc(100vw - 72px), (max-width: 900px) 512px, (max-width: 1190px) 440px, calc(50vw - 140px)',
-    );
+    const scenes = section('Use cases').querySelectorAll('img');
+    expect(scenes).toHaveLength(6);
     for (const img of scenes) {
       expect(sizes(img)).toBe(
         '(max-width: 599px) calc(100vw - 72px), (max-width: 900px) 512px, (max-width: 1190px) 440px, calc(25vw - 80px)',

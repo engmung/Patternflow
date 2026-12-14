@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { communityHref } from '@/lib/community/apiBase';
 import { CROWD_SUPPLY_URL } from '@/lib/crowdSupply';
 import { captureEvent } from '@/lib/posthogEvents';
-import { builds, countCountries } from './InsideGlobe/builds';
+import { builds, countCountries, ENSEMBLE_URL } from './InsideGlobe/builds';
 import HomeLoop from './HomeLoop';
 import TabLink from './TabLink';
 import styles from './HomeOverview.module.css';
@@ -250,6 +250,20 @@ const wallShots = () => (pickedShots ??= wallInPage() ?? pickRandomShots(SHOT_CO
 
 // Each photo opens its build. The last one goes to the film of all eight.
 const SCENES: SceneItem[] = [
+  {
+    slug: 'seunghun-sdsc-seoul',
+    photo: 0,
+    position: '50% 28%',
+    title: 'Christmas on the big screen',
+    note: (
+      <>
+        In Patternflow Ensemble, press Play and drag the fourth knob up. The tree sparkles and the sleigh bells come in.{' '}
+        <a href={`${ENSEMBLE_URL}#christmas`} {...away}>Try it without a panel</a>
+        {' · '}
+        <a href="https://www.instagram.com/p/Dg68BQmyeos/" {...away}>Watch on Instagram</a>
+      </>
+    ),
+  },
   {
     slug: 'dmitryleeo-russia',
     photo: 0,
@@ -595,13 +609,18 @@ const QUESTIONS: Question[] = [
     a: (
       <>
         <p>
-          Yes, with the Audio edition. Add an on-board microphone for sound-reactive patterns, or
+          On the panel, the Audio edition lets you add a microphone for sound-reactive patterns or
           connect over MIDI from Ableton, Logic or Bitwig.
         </p>
         <p>
           The default firmware skips audio to leave more memory for patterns. Switch to Audio in one
           click from <Link href="/editions">Editions</Link>, and back anytime. See them running on{' '}
           <Link href="/features">Features</Link>.
+        </p>
+        <p>
+          To play music and visuals on a laptop, open{' '}
+          <a href={ENSEMBLE_URL} {...away}>Patternflow Ensemble</a> in Chrome or Edge.
+          The on-screen knobs work without a panel.
         </p>
       </>
     ),

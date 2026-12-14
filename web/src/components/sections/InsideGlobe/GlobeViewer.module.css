@@ -227,8 +227,8 @@
   display: inline;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  background: rgba(13, 13, 13, 0.72);
-  color: var(--pf-led);
+  background: #191817;
+  color: #ff996f;
   padding: 4px 10px;
   font-family: var(--pf-mono);
   font-size: 13px;
@@ -236,8 +236,37 @@
   text-decoration: none;
   pointer-events: auto;
 }
+.link:focus-visible,
 .link:hover {
   text-decoration: underline;
+}
+
+/* Three stacked links run into the caption on a laptop. Give them one row
+   below the arrows. Phone links live in BuildCard instead. */
+@media (min-width: 901px) {
+  .links:has(.link:nth-child(3)) {
+    top: calc(50% + var(--arrow-size) / 2);
+    flex-direction: row;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .links:has(.link:nth-child(3)) .link {
+    padding-inline: 6px;
+    font-size: clamp(11px, 1vw, 13px);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .nav:has(.link:nth-child(3)) + .detail {
+    height: calc(var(--pin-row) - var(--arrow-size) / 2 - 36px);
+    padding-inline: 20px;
+  }
+
+  .nav:has(.link:nth-child(3)) + .detail .desc {
+    font-size: clamp(15px, 1.45vw, 19px);
+    line-height: 1.75;
+  }
 }
 
 /* Pinned to the top edge and centred, so the slack left over once the tiles
