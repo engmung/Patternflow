@@ -72,7 +72,7 @@ export type Build = {
 export const STRIP_TILES = 3;
 export const CARD_TILES = 2;
 
-export const ENSEMBLE_URL = 'https://engmung.github.io/patternflow-exhibition-2026/';
+export const ENSEMBLE_URL = 'https://engmung.github.io/patternflow-ensemble/';
 
 export const builds: Build[] = [
   {
