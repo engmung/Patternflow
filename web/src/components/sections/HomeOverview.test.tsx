@@ -392,9 +392,9 @@ describe('HomeOverview', () => {
     render(<HomeOverview />);
     const pin = builds.find((b) => b.slug === 'seunghun-sdsc-seoul')!;
     const card = within(section('Use cases')).getByText('Christmas on the big screen').closest('figure')!;
-    const play = 'https://engmung.github.io/patternflow-exhibition-2026/#christmas';
+    const play = 'https://engmung.github.io/patternflow-ensemble/#christmas';
     const watch = 'https://www.instagram.com/p/Dg68BQmyeos/';
-    const guide = 'https://engmung.github.io/patternflow-exhibition-2026/show-guide.html#en';
+    const guide = 'https://engmung.github.io/patternflow-ensemble/show-guide.html#en';
     expect(pin).toMatchObject({ kind: 'showing', category: 'in-use', originId: 'seoul-v1', date: '2026-12' });
     expect(pin.description).toMatch(/Seoul Design Startup Center.*press Play.*fourth knob/);
     expect(pin.links?.map((link) => link.href)).toEqual([play, watch, guide]);
@@ -565,7 +565,7 @@ describe('HomeOverview', () => {
     expect(sound).toHaveTextContent(/On the panel, the Audio edition.*microphone.*MIDI/);
     expect(sound).toHaveTextContent('The on-screen knobs work without a panel.');
     expect(sound.querySelector('a[href^="https://engmung.github.io/"]'))
-      .toHaveAttribute('href', 'https://engmung.github.io/patternflow-exhibition-2026/');
+      .toHaveAttribute('href', 'https://engmung.github.io/patternflow-ensemble/');
   });
 
   it('asks the questions someone from Instagram asks, in their order', () => {
@@ -600,7 +600,7 @@ describe('HomeOverview', () => {
         '/pattern',
         '/editions',
         '/features',
-        'https://engmung.github.io/patternflow-exhibition-2026/',
+        'https://engmung.github.io/patternflow-ensemble/',
         'https://discord.gg/Vr9QtsxeTk',
         'https://github.com/engmung/Patternflow/issues',
         'https://www.instagram.com/patternflow.work/',
