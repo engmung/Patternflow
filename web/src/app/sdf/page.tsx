@@ -34,6 +34,7 @@ const VARIATION_COUNT = 10;
 
 const EXCLUDE_FROM_GALLERY = new Set([
   "seoul-ddp",
+  "seoul-sdsc",
   "seoul-hongdae",
   "seoul-anbu",
   "sf-swartz",

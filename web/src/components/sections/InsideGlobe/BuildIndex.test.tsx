@@ -40,8 +40,9 @@ describe('Inside browsing', () => {
     expect(useAppStore.getState().selectedBuildId).toBeNull();
     expect(window.location.pathname).toBe('/inside');
     // "In use" holds the first sale and the showings, so MOTIFLOW (a project) is what the filter hides.
-    // Milan and Naples are in use too, which makes eight.
-    expect(list.getAllByRole('link')).toHaveLength(8);
+    expect(list.getAllByRole('link')).toHaveLength(9);
+    expect(list.getByRole('link', { name: /At Seoul Design Startup Center/ }))
+      .toHaveAttribute('href', '/inside/seunghun-sdsc-seoul');
     expect(list.getByRole('link', { name: /The first sale/ })).toHaveAttribute('href', '/inside/seunghun-san-francisco');
     expect(list.getByRole('link', { name: /Played at Anbu/ })).toHaveAttribute('href', '/inside/seunghun-anbu-seoul');
     fireEvent.click(screen.getByRole('button', { name: 'Builds' }));
