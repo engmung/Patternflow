@@ -18,6 +18,25 @@ import { useGuideStore, type GuideLang, type GuideScreen } from "../store";
 export function useGuidePage(page: GuideScreen, lang: GuideLang) {
   useLayoutEffect(() => {
     useGuideStore.getState().enterPage(page, lang);
+
+    // A native #step link adds a history entry with no state. After a
+    // language change, Back would then restore the URL but leave the
+    // other language on screen. Carry this route's state across fragments
+    // without changing the URL, adding a visit or touching another route.
+    const { pathname, search } = window.location;
+    let route = window.history.state;
+    const moved = () => {
+      useGuideStore.getState().leaveFor(null);
+      if (location.pathname !== pathname || location.search !== search) return;
+      if (history.state !== null) route = history.state;
+      else if (route !== null) history.replaceState(route, "");
+    };
+    window.addEventListener("popstate", moved);
+    window.addEventListener("hashchange", moved);
+    return () => {
+      window.removeEventListener("popstate", moved);
+      window.removeEventListener("hashchange", moved);
+    };
   }, [page, lang]);
   useDocumentLang(lang);
 }

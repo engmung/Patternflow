@@ -43,10 +43,11 @@ function pathOf(page: PracticePage): string {
   }
 }
 
-export default function CommunityApp({ lang, shown, scene, step, reduced, setPath }: DeskAppProps) {
+export default function CommunityApp({ lang, shown, front, scene, step, reduced, setPath }: DeskAppProps) {
   const page = usePractice((s) => s.page);
   const visit = usePractice((s) => s.visit);
-  const send = usePractice((s) => s.send);
+  const active = shown && front;
+  const send = usePractice((s) => (active ? s.send : null));
   const note = usePractice((s) => s.note);
   const rootRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -69,6 +70,16 @@ export default function CommunityApp({ lang, shown, scene, step, reduced, setPat
   }, [shown]);
   useEffect(() => () => setScreensActive(false), []);
 
+  // The deck survives other steps. A modal in a window that has gone away
+  // or slipped behind another window must release the guide's keyboard.
+  useEffect(() => {
+    if (!active) return;
+    return () => {
+      const s = usePractice.getState();
+      if (s.send) s.closeSend();
+    };
+  }, [active]);
+
   // The window's visible size, for what has to fit without scrolling (read before the first paint).
   useLayoutEffect(() => {
     const el = scrollRef.current;
@@ -85,6 +96,7 @@ export default function CommunityApp({ lang, shown, scene, step, reduced, setPat
 
   // The tutorial's way in (desk/types.ts, tutorials/community.ts).
   useEffect(() => {
+    let stopDemo: (() => void) | undefined;
     const handle: CommunityHandle = {
       page: () => usePractice.getState().page,
       hasCpp: (id) => Boolean(patternById(id)?.hasCpp),
@@ -96,6 +108,8 @@ export default function CommunityApp({ lang, shown, scene, step, reduced, setPat
       },
       built: () => usePractice.getState().build,
       demoPlay: (id) => {
+        if (reduced) return () => {};
+        stopDemo?.();
         const st = usePractice.getState();
         st.setDemo({ id, turning: false });
         const timers: number[] = [];
@@ -112,18 +126,23 @@ export default function CommunityApp({ lang, shown, scene, step, reduced, setPat
           );
         }
         timers.push(window.setTimeout(() => usePractice.getState().setDemo(null), 4200));
-        return () => {
+        stopDemo = () => {
           for (const t of timers) window.clearTimeout(t);
           const s = usePractice.getState();
           if (s.demo?.id === id) s.setDemo(null);
         };
+        return stopDemo;
       },
       demoAdd: (id) => {
         usePractice.getState().add(id);
       },
     };
-    return registerDeskApp("community", handle);
-  }, []);
+    const unregister = registerDeskApp("community", handle);
+    return () => {
+      stopDemo?.();
+      unregister();
+    };
+  }, [reduced]);
 
   // Whatever the pointer is aiming at in this window is scrolled into view
   // (clear of the deck bar), the way a person would scroll to it — when its
@@ -135,7 +154,7 @@ export default function CommunityApp({ lang, shown, scene, step, reduced, setPat
   const runKey = run?.key;
   const runIndex = run?.index;
   useEffect(() => {
-    if (runKey !== `${scene}.${step}` || runIndex === undefined) return;
+    if (!active || runKey !== `${scene}.${step}` || runIndex === undefined) return;
     const beat = beatsFor(scene, step)[runIndex];
     if (!beat || beat.win !== "community" || !beat.target) return;
     let tries = 0;
@@ -155,21 +174,11 @@ export default function CommunityApp({ lang, shown, scene, step, reduced, setPat
       let by = 0;
       if (r.top < top) by = r.top - top;
       else if (r.bottom > bottom) by = Math.min(r.top - top, r.bottom - bottom);
-      if (Math.abs(by) > 1) scroller.scrollBy({ top: by, behavior: reduced ? "auto" : "smooth" });
+      if (Math.abs(by) > 1) scroller.scrollBy({ top: by, behavior: reduced ? "instant" : "smooth" });
     };
     id = window.setTimeout(reveal, 60);
     return () => window.clearTimeout(id);
-  }, [runKey, runIndex, scene, step, reduced, visit]);
-
-  // Esc closes the send dialog.
-  useEffect(() => {
-    if (!send) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && rootRef.current?.contains(document.activeElement)) usePractice.getState().closeSend();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [send]);
+  }, [active, runKey, runIndex, scene, step, reduced, visit]);
 
   const st = usePractice.getState;
   const style = { "--pc-view-h": `${Math.max(0, (view?.h ?? 640) - DOCK_H)}px` } as CSSProperties;
@@ -177,7 +186,7 @@ export default function CommunityApp({ lang, shown, scene, step, reduced, setPat
   return (
     <div ref={rootRef} className={ps.root} style={style} data-pc-root="">
       <ViewContext.Provider value={view}>
-        <div ref={scrollRef} className={ps.scroll} data-pc-scroll="">
+        <div ref={scrollRef} className={ps.scroll} data-pc-scroll="" inert={!!send}>
           {/* Where the real site puts its firmware notice: what this window is. It stays. */}
           <div className={`${cs.fwNotice} ${ps.banner}`}>
             <span className={cs.fwNoticeTag}>{words.tag}</span>
@@ -186,15 +195,15 @@ export default function CommunityApp({ lang, shown, scene, step, reduced, setPat
           <Header />
           <div className={`${cs.pageBody} ${ps.pageBody}`}>
             {page.kind === "wall" && <Wall />}
-            {page.kind === "pattern" && <PatternPage key={page.id} id={page.id} />}
+            {page.kind === "pattern" && <PatternPage key={page.id} id={page.id} reduced={reduced} />}
             {page.kind === "decks" && <DecksPage />}
             {page.kind === "deck" && <DeckPage key={page.id} id={page.id} />}
           </div>
           <div className={cs.dockSpacer} aria-hidden="true" />
         </div>
-        <Dock />
+        <Dock inert={!!send} />
         {send && <SendDialog key={send.id} lang={lang} />}
-        {note && <PracticeNote key={note.seq} lang={lang} noteKey={note.key} n={note.n} onClose={() => st().unsay()} />}
+        {!send && note && <PracticeNote key={note.seq} lang={lang} noteKey={note.key} n={note.n} onClose={() => st().unsay()} />}
       </ViewContext.Provider>
     </div>
   );

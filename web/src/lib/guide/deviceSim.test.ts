@@ -39,6 +39,48 @@ function networkFrame(rows?: { name: string; on: boolean }[]) {
   return out;
 }
 
+describe("pressing a knob", () => {
+  it("sends an ordinary press to Origin on the first frame, before release", () => {
+    const sim = new DeviceSim();
+    sim.turn(0, 12);
+    sim.tick(FRAME);
+    sim.press(0);
+    sim.tick(FRAME);
+    expect(sim.knobReadout(0).value).toBe(0);
+    expect(sim.snapshot().down[0]).toBe(true);
+  });
+
+  it("waits for the finger to lift before sending a tap", () => {
+    const sim = new DeviceSim();
+    sim.turn(0, 12);
+    sim.tick(0);
+    sim.press(0, { deferEdge: true });
+    wait(sim, 500);
+    expect(sim.snapshot().hold[0]).toBe(0.5);
+    expect(sim.knobReadout(0).value).toBeCloseTo(0.25);
+    sim.release(0);
+    sim.tick(FRAME);
+    expect(sim.knobReadout(0).value).toBe(0);
+  });
+
+  it.each([
+    [0, "brightness"],
+    [1, "network"],
+    [2, "knobmap"],
+    [3, "select"],
+  ] as const)("opens knob %i's %s screen just past one second and stays there on release", (knob, mode) => {
+    const sim = new DeviceSim();
+    sim.press(knob, { deferEdge: true });
+    wait(sim, 1000);
+    expect(sim.snapshot().mode).toBe("run");
+    sim.tick(0.001);
+    expect(sim.snapshot().mode).toBe(mode);
+    sim.release(knob);
+    sim.tick(FRAME);
+    expect(sim.snapshot().mode).toBe(mode);
+  });
+});
+
 describe("the Audio edition's rows on NETWORK", () => {
   let sim: DeviceSim;
 

@@ -42,6 +42,8 @@ type GuideState = {
   lang: GuideLang;
   /** A page has said which one it is: false until the first enterPage (the stage waits for it). */
   entered: boolean;
+  /** Last reading position offered by the hub, in this tab only. */
+  resume: { page: GuidePageId; scene: string; step: number; cardIn: boolean } | null;
   /**
    * The hub: the guide the reader is pointing at, with the mouse or the
    * keyboard. The device answers it (world/HubAnswers, stage/Explode, the
@@ -84,6 +86,8 @@ type GuideState = {
   cardIn: boolean;
   /** Counts up each time the reader asks to see the current step's motion again (the Build guide's cards). */
   replay: number;
+  /** null follows the animation. The reader can stop at the detail or the finished step. */
+  buildDetail: boolean | null;
   /** Index of the step inside the scene, derived from progress by the scene's script. */
   step: number;
   /** The reader has taken the knobs: scripted demos pause, the camera settles. */
@@ -127,6 +131,7 @@ export const useGuideStore = create<GuideState>((set, get) => ({
   page: "play",
   lang: "en",
   entered: false,
+  resume: null,
   preview: null,
   leaving: null,
   hubTop: 0,
@@ -137,6 +142,7 @@ export const useGuideStore = create<GuideState>((set, get) => ({
   step: 0,
   cardIn: true,
   replay: 0,
+  buildDetail: null,
   handsOn: false,
   narrow: false,
   flasher: null,
@@ -149,10 +155,17 @@ export const useGuideStore = create<GuideState>((set, get) => ({
       if (s.lang !== next || s.leaving !== null) set({ lang: next, leaving: null });
       return;
     }
+    // Save the old page before the new page resets the stage. The hub
+    // resolves the label and address in whichever language it is showing.
+    const resume = s.entered && s.page !== "hub" && s.scene !== "opening" && s.scene !== "next"
+      ? { page: s.page, scene: s.scene, step: s.step, cardIn: s.cardIn }
+      : null;
     set({
       page,
+      resume,
       lang: next,
       entered: true,
+      buildDetail: null,
       preview: null,
       leaving: null,
       // The Build stage: on with its guide; off it, kept only while it is
@@ -188,12 +201,12 @@ export const useGuideStore = create<GuideState>((set, get) => ({
     const s = get();
     if (s.scene !== scene || s.step !== step) {
       // Moving to another step hands the knobs back to the script.
-      set({ scene, progress, step, cardIn, handsOn: false });
+      set({ scene, progress, step, cardIn, handsOn: false, buildDetail: null });
     } else if (s.progress !== progress || s.cardIn !== cardIn) {
       set({ progress, cardIn });
     }
   },
-  replayStep: () => set({ replay: get().replay + 1 }),
+  replayStep: () => set({ replay: get().replay + 1, buildDetail: null }),
   setHandsOn: (handsOn) => set({ handsOn }),
   setNarrow: (narrow) => {
     if (get().narrow !== narrow) set({ narrow });

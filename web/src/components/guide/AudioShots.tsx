@@ -36,6 +36,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AudioShotSet } from "./copy";
 import { useGuideStore, type GuideLang } from "./store";
+import ShotZoom from "./ui/ShotZoom";
+import zoom from "./ui/ShotZoom.module.css";
 import styles from "./AudioShots.module.css";
 
 /** Where a ring sits: [left, top, width, height] as fractions of the image. */
@@ -160,7 +162,7 @@ const SETS: Record<AudioShotSet, ShotSet> = {
         name: "Live",
         file: "popup-live",
         title: "Live",
-        en: "Start is now Stop; the line under it names the tab.",
+        en: "Start changes to Stop. The line below shows the tab name.",
         ko: "Start가 Stop이 되고, 그 아래 줄에 탭 이름이 나와요.",
         alt: {
           en: "The top of the extension's popup while capturing: the corner badge reads Live, the button reads Stop, and the line under the address begins with Capturing.",
@@ -180,8 +182,8 @@ const SETS: Record<AudioShotSet, ShotSet> = {
         name: "Aud off",
         file: "popup-audoff",
         title: "Aud off",
-        en: "The board is ignoring the sound. Turn on brings it back.",
-        ko: "보드가 소리를 무시하는 중이에요. Turn on으로 다시 켜요.",
+        en: "The board is ignoring the input. Press Turn on.",
+        ko: "보드에서 입력을 무시하고 있어요. Turn on을 눌러요.",
         alt: {
           en: "The top of the extension's popup: the corner badge reads Aud off, the line under the address says Audio-React is off, and a Turn on button sits under it.",
           ko: "확장 프로그램 팝업의 윗부분. 구석 배지는 Aud off, 주소 아래 줄은 Audio-React가 꺼져 있다고 하고, 그 아래 Turn on 버튼이 있다.",
@@ -191,8 +193,8 @@ const SETS: Record<AudioShotSet, ShotSet> = {
         name: "No sound",
         file: "popup-nosound",
         title: "No sound from this tab yet.",
-        en: "Still Live: the tab has been silent for two seconds.",
-        ko: "여전히 Live예요. 탭이 2초 동안 조용했어요.",
+        en: "The badge still says Live after two seconds of silence.",
+        ko: "2초 동안 소리가 없어도 Live가 떠 있어요.",
         alt: {
           en: "The top of the extension's popup: the corner badge reads Live, and the line under the address reads No sound from this tab yet.",
           ko: "확장 프로그램 팝업의 윗부분. 구석 배지는 Live, 주소 아래 줄은 No sound from this tab yet.",
@@ -209,8 +211,8 @@ const SETS: Record<AudioShotSet, ShotSet> = {
       {
         name: "The breakout",
         file: "mic-part",
-        en: "The breakout's silkscreen: PDM Mic, and a pad each for 3V, GND, SEL, CLK and DAT.",
-        ko: "브레이크아웃의 실크 인쇄예요. PDM Mic, 그리고 3V, GND, SEL, CLK, DAT 패드가 하나씩.",
+        en: "Look for PDM Mic and five pads marked 3V, GND, SEL, CLK, DAT.",
+        ko: "실크 인쇄에 PDM Mic이라고 적혀 있어요. 패드는 왼쪽부터 3V, GND, SEL, CLK, DAT예요.",
         alt: {
           en: "A small blue breakout board marked PDM Mic, with five soldered pads labelled 3V, GND, SEL, CLK and DAT and a black lead on each.",
           ko: "PDM Mic이라고 적힌 작은 파란 브레이크아웃 보드. 3V, GND, SEL, CLK, DAT 패드 다섯 개에 검은 선이 하나씩 납땜돼 있다.",
@@ -235,8 +237,8 @@ const SETS: Record<AudioShotSet, ShotSet> = {
       {
         name: "Five leads, four places",
         file: "mic-wiring",
-        en: "In the photo, 3V3 is the top pin on the left. GND, TX and RX are the top three on the right; GND holds two leads.",
-        ko: "사진에서 3V3은 왼쪽 줄 맨 위 핀이에요. GND, TX, RX는 오른쪽 줄 위에서 셋이고, GND엔 선이 둘 붙어요.",
+        en: "In this photo, 3V3 is at the top left. The right column starts with GND, then TX and RX. Two leads go to GND.",
+        ko: "사진 왼쪽 맨 위 핀이 3V3이에요. 오른쪽은 위에서부터 GND, TX, RX 순서예요. GND에 선 두 가닥을 이어요.",
         alt: {
           en: "Five black leads run from the microphone breakout's pads down to the ESP32 module's header pins: one to 3V3 at the top of the left pin row, two to GND, and one each to TX and RX at the top of the right row.",
           ko: "마이크 브레이크아웃의 패드에서 ESP32 모듈의 헤더 핀으로 검은 선 다섯 가닥이 내려온다. 하나는 왼쪽 핀 줄 맨 위 3V3로, 둘은 GND로, TX와 RX로 하나씩 오른쪽 줄 위쪽에 닿는다.",
@@ -254,8 +256,8 @@ const SETS: Record<AudioShotSet, ShotSet> = {
       {
         name: "Seated",
         file: "mic-seated",
-        en: "The ESP32 back in its sockets, the microphone above it on its leads. The two USB-C ports at the bottom are the ESP32's own; UART is the right one.",
-        ko: "ESP32를 소켓에 다시 꽂았어요. 마이크는 선에 달린 채 그 위에 있어요. 아래 USB-C 포트 둘은 ESP32의 것이고, 오른쪽이 UART예요.",
+        en: "The ESP32 is back in its sockets with the mic above it. Both USB-C ports at the bottom belong to the ESP32. UART is on the right.",
+        ko: "ESP32를 소켓에 다시 꽂고 그 위에 마이크를 뒀어요. 아래 USB-C 포트 둘은 ESP32에 달려 있어요. 오른쪽이 UART예요.",
         alt: {
           en: "The back of a Patternflow board in its case: the ESP32 module seated in its sockets, the microphone breakout above it on five short leads, and the module's two USB-C ports at the bottom, both empty.",
           ko: "케이스 안 패턴플로우 보드의 뒷면. ESP32 모듈이 소켓에 꽂혀 있고, 그 위에 마이크 브레이크아웃이 짧은 선 다섯 가닥으로 달려 있다. 모듈 아래쪽 USB-C 포트 둘은 비어 있다.",
@@ -277,8 +279,8 @@ const SETS: Record<AudioShotSet, ShotSet> = {
         name: "Off",
         file: "audio-in-off",
         title: "Microphone",
-        en: "Under Sources. Off, the chip beside it reads off.",
-        ko: "Sources 아래에 있어요. 꺼져 있으면 옆의 칩이 off예요.",
+        en: "Under Sources, the chip beside the switch reads off.",
+        ko: "Sources에서 스위치 옆에 off가 보여요.",
         alt: {
           en: "The console's Audio page: under Sources the Microphone switch is off, the chip beside it reads off, and Input gain is at 8.0.",
           ko: "콘솔의 Audio 페이지. Sources 아래 Microphone 스위치가 꺼져 있고, 옆의 칩은 off, Input gain은 8.0이다.",
@@ -288,7 +290,7 @@ const SETS: Record<AudioShotSet, ShotSet> = {
         name: "Listening",
         file: "audio-in-listening",
         title: "listening",
-        en: "On, and the top of the page says who has the knobs.",
+        en: "With the mic on, the top line tells you which source controls the knobs.",
         ko: "켜면, 페이지 위쪽 줄이 누가 노브를 쥐었는지 알려 줘요.",
         alt: {
           en: "The console's Audio page: the Microphone switch is on, the chip beside it reads listening, and the line at the top right reads the microphone has the knobs.",
@@ -308,7 +310,7 @@ const SETS: Record<AudioShotSet, ShotSet> = {
         name: "Mapping",
         file: "audio-in-mapping",
         title: "Mapping",
-        en: "K1 to K4, boxed on the spectrum the microphone hears.",
+        en: "The four boxes mark K1 to K4 on the mic's live spectrum.",
         ko: "마이크가 듣는 스펙트럼 위에 K1부터 K4까지 상자가 놓여 있어요.",
         alt: {
           en: "The Mapping plot on the console's Audio page: a spectrum from 31 Hz to 8 kHz, level in dB, with four boxes on it, K1 to K4 from left to right.",
@@ -328,8 +330,8 @@ const SETS: Record<AudioShotSet, ShotSet> = {
         name: "Not detected",
         file: "audio-in-nomic",
         title: "not detected",
-        en: "Under the slider, the page's own reason: the data pin (RX) is idle, check the DAT lead.",
-        ko: "슬라이더 아래에 페이지가 이유를 적어 줘요. 데이터 핀(RX)이 조용하니 DAT 선을 보라고요.",
+        en: "The message below the slider says the data pin (RX) is idle. Check the DAT lead.",
+        ko: "슬라이더 아래 안내를 봐요. 데이터 핀(RX)에 신호가 없으니 DAT 선을 확인하라는 뜻이에요.",
         alt: {
           en: "The console's Audio page: the Microphone switch is on, the chip beside it reads not detected, and the line under the Input gain slider reads No microphone found: the data pin (RX) is idle. Check the DAT lead.",
           ko: "콘솔의 Audio 페이지. Microphone 스위치는 켜져 있지만 옆의 칩은 not detected이고, Input gain 슬라이더 아래 줄은 No microphone found: the data pin (RX) is idle. Check the DAT lead.",
@@ -359,7 +361,7 @@ const SETS: Record<AudioShotSet, ShotSet> = {
         name: "Enabled",
         file: "rtpmidi-2",
         title: "Enabled",
-        en: "Tick it on the new session; leave the port at 5004.",
+        en: "Tick Enabled on the new session. Leave the port at 5004.",
         ko: "새 세션에서 체크하고, 포트는 5004 그대로 두세요.",
         alt: {
           en: "The rtpMIDI window: a session named after the computer is listed under My Sessions, the Enabled box is still empty, and the port reads 5004.",
@@ -371,7 +373,7 @@ const SETS: Record<AudioShotSet, ShotSet> = {
         file: "rtpmidi-3",
         title: "Connect",
         en: "Select patternflow in Directory and press Connect.",
-        ko: "Directory에서 patternflow를 고르고 Connect.",
+        ko: "Directory에서 patternflow를 고르고 Connect를 눌러요.",
         alt: {
           en: "The rtpMIDI window: the session is enabled, patternflow is selected in Directory, and the Connect button under it is marked.",
           ko: "rtpMIDI 창. 세션이 Enabled 상태이고, Directory에서 patternflow가 선택돼 있으며, 그 아래 Connect 버튼에 표시가 있다.",
@@ -381,8 +383,8 @@ const SETS: Record<AudioShotSet, ShotSet> = {
         name: "Connected",
         file: "rtpmidi-4",
         title: "Participants",
-        en: "Patternflow is listed. The window can be closed now.",
-        ko: "Patternflow가 올라왔어요. 이제 창은 닫아도 돼요.",
+        en: "Patternflow now appears in Participants. You can close the window.",
+        ko: "Participants에 Patternflow가 보여요. 이제 창을 닫아도 돼요.",
         alt: {
           en: "The rtpMIDI window: Patternflow is listed under Participants with a latency of 0 ms.",
           ko: "rtpMIDI 창. Participants에 Patternflow가 지연 시간 0 ms로 올라와 있다.",
@@ -422,8 +424,8 @@ const SETS: Record<AudioShotSet, ShotSet> = {
         name: "Knobs → MIDI",
         file: "midi-knobs",
         title: "Knobs → MIDI",
-        en: "The value mode on top, Sensitivity under it.",
-        ko: "위는 값을 보내는 방식, 아래는 Sensitivity예요.",
+        en: "Knob value is selected above the Sensitivity sliders.",
+        ko: "Sensitivity 슬라이더 위에서 Knob value를 골랐어요.",
         alt: {
           en: "The Knobs → MIDI section of the console's MIDI page: Knob value is selected beside Relative steps, and under them Sensitivity has a slider each for K1 to K4, all at 1 : 1, with move all four together ticked.",
           ko: "콘솔 MIDI 페이지의 Knobs → MIDI 섹션. Relative steps 옆의 Knob value가 선택돼 있고, 아래 Sensitivity엔 K1–K4 슬라이더가 모두 1 : 1이며 move all four together가 체크돼 있다.",
@@ -442,7 +444,7 @@ const SETS: Record<AudioShotSet, ShotSet> = {
         name: "Session",
         file: "midi-session",
         title: "Use this computer",
-        en: "Pressed: this computer's address is in Computer to invite, and the page says saved — inviting.",
+        en: "Your computer's address appears in Computer to invite. Look for saved — inviting.",
         ko: "누르면 이 컴퓨터의 주소가 Computer to invite에 들어가고 saved — inviting이 떠요.",
         alt: {
           en: "The Session section of the console's MIDI page: Connected to a computer, an address in the Computer to invite field, the buttons Save, Use this computer and Clear, and under them the words saved — inviting.",
@@ -551,6 +553,11 @@ export default function AudioShots({ set, lang, step }: { set: AudioShotSet; lan
 
   const rootRef = useRef<HTMLElement>(null);
   const [index, setIndex] = useState(0);
+  const [held, setHeld] = useState(false);
+  const select = (next: number) => {
+    setHeld(true);
+    setIndex(next);
+  };
   const [visible, setVisible] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -562,11 +569,15 @@ export default function AudioShots({ set, lang, step }: { set: AudioShotSet; lan
   const [wasOnStage, setWasOnStage] = useState(onStage);
   if (wasOnStage !== onStage) {
     setWasOnStage(onStage);
-    if (!onStage) setIndex(0);
+    if (!onStage) {
+      setIndex(0);
+      setHeld(false);
+    }
   }
 
   const active = index % n;
-  const running = n > 1 && onStage && visible && !hovered && !focused && !reduced;
+  const shot = shots[active];
+  const running = n > 1 && onStage && visible && !held && !hovered && !focused && !reduced;
 
   useEffect(() => {
     const el = rootRef.current;
@@ -578,13 +589,13 @@ export default function AudioShots({ set, lang, step }: { set: AudioShotSet; lan
     return () => io.disconnect();
   }, [n]);
 
-  // One timeout per frame, so a click restarts the clock on the new one.
+  // Picking a screen or opening the larger view pauses this set until the next step.
   useEffect(() => {
     if (!running) return;
-    const ms = (shots[active].ms ?? STEP_MS) + (active === n - 1 ? LAST_HOLD_MS : 0);
+    const ms = (shot.ms ?? STEP_MS) + (active === n - 1 ? LAST_HOLD_MS : 0);
     const t = window.setTimeout(() => setIndex((i) => (i + 1) % n), ms);
     return () => window.clearTimeout(t);
-  }, [running, active, n, shots]);
+  }, [running, active, n, shot.ms]);
 
   const onBlur = useCallback((e: React.FocusEvent<HTMLElement>) => {
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
@@ -648,8 +659,8 @@ export default function AudioShots({ set, lang, step }: { set: AudioShotSet; lan
                 height={geo.h}
                 alt={on ? s.alt[lang] : ""}
                 aria-hidden={on ? undefined : true}
-                loading="lazy"
-                decoding="async"
+                loading={on && onStage ? "eager" : "lazy"}
+                decoding={on && onStage ? "auto" : "async"}
                 draggable={false}
               />
               {/* The control this frame is about. Remounted per frame: it
@@ -666,6 +677,9 @@ export default function AudioShots({ set, lang, step }: { set: AudioShotSet; lan
             </div>
           );
         })}
+        <ShotZoom lang={lang} src={`${BASE}${shot.file}.webp`} alt={shot.alt[lang]} title={shot.title ?? def.label[lang]}
+          caption={shot[lang]} rings={GEO[shot.file].rings.map(([x, y, w, h]) => ({ x, y, w, h }))}
+          index={active} count={n} select={select} />
       </div>
 
       {def.under === "leads" && <Leads lang={lang} />}
@@ -680,12 +694,12 @@ export default function AudioShots({ set, lang, step }: { set: AudioShotSet; lan
                 <button
                   key={s.file}
                   type="button"
-                  className={styles.dot}
+                  className={zoom.dot}
                   data-on={i === active ? "1" : "0"}
                   data-done={i < active ? "1" : "0"}
                   aria-label={`${ui.step} ${i + 1}: ${s.name}`}
                   aria-current={i === active ? "step" : undefined}
-                  onClick={() => setIndex(i)}
+                  onClick={() => select(i)}
                 >
                   <span>{i + 1}</span>
                 </button>

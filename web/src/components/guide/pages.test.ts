@@ -18,6 +18,16 @@ describe("guide pages", () => {
     expect(scriptMismatches(page)).toEqual([]);
   });
 
+  it("names the knob that the short press lights up", () => {
+    const click = scenesOf("play").find((s) => s.id === "knobs")!.steps[2] as Step;
+    expect(click.focus).toBe(0);
+    expect(click.demo).toContainEqual(expect.objectContaining({ press: click.focus }));
+    for (const lang of ["ko", "en"] as const) {
+      const knobs = PAGES.play.text(lang).chapters.find((c) => c.id === "knobs")!;
+      expect(knobs.copy.steps[2].title).toContain("K1");
+    }
+  });
+
   it("numbers each guide's chapters from 01, in order", () => {
     for (const page of pages.filter((p) => p !== "audio")) {
       for (const lang of ["en", "ko"] as const) {

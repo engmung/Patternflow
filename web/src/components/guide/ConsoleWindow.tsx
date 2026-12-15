@@ -66,9 +66,9 @@ const PHONE_H = VIEW.phone.h + PHONE_TOP + PHONE_FOOT + 2 * PHONE_BEZEL;
 const SID = Math.random().toString(36).slice(2, 10);
 const LIFT_MS = 440;
 
-const UI: Record<GuideLang, { open: string; close: string; label: string }> = {
-  en: { open: "Open", close: "Close", label: "The device console" },
-  ko: { open: "열기", close: "닫기", label: "기기 콘솔" },
+const UI = {
+  en: { open: "Open", close: "Close", label: "The device console", loading: "Loading the console…" },
+  ko: { open: "열기", close: "닫기", label: "기기 콘솔", loading: "콘솔을 불러오고 있어요." },
 };
 
 type Msg = {
@@ -203,7 +203,9 @@ function useBridge(frames: RefObject<HTMLIFrameElement | null>[], root: RefObjec
 function useFramePage(frame: RefObject<HTMLIFrameElement | null>, initial: string) {
   const [file, setFile] = useState(initial);
   const [title, setTitle] = useState("Patternflow");
+  const [loaded, setLoaded] = useState<string | null>(null);
   const onLoad = useCallback(() => {
+    setLoaded(initial);
     try {
       const path = frame.current?.contentWindow?.location.pathname ?? "";
       if (path.startsWith(DEMO)) setFile(path.slice(DEMO.length) || "index.html");
@@ -212,8 +214,8 @@ function useFramePage(frame: RefObject<HTMLIFrameElement | null>, initial: strin
     } catch {
       /* not ours to read */
     }
-  }, [frame]);
-  return { file, title, onLoad };
+  }, [frame, initial]);
+  return { file, title, onLoad, ready: loaded === initial };
 }
 
 // ── browser chrome ──────────────────────────────────────────────────────────
@@ -411,7 +413,7 @@ function Lifted({
       if (e.key === "Tab" && !frame.current?.contains(document.activeElement)) {
         // Two stops: the close button and the page.
         e.preventDefault();
-        if (document.activeElement === closeBtn.current) frame.current?.focus();
+        if (document.activeElement === closeBtn.current && frame.current?.tabIndex === 0) frame.current.focus();
         else closeBtn.current?.focus();
       }
     };
@@ -450,13 +452,15 @@ function Lifted({
       src={DEMO + file}
       name={`pf-demo host=${host}`}
       title={ui.label}
+      tabIndex={page.ready ? 0 : -1}
+      aria-busy={!page.ready}
       onLoad={page.onLoad}
       style={variant === "desktop" ? { width: "100%", height: "100%" } : { width: VIEW.phone.w, height: VIEW.phone.h }}
     />
   );
 
   return (
-    <div ref={layer} className={styles.layer} data-shown={at ? "1" : "0"} data-narrow={narrow ? "1" : "0"}>
+    <div ref={layer} lang={lang} className={styles.layer} data-shown={at ? "1" : "0"} data-narrow={narrow ? "1" : "0"}>
       <div className={styles.backdrop} onClick={onClose} />
       <div
         className={styles.lift}
@@ -468,17 +472,24 @@ function Lifted({
         {variant === "desktop" ? (
           <div className={`${styles.window} ${styles.big}`}>
             <DesktopBar host={host} file={page.file} title={page.title} end={close} />
-            <div className={styles.viewport}>{iframe}</div>
+            <div className={styles.viewport}>
+              {iframe}
+              {!page.ready && <span className={styles.loading} role="status">{ui.loading}</span>}
+            </div>
           </div>
         ) : (
           <div className={styles.phoneScale} style={{ width: PHONE_W, height: PHONE_H, transform: `scale(${scale})` }}>
             <div
               className={`${styles.phone} ${styles.big}`}
-              style={{ "--bezel": `${PHONE_BEZEL}px`, "--top": `${PHONE_TOP}px`, "--foot": `${PHONE_FOOT}px` } as CSSProperties}
+              style={{
+                "--bezel": `${PHONE_BEZEL}px`, "--top": `${PHONE_TOP}px`, "--foot": `${PHONE_FOOT}px`,
+                "--close-size": `${44 / scale}px`,
+              } as CSSProperties}
             >
               <PhoneTop host={host} file={page.file} end={close} />
               <div className={styles.phoneView} style={{ width: VIEW.phone.w, height: VIEW.phone.h }}>
                 {iframe}
+                {!page.ready && <span className={styles.loading} role="status">{ui.loading}</span>}
               </div>
               <i className={styles.homeBar} aria-hidden="true" />
             </div>
@@ -627,13 +638,6 @@ export default function ConsoleWindow({ variant, page = "home", lang }: { varian
     return () => ro.disconnect();
   }, []);
 
-  useEffect(() => {
-    if (!lift || lift.closing) return;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && close();
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [lift, close]);
-
   const closed = useCallback(() => setLift(null), []);
   // Focus goes back to the button that opened the window — once the window is
   // gone. Asked for while it was still mounted, its focus trap (Lifted's
@@ -643,12 +647,28 @@ export default function ConsoleWindow({ variant, page = "home", lang }: { varian
   useEffect(() => {
     if (lift) {
       wasLifted.current = true;
-      return;
+      const key = (e: KeyboardEvent) => e.key === "Escape" && close();
+      // The old step may be hidden while its portal still covers the new one.
+      const leave = () => {
+        wasLifted.current = false;
+        closed();
+      };
+      window.addEventListener("keydown", key);
+      window.addEventListener("popstate", leave);
+      window.addEventListener("hashchange", leave);
+      return () => {
+        window.removeEventListener("keydown", key);
+        window.removeEventListener("popstate", leave);
+        window.removeEventListener("hashchange", leave);
+      };
     }
     if (!wasLifted.current) return;
     wasLifted.current = false;
-    opener.current?.focus({ preventScroll: true });
-  }, [lift]);
+    const button = opener.current;
+    if (!button || button.closest("[hidden], [inert]")) return;
+    button.focus({ preventScroll: true });
+    if (button.closest("[data-guide-step]")) button.scrollIntoView({ behavior: "instant", block: "center", inline: "nearest" });
+  }, [lift, close, closed]);
 
   const host = HOST[variant];
   const view = VIEW[variant];
@@ -687,8 +707,12 @@ export default function ConsoleWindow({ variant, page = "home", lang }: { varian
         aria-label={`${ui.label} — ${ui.open}`}
         aria-haspopup="dialog"
         aria-expanded={Boolean(lift)}
-        data-lifted={(lift && !lift.closing) || reloading ? "1" : "0"}
+        aria-busy={!mini.ready || reloading}
+        disabled={!mini.ready || Boolean(lift)}
+        aria-disabled={reloading || undefined}
+        data-lifted={lift && !lift.closing ? "1" : "0"}
         onClick={(e) => {
+          if (reloading) return;
           setLift({ from: e.currentTarget, closing: false });
           // The reader has the board now: the scripted demos stand aside.
           useGuideStore.getState().setHandsOn(true);
@@ -710,6 +734,7 @@ export default function ConsoleWindow({ variant, page = "home", lang }: { varian
             <i className={styles.homeBar} aria-hidden="true" />
           </span>
         )}
+        {(!mini.ready || reloading) && <span className={styles.loading}>{ui.loading}</span>}
       </button>
       {lift &&
         createPortal(

@@ -86,7 +86,7 @@ function find(world: THREE.Object3D): Rig | null {
   return { knobs: knobs as THREE.Object3D[], rings, devkit, slider, placed };
 }
 
-export default function Explode() {
+export default function Explode({ reducedMotion }: { reducedMotion: boolean }) {
   const world = useThree((s) => s.scene);
   const rig = useRef<Rig | null>(null);
   const st = useRef<{ e: number; vel: Damp }>({ e: 0, vel: { v: 0 } });
@@ -108,13 +108,17 @@ export default function Explode() {
     const { page, scene } = useGuideStore.getState();
     const t = buildClock.t;
     let e: number;
-    if (t >= OPENING_GONE) {
+    if (reducedMotion) {
+      e = want;
+      s.vel.v = 0;
+    } else if (t >= OPENING_GONE) {
       // The build is under way and the opening's device is not on stage: whole,
       // or — on the way back up to the opening, while it still cannot be seen — apart again.
       e = want && t < OPENING_UNSEEN ? 1 : 0;
       s.vel.v = 0;
-    } else if (!want && page === "build" && t >= 0) {
-      // Scrolled into the build: the opening's device goes where it hangs.
+    } else if (!want && page === "build" && scene !== "opening" && t >= 0) {
+      // Leaving the opening: the device goes where it hangs. On the
+      // opening itself the reader can still put it back together.
       e = s.e;
       s.vel.v = 0;
     } else {

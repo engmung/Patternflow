@@ -4,10 +4,8 @@
 // (BUILD_GUIDE.md, v3.9), and the stage (BuildStage) plays them as one
 // timeline: t = a beat's index + how far through its own motion it is
 // (0…1). Everything on the stage — which parts exist, where each one is —
-// is a function of t alone, so scrolling back and forth, or jumping from a
-// chapter list, always shows the build as it stands at that step: the stage
-// runs t forward (or back) to the step at a quick pace, then plays the
-// step's own motion once at its own pace and holds its end.
+// is a function of t alone. A jump from the map starts at that beat and
+// plays its motion once. Previous holds the end of the preceding beat.
 //
 // The ids are the storyboard's step ids. `seconds` is how long the beat's
 // own motion takes at its own pace. A beat whose step has the camera come a

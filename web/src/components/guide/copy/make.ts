@@ -20,25 +20,25 @@ const en: MakeCopy = {
   meta: {
     title: "Make your own Patternflow patterns",
     description:
-      "The Make guide of Patternflow: find patterns and decks in the community, then make your own in Pattern Lab (layers, Graphic Export and Director), hands-on in your own Lab beside the steps, with a practice community and a practice AI.",
+      "Find patterns and decks in the practice community. Make your own in Pattern Lab with a practice AI. Try layers, Graphic Export and Director.",
   },
   name: "Make",
   opening: {
     kicker: "The guide · Make",
     title: "Make your own.",
-    lede: "Every pattern on your board was made by someone. This is where they come from: the community, where people share them, and Pattern Lab, where you make your own.",
+    lede: "Pick a pattern or a whole deck from the community. Then make your own pattern in Pattern Lab and send it to your board.",
     scroll: "Scroll",
     chapters: ["Community", "Pattern Lab"],
     back: { label: "All guides", to: "hub" },
   },
   next: {
-    title: "Still to come.",
-    lede: "Now you can find patterns and make your own. This guide grows: the rest of what the board can do joins it here, a chapter at a time.",
+    title: "What’s next?",
+    lede: "With the Audio edition, you can use sound or MIDI to move your pattern.",
     groups: [
       { label: "The Audio guide", items: ["A browser tab, the microphone, MIDI & your DAW"], to: "audio" },
-      { label: "Joining this guide", items: ["Editions", "MQTT", "Clock", "Performance"], later: true },
+      { label: "Coming to the Make guide", items: ["Editions", "MQTT", "Clock", "Performance"], later: true },
     ],
-    until: "Until they're here, the real things:",
+    until: "While you wait, see what each edition can do.",
     links: [
       { label: "Editions", href: "/editions" },
       { label: "Features", href: "/features" },
@@ -51,25 +51,25 @@ const ko: MakeCopy = {
   meta: {
     title: "패턴플로우 내 패턴 만들기",
     description:
-      "패턴플로우 만들기 가이드. 커뮤니티에서 패턴과 덱을 찾고, 패턴 랩에서 직접 만들어요. 레이어, 그래픽 익스포트, 디렉터까지 내 랩과 연습용 커뮤니티, 연습용 AI로 직접 해 봐요.",
+      "연습용 커뮤니티에서 패턴과 덱을 찾아요. 패턴 랩에서 연습용 AI와 내 패턴을 만들고 레이어, 그래픽 익스포트와 디렉터도 써 봐요.",
   },
   name: "만들기",
   opening: {
     kicker: "가이드 · 만들기",
-    title: "내 걸 만들어요.",
-    lede: "보드 위의 패턴은 전부 누군가 만든 거예요. 여기선 그 패턴들이 어디서 오는지 봐요. 사람들이 나누는 커뮤니티, 그리고 내 패턴을 만드는 패턴 랩.",
+    title: "내 패턴을 만들어요.",
+    lede: "커뮤니티에서 패턴을 하나 고르거나 덱째로 가져와요. 그다음엔 패턴 랩에서 내 패턴을 만들어 보드로 보내요.",
     scroll: "스크롤",
     chapters: ["커뮤니티", "패턴 랩"],
     back: { label: "가이드 전체", to: "hub" },
   },
   next: {
-    title: "아직 남은 이야기.",
-    lede: "이제 패턴을 찾을 수도, 직접 만들 수도 있어요. 보드가 할 수 있는 나머지 이야기는 이 가이드에 한 챕터씩 이어서 들어와요.",
+    title: "다음엔 뭘 해 볼까요?",
+    lede: "오디오 에디션으로 소리나 MIDI에 맞춰 내 패턴을 움직여 보세요.",
     groups: [
       { label: "오디오 가이드", items: ["브라우저 탭 소리, 마이크, MIDI와 DAW"], to: "audio" },
-      { label: "이 가이드에 들어올 것들", items: ["에디션", "MQTT", "시계", "퍼포먼스"], later: true },
+      { label: "만들기 가이드에 추가할 챕터", items: ["에디션", "MQTT", "시계", "퍼포먼스"], later: true },
     ],
-    until: "그동안은 바로 가서 해 봐도 돼요.",
+    until: "그동안은 에디션별 기능을 먼저 둘러보세요.",
     links: [
       { label: "Editions", href: "/editions" },
       { label: "Features", href: "/features" },

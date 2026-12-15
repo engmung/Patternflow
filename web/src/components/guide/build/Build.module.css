@@ -1,442 +1,301 @@
-/* The Build guide's cards (BuildCards.tsx), inside a step's card. The room's
-   colours are Guide.module.css's (--g-*): cream type, hairlines, and the LED
-   orange only for what is live — the part being soldered, the terminal in
-   question, a tick. */
-
+/* BuildCards.tsx. The guide's colours come from Guide.module.css. */
+.extra {
+  margin: 14px 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--g-ink);
+  overflow-wrap: anywhere;
+}
+.extra :is(a, summary):focus-visible,
+.checks input:focus-visible + .box {
+  outline: 2px solid var(--g-led);
+  outline-offset: 2px;
+}
 .caption {
-  margin: 0 0 8px;
-  font-family: var(--pf-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--g-ink-3);
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 600;
 }
-.kept {
-  margin: 8px 0 0;
-  font-size: 12.5px;
+.kept,
+.bomNote {
+  margin-top: 8px;
+  font-size: 14px;
   line-height: 1.5;
-  color: var(--g-ink-3);
+  color: var(--g-ink-2);
 }
-
-/* ── links ── */
 
 .links {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
+  gap: 8px;
+}
+.links:not(:first-child) {
+  margin-top: 12px;
+}
+.link,
+.fileLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 46px;
+  padding: 9px 12px;
+  border: 1px solid var(--g-hair-2);
+  border-radius: 8px;
+  line-height: 1.35;
+  text-decoration: none;
 }
 .link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  border: 1px solid var(--g-hair-2);
-  border-radius: 999px;
-  color: var(--g-ink);
-  font-size: 13px;
-  line-height: 1.2;
-  text-decoration: none;
-  transition:
-    border-color 0.2s,
-    background 0.2s;
+  flex: 1 0 auto;
+  max-width: 100%;
 }
-.link span {
-  font-size: 11px;
-  color: var(--g-ink-3);
+.link span,
+.fileBed span {
+  color: var(--g-led);
+}
+.linkFirst {
+  border-color: rgb(var(--g-led-rgb) / 0.6);
+  background: var(--g-led-wash);
 }
 .link:hover,
-.link:focus-visible {
+.link:focus-visible,
+.fileLink:hover,
+.fileLink:focus-visible {
   border-color: var(--g-led);
   background: var(--g-led-wash);
   text-decoration: none;
 }
 
-/* ── the parts list ── */
-
-/* One calm line per part: how many, what, where on the board, and a few
-   words under it. Everything a builder only needs when ordering — the spec,
-   the part number, an alternate — is behind the line (a <details>). Type is
-   cream on the room's dark; the LED orange is kept for the one link that
-   must not be missed, the panel's listing. */
-
+/* The BOM. The tip can run under the reference on a narrow line. */
 .bom {
-  margin: 0;
-  padding: 0;
+  --qty: 26px;
   list-style: none;
   border-top: 1px solid var(--g-hair);
+}
+.bom[data-category="off-board"] {
+  --qty: 44px;
 }
 .bomRow {
   border-bottom: 1px solid var(--g-hair);
 }
-/* The line and its part on the stage point at each other
-   (stage/build/touchState.ts): under the mouse here its part lifts on the
-   bench, and with the mouse on the part there, its line is lit here. */
-.bomRow .bomPart,
-.bomRow .bomRef {
-  transition: color 0.18s ease;
-}
-.bomRow[data-lit="1"] .bomPart,
-.bomRow[data-lit="1"] .bomRef {
-  color: var(--g-led);
-}
-@media (hover: hover) {
-  .bomRow:hover .bomRef {
-    color: var(--g-led);
-  }
-}
 .bomHead {
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) auto 12px;
-  column-gap: 8px;
+  grid-template-columns: var(--qty) minmax(0, 1fr) auto 12px;
+  gap: 2px 8px;
   align-items: baseline;
-  padding: 7px 0 8px;
+  min-height: 48px;
+  padding: 9px 3px;
 }
 summary.bomHead {
   list-style: none;
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 summary.bomHead::-webkit-details-marker {
   display: none;
 }
-summary.bomHead:focus-visible {
-  outline: 2px solid var(--g-led);
-  outline-offset: 2px;
-}
-.bomQty {
+.bomQty,
+.bomRef {
   font-family: var(--g-num);
-  font-size: 12.5px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
   color: var(--g-ink-2);
   white-space: nowrap;
 }
-.bomMain {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
 .bomPart {
-  font-size: 13.5px;
-  line-height: 1.35;
-  color: var(--g-ink);
+  font-weight: 600;
+}
+.bomRow[data-lit="1"] .bomPart,
+.bomRow[data-lit="1"] .bomRef,
+.bomFold[open] .bomRef {
+  color: var(--g-led);
 }
 .bomTip {
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--g-ink-3);
+  grid-column: 2 / 4;
+  font-size: 14px;
+  color: var(--g-ink-2);
 }
-.bomRef {
-  font-family: var(--pf-mono);
-  font-size: 11px;
-  letter-spacing: 0.02em;
-  color: var(--g-ink-3);
-  white-space: nowrap;
-}
-/* The fold's mark: a small chevron, down when shut, up when open. */
 .bomChev {
   grid-column: 4;
-  justify-self: end;
+  grid-row: 1 / 3;
   align-self: center;
-  width: 6px;
-  height: 6px;
-  margin-top: -3px;
-  border-right: 1.5px solid var(--g-ink-3);
-  border-bottom: 1.5px solid var(--g-ink-3);
-  transform: rotate(45deg);
-  transition:
-    transform 0.2s,
-    border-color 0.2s;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--g-ink-2);
+  border-bottom: 2px solid var(--g-ink-2);
+  transform: translateY(-2px) rotate(45deg);
 }
 .bomFold[open] .bomChev {
-  margin-top: 3px;
-  transform: rotate(-135deg);
-}
-summary.bomHead:hover .bomChev,
-.bomFold[open] .bomChev {
+  transform: translateY(2px) rotate(-135deg);
   border-color: var(--g-led);
 }
 .bomMore {
-  padding: 0 20px 10px 50px;
+  padding: 0 0 12px calc(var(--qty) + 11px);
 }
 .bomMore dl {
   display: grid;
-  gap: 3px;
-  margin: 0;
+  gap: 4px;
 }
 .bomMore dl > div {
   display: grid;
-  grid-template-columns: 62px minmax(0, 1fr);
+  grid-template-columns: 68px minmax(0, 1fr);
   column-gap: 8px;
   align-items: baseline;
-  font-size: 12px;
-  line-height: 1.45;
 }
 .bomMore dt {
-  color: var(--g-ink-3);
-}
-.bomMore dd {
-  margin: 0;
   color: var(--g-ink-2);
-  overflow-wrap: anywhere;
+  font-size: 14px;
 }
 .bomMore code {
   font-family: var(--pf-mono);
-  font-size: 11.5px;
-  color: var(--g-ink);
+  font-size: 14px;
   user-select: all;
 }
 .bomMore p {
-  margin: 6px 0 0;
-  font-size: 12.5px;
-  line-height: 1.5;
+  margin-top: 6px;
   color: var(--g-ink-2);
 }
-/* The LED panel's line, never folded: its listing and the compatibility doc. */
 .bomPanel {
-  padding: 0 0 10px 50px;
-}
-.bomPanel .links {
-  margin-top: 1px;
-}
-/* Two links side by side under the part's name, at card width. */
-.bomPanel .link {
-  padding: 6px 10px;
-  font-size: 12.5px;
-}
-.linkFirst {
-  border-color: rgb(var(--g-led-rgb, 255 106 61) / 0.6);
-  background: var(--g-led-wash);
-}
-.bomNote {
-  margin: 7px 0 0;
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: var(--g-ink-3);
+  padding-bottom: 12px;
 }
 
-/* ── checklists ── */
-
+/* The checkbox covers its label. The section link beside it has its own target. */
 .checks {
   display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
+  gap: 6px;
   list-style: none;
 }
 .checks li {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border: 1px solid var(--g-hair);
-  border-radius: 10px;
-  transition:
-    border-color 0.2s,
-    background 0.2s;
+  border: 1px solid var(--g-hair-2);
+  border-radius: 8px;
 }
 .checks li[data-done="1"] {
-  border-color: rgb(var(--g-led-rgb, 255 106 61) / 0.45);
+  border-color: rgb(var(--g-led-rgb) / 0.45);
   background: var(--g-led-wash);
 }
 .checks label {
+  position: relative;
   flex: 1;
   display: flex;
   align-items: center;
   gap: 10px;
-  min-width: 0;
-  cursor: pointer;
+  min-height: 48px;
+  padding: 9px 12px;
 }
 .checks input {
   position: absolute;
+  inset: 0;
   opacity: 0;
-  width: 1px;
-  height: 1px;
-  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
 }
 .box {
   flex: none;
-  width: 16px;
-  height: 16px;
-  border: 1.5px solid var(--g-ink-3);
-  border-radius: 4px;
-  transition:
-    background 0.15s,
-    border-color 0.15s;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--g-ink-2);
+  border-radius: 5px;
 }
 .checks input:checked + .box {
   border-color: var(--g-led);
   background: var(--g-led)
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23150a06' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/></svg>")
-    center / 12px no-repeat;
-}
-.checks input:focus-visible + .box {
-  outline: 2px solid var(--g-led);
-  outline-offset: 2px;
-}
-.checkLabel {
-  font-size: 13.5px;
-  line-height: 1.4;
-  color: var(--g-ink-2);
-}
-.checks li[data-done="1"] .checkLabel {
-  color: var(--g-ink);
+    center / 16px no-repeat;
 }
 .where {
   flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  border-left: 1px solid var(--g-hair-2);
   font-family: var(--pf-mono);
-  font-size: 11px;
-  color: var(--g-ink-3);
-  text-decoration: none;
+  font-size: 14px;
+  color: var(--g-ink-2);
 }
 .where:hover,
 .where:focus-visible {
   color: var(--g-led);
-  text-decoration: none;
 }
 
-/* ── figures ── */
-
-.figures {
+.figures,
+.knobs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
-.figures > div {
-  padding: 10px 10px 9px;
+.figures > div,
+.knobs li {
+  padding: 10px;
   border: 1px solid var(--g-hair);
-  border-radius: 12px;
+  border-radius: 8px;
 }
 .figures dt {
-  font-size: 21px;
+  font-size: clamp(17px, 4.5vw, 21px);
   font-weight: 600;
   letter-spacing: -0.02em;
-  white-space: nowrap;
-  color: var(--g-ink);
 }
 .figures dd {
-  margin: 4px 0 0;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--g-ink-3);
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--g-ink-2);
 }
-
-/* ── case files ── */
+.knobs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  list-style: none;
+}
+.knobs b {
+  display: block;
+  margin-bottom: 3px;
+  font-family: var(--g-num);
+  color: var(--g-led);
+}
 
 .files {
   display: grid;
-  gap: 6px;
-  margin: 0 0 14px;
-  padding: 0;
+  gap: 8px;
+  margin-bottom: 14px;
   list-style: none;
 }
-.files li {
-  display: flex;
+.fileLink {
   flex-direction: column;
-  gap: 3px;
-  padding: 9px 12px;
-  border: 1px solid var(--g-hair);
-  border-radius: 12px;
+  align-items: stretch;
+  gap: 4px;
 }
 .fileBed {
-  font-family: var(--pf-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--g-ink-3);
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
 }
 .fileName {
   font-family: var(--pf-mono);
-  font-size: 13px;
-  color: var(--g-ink);
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-.fileName:hover,
-.fileName:focus-visible {
-  color: var(--g-led);
-  text-decoration: none;
+  font-size: 14px;
 }
 .fileNote {
-  font-size: 12.5px;
-  line-height: 1.45;
   color: var(--g-ink-2);
+  line-height: 1.45;
 }
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
-  margin: 0;
-  padding: 0;
+  gap: 6px;
   list-style: none;
 }
 .chips li {
-  padding: 4px 9px;
-  border-radius: 999px;
+  padding: 4px 8px;
+  border-radius: 4px;
   background: rgba(239, 233, 221, 0.06);
-  font-size: 12px;
+  font-size: 14px;
   color: var(--g-ink-2);
 }
 
-/* ── the soldering order ── */
-
-.order {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.order li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px 5px 6px;
-  border: 1px solid var(--g-hair);
-  border-radius: 999px;
-  font-size: 12.5px;
-  color: var(--g-ink-3);
-}
-.order li span {
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: rgba(239, 233, 221, 0.08);
-  /* Digits a reader has to read: the mono face, not the pixel one (Guide.module.css --g-num). */
-  font-family: var(--g-num);
-  font-size: 10.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-.order li[data-done="1"] {
-  color: var(--g-ink-2);
-}
-.order li[data-on="1"] {
-  border-color: var(--g-led);
-  background: var(--g-led-wash);
-  color: var(--g-ink);
-}
-.order li[data-on="1"] span {
-  background: var(--g-led);
-  color: #150a06;
-}
-
-/* ── the two screw terminals ── */
-
-.terminals {
-  margin-left: 0;
-  margin-right: 0;
-}
+/* J4 and J3, seen from the printed side. */
 .terminals svg {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 12px;
+  border-radius: 8px;
   background: rgba(8, 8, 8, 0.55);
   border: 1px solid var(--g-hair);
 }
@@ -473,7 +332,7 @@ summary.bomHead:hover .bomChev,
   fill: #b9bcc4;
 }
 .term {
-  opacity: 0.42;
+  opacity: 0.72;
   transition: opacity 0.4s;
 }
 .term[data-on="1"] {
@@ -523,18 +382,18 @@ summary.bomHead:hover .bomChev,
   stroke-linecap: butt;
 }
 .pin {
-  fill: var(--g-ink-2);
+  fill: var(--g-ink);
   font-family: var(--pf-mono);
-  font-size: 2.5px;
+  font-size: 2.8px;
   font-weight: 600;
 }
 .pinPlus {
   fill: #ff7a5c;
 }
 .role {
-  fill: var(--g-ink-3);
+  fill: var(--g-ink);
   font-family: var(--pf-sans);
-  font-size: 2.4px;
+  font-size: 2.9px;
 }
 .term[data-on="1"] .role {
   fill: var(--g-led);
@@ -558,100 +417,8 @@ summary.bomHead:hover .bomChev,
   box-shadow: 0 0 0 1px rgba(239, 233, 221, 0.5);
 }
 
-/* ── the knobs ── */
-
-.knobs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.knobs li {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 10px 12px;
-  border: 1px solid var(--g-hair);
-  border-radius: 12px;
-  font-size: 13px;
-  line-height: 1.35;
-  color: var(--g-ink-2);
-}
-.knobs b {
-  /* "K1"…"K4": digits again, so the mono face. */
-  font-family: var(--g-num);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--g-led);
-}
-
-@media (max-width: 899px) {
-  /* Three across on a phone: "~2 weeks" has to stay on one line. */
-  .figures > div {
-    padding: 10px 8px 9px;
-  }
-  .figures dt {
-    font-size: 16.5px;
-  }
-  .bomMore,
-  .bomPanel {
-    padding-left: 50px;
-    padding-right: 0;
-  }
-}
-
-/* A laptop's short screen (Guide.module.css, "Build on a short screen"): the
-   lists set closer, and the J4/J3 drawing stops growing with the wider card. */
-@media (min-width: 900px) and (max-height: 860px) {
-  .bomHead {
-    padding: 5px 0 6px;
-  }
-  .files {
-    gap: 5px;
-    margin-bottom: 10px;
-  }
-  .files li {
-    padding: 7px 11px;
-  }
-  .terminals svg {
-    max-height: 196px;
-  }
-}
-@media (min-width: 900px) and (max-height: 759px) {
-  .bomHead {
-    padding: 4px 0 5px;
-  }
-  /* The tip beside the part instead of under it: one line a part. */
-  .bomMain {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: 8px;
-  }
-  .links {
-    margin-top: 8px;
-  }
-  .link {
-    padding: 5px 11px;
-  }
-  .files li {
-    gap: 2px;
-    padding: 6px 11px;
-  }
-  .terminals svg {
-    max-height: 168px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .term,
-  .checks li,
-  .box,
-  .link,
-  .bomChev {
+  .term {
     transition: none;
   }
 }

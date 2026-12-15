@@ -22,10 +22,14 @@ export default function SendDialog({ lang }: { lang: GuideLang }) {
 
   // The keyboard lands in the dialog, and goes back to what opened it.
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    cardRef.current?.focus({ preventScroll: true });
+    const card = cardRef.current;
+    // Making the page inert can already have blurred its Send button.
+    const button = card?.closest("[data-pc-root]")?.querySelector<HTMLElement>('[data-pc="send"]');
+    card?.focus({ preventScroll: true });
     return () => {
-      if (opener?.isConnected) opener.focus({ preventScroll: true });
+      // Don't pull focus back from another window or the guide.
+      if (document.activeElement !== document.body || !button?.isConnected || button.closest('[inert], [data-dim="1"]')) return;
+      button.focus({ preventScroll: true });
     };
   }, []);
   const p = send ? patternById(send.id) : undefined;
@@ -41,7 +45,20 @@ export default function SendDialog({ lang }: { lang: GuideLang }) {
       aria-label="Send to my Patternflow"
       onClick={close}
       onKeyDown={(e) => {
-        if (e.key === "Escape") close();
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          close();
+          return;
+        }
+        if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
+        const controls = e.currentTarget.querySelectorAll<HTMLElement>("button:enabled, input:enabled, a[href]");
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (e.target === cardRef.current || e.target === (e.shiftKey ? first : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first)?.focus();
+        }
       }}
     >
       <div

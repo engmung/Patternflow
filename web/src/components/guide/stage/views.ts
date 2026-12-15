@@ -118,6 +118,8 @@ export const VIEWS: Record<ViewName, View> = {
   // holding it, flashing and Wi-Fi — the whole board, the arcs over the
   // antenna and the RST tag — so those steps don't move the camera.
   esp: kitView([0.004, 0.006, 0], 17, 0, kitBox([-0.022, -0.036, -0.009], [0.034, 0.05, 0.004]), 0.8),
+  // The four joints in the microphone photo, antenna up.
+  espMic: kitView([0, 0.0175, 0.0025], 4, 0, kitBox([-0.0145, 0, 0], [0.0145, 0.035, 0.004]), 0.96),
   // The ports, low in the frame with the whole board above them: both ports,
   // their tags either side and the plug going in — from a touch below, so the
   // port mouths show.

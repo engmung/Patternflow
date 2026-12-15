@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { getSim, useGuideStore, type GuideLang } from "./store";
 import styles from "./EditorWindow.module.css";
@@ -40,28 +40,31 @@ import styles from "./EditorWindow.module.css";
 // step 4). Its words are this file's own, as LabWindow's are. The editor's
 // own text is the extension's, and English on both pages.
 
-type Words = { label: string; open: string; close: string; caption: string };
+type Words = { label: string; open: string; close: string; loading: string; outputs: string; muted: string; caption: string };
 
 export const EDITOR_WINDOW_WORDS: Record<GuideLang, Words> = {
   en: {
     label: "The mapping editor",
     open: "Open",
     close: "Close",
-    caption: "The editor on its own demo source. Opened from the extension, it shows what your tab is playing.",
+    loading: "Loading the mapping editor…",
+    outputs: "Editor outputs",
+    muted: "Mute",
+    caption: "K1–K4 show the editor’s output from a demo signal. In the extension the sound comes from your tab.",
   },
   ko: {
     label: "매핑 에디터",
     open: "열기",
     close: "닫기",
-    caption: "에디터가 자체 데모 신호로 돌고 있어요. 확장 프로그램에서 열면 내 탭에서 나는 소리가 보여요. 에디터 안의 글자는 영어 그대로예요.",
+    loading: "매핑 에디터를 불러오고 있어요…",
+    outputs: "에디터 출력",
+    muted: "음소거",
+    caption: "K1–K4에 데모 신호의 출력값이 보여요. 확장 프로그램에서는 내 탭 소리를 써요. 에디터는 영어예요.",
   },
 };
 
 const SRC = "/guide/audio-editor/index.html";
-// The tab and the address the extension's page has. The part between is the
-// extension's id, which is each installation's own.
 const TITLE = "Patternflow Audio — Mapping";
-const ADDRESS = ["chrome-extension://…", "/editor.html"];
 // The miniature's viewport in CSS pixels, scaled into the card: the editor
 // down to its four knob tabs — the source bar, the toolbar and the plot.
 const VIEW = { w: 760, h: 480 };
@@ -71,9 +74,53 @@ type Msg = { type?: string; action?: string; outputs?: unknown };
 
 // ── browser chrome ──────────────────────────────────────────────────────────
 
-function Bar({ title, end }: { title: string; end: ReactNode }) {
+type Outputs = (number | null)[];
+type Report = RefObject<((outputs: Outputs) => void) | null>;
+
+function validOutputs(values: unknown): values is Outputs {
+  if (!Array.isArray(values) || values.length !== 4) return false;
+  for (const v of values) {
+    if (v !== null && !(typeof v === "number" && v >= 0 && v <= 1)) return false;
+  }
+  return true;
+}
+
+// Each frame waits for its own first report. A loaded document alone can
+// still be an empty editor while its scripts and the demo source start up.
+function Editor({ words, end, frame, report, scale, mount = true }: {
+  words: Words;
+  end: ReactNode;
+  frame: RefObject<HTMLIFrameElement | null>;
+  report: Report;
+  scale?: number;
+  mount?: boolean;
+}) {
+  const mini = scale !== undefined;
+  const [ready, setReady] = useState(false);
+  const meters = useRef<HTMLSpanElement>(null);
+  useImperativeHandle(report, () => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let next = 0;
+    return (outputs: Outputs) => {
+      const now = performance.now();
+      if (now < next || !meters.current) return;
+      if (!next) setReady(true);
+      // Follow the editor's own display cadence. The board gets every tick.
+      next = now + (motion.matches ? 500 : 120);
+      for (let i = 0; i < 4; i++) {
+        const meter = meters.current.children[i] as HTMLElement;
+        const value = outputs[i];
+        const text = value === null ? words.muted : value.toFixed(2);
+        const number = meter.querySelector("b")!;
+        if (number.textContent === text) continue;
+        number.textContent = text;
+        meter.style.setProperty("--level", value === null ? "0" : text);
+      }
+    };
+  }, [words]);
+
   return (
-    <span className={styles.bar}>
+    <span className={mini ? styles.window : `${styles.window} ${styles.big}`}>
       <span className={styles.tabs}>
         <span className={styles.lights} aria-hidden="true">
           <i />
@@ -82,28 +129,29 @@ function Bar({ title, end }: { title: string; end: ReactNode }) {
         </span>
         <span className={styles.tab}>
           <i className={styles.favicon} aria-hidden="true" />
-          <span className={styles.tabTitle}>{title}</span>
+          <span className={styles.tabTitle}>{TITLE}</span>
         </span>
         <span className={styles.barEnd}>{end}</span>
       </span>
-      <span className={styles.toolbar}>
-        <span className={styles.navIcons} aria-hidden="true">
-          <svg viewBox="0 0 16 16">
-            <path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-          </svg>
-          <svg viewBox="0 0 16 16">
-            <path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-          </svg>
-          <svg viewBox="0 0 16 16">
-            <path d="M12.7 6.3A5 5 0 1 0 13 9.6M13 2.9v3.6H9.4" fill="none" stroke="currentColor" strokeWidth="1.4" />
-          </svg>
-        </span>
-        <span className={styles.address}>
-          <span className={styles.url}>
-            <span className={styles.scheme}>{ADDRESS[0]}</span>
-            {ADDRESS[1]}
-          </span>
-        </span>
+      <span ref={meters} className={styles.outputs} role="group" aria-label={words.outputs}>
+        {[1, 2, 3, 4].map((k) => (
+          <span key={k} className={styles.meter}>K{k}<b>—</b></span>
+        ))}
+      </span>
+      <span className={mini ? styles.mini : styles.viewport} style={mini ? { aspectRatio: `${VIEW.w} / ${VIEW.h}` } : undefined} inert={mini}>
+        {mount && (
+          <iframe
+            ref={frame}
+            className={styles.frame}
+            src={SRC}
+            title={words.label}
+            lang="en"
+            tabIndex={mini || !ready ? -1 : 0}
+            aria-busy={!ready}
+            style={mini ? { width: VIEW.w, height: VIEW.h, transform: `scale(${scale})` } : { width: "100%", height: "100%" }}
+          />
+        )}
+        {!ready && <span className={styles.loading} role="status">{words.loading}</span>}
       </span>
     </span>
   );
@@ -131,6 +179,7 @@ function Lifted({
   words,
   from,
   frame,
+  report,
   closing,
   onClose,
   onClosed,
@@ -138,6 +187,7 @@ function Lifted({
   words: Words;
   from: HTMLElement;
   frame: RefObject<HTMLIFrameElement | null>;
+  report: Report;
   closing: boolean;
   onClose: () => void;
   onClosed: () => void;
@@ -209,7 +259,7 @@ function Lifted({
       if (e.key === "Tab" && !frame.current?.contains(document.activeElement)) {
         // Two stops: the close button and the page.
         e.preventDefault();
-        if (document.activeElement === closeBtn.current) frame.current?.focus();
+        if (document.activeElement === closeBtn.current && frame.current?.tabIndex === 0) frame.current.focus();
         else closeBtn.current?.focus();
       }
     };
@@ -287,12 +337,7 @@ function Lifted({
         aria-label={words.label}
         style={{ left: box.x, top: box.y, width: box.w, height: box.h, ...travel }}
       >
-        <div className={`${styles.window} ${styles.big}`}>
-          <Bar title={TITLE} end={close} />
-          <div className={styles.viewport}>
-            <iframe ref={frame} className={styles.frame} src={SRC} title={words.label} lang="en" style={{ width: "100%", height: "100%" }} />
-          </div>
-        </div>
+        <Editor words={words} end={close} frame={frame} report={report} />
       </div>
     </div>
   );
@@ -306,12 +351,15 @@ export default function EditorWindow({ lang, step }: { lang: GuideLang; step: nu
   const opener = useRef<HTMLButtonElement>(null);
   const inline = useRef<HTMLIFrameElement>(null);
   const liftedFrame = useRef<HTMLIFrameElement>(null);
+  const miniReport: Report = useRef(null);
+  const liftReport: Report = useRef(null);
   const [near, setNear] = useState(false);
   const [width, setWidth] = useState(0);
   const [lift, setLift] = useState<{ from: HTMLElement; closing: boolean } | null>(null);
   /** The lifted frame has started mapping: from then on it drives the board. */
   const liftLive = useRef(false);
   const lifted = Boolean(lift);
+  const wasLifted = useRef(false);
 
   const close = useCallback(() => setLift((l) => (l && !l.closing ? { ...l, closing: true } : l)), []);
   const closed = useCallback(() => setLift(null), []);
@@ -335,9 +383,11 @@ export default function EditorWindow({ lang, step }: { lang: GuideLang; step: nu
         if (fromLift) close();
         return;
       }
-      if (!Array.isArray(m.outputs)) return;
+      if (!validOutputs(m.outputs)) return;
       if (fromLift) liftLive.current = true;
       else if (liftLive.current) return;
+      const report = fromLift ? liftReport : miniReport;
+      report.current?.(m.outputs);
       const sim = getSim();
       for (let i = 0; i < 4; i++) {
         const v: unknown = m.outputs[i];
@@ -379,15 +429,25 @@ export default function EditorWindow({ lang, step }: { lang: GuideLang; step: nu
   }, []);
 
   useEffect(() => {
-    if (!lift || lift.closing) return;
+    if (!lift) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && close();
+    // A phone hides the old step, but its portal would still cover the next one.
+    const leave = () => {
+      wasLifted.current = false;
+      closed();
+    };
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [lift, close]);
+    window.addEventListener("popstate", leave);
+    window.addEventListener("hashchange", leave);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("popstate", leave);
+      window.removeEventListener("hashchange", leave);
+    };
+  }, [lift, close, closed]);
 
   // Focus goes back to the button that opened the window, once the window is
   // gone (while it is mounted its focus trap would take the focus back).
-  const wasLifted = useRef(false);
   useEffect(() => {
     if (lift) {
       wasLifted.current = true;
@@ -399,6 +459,7 @@ export default function EditorWindow({ lang, step }: { lang: GuideLang; step: nu
   }, [lift]);
 
   const scale = Math.max(0, width - 2) / VIEW.w;
+  const mount = near || lifted;
   const chip = (
     <span className={styles.openChip} aria-hidden="true">
       {words.open}
@@ -420,27 +481,12 @@ export default function EditorWindow({ lang, step }: { lang: GuideLang; step: nu
         data-lifted={lift && !lift.closing ? "1" : "0"}
         onClick={(e) => setLift({ from: e.currentTarget, closing: false })}
       >
-        <span className={styles.window}>
-          <Bar title={TITLE} end={chip} />
-          <span className={styles.mini} style={{ aspectRatio: `${VIEW.w} / ${VIEW.h}` }} inert>
-            {(near || lifted) && (
-              <iframe
-                ref={inline}
-                className={styles.frame}
-                src={SRC}
-                title={words.label}
-                lang="en"
-                tabIndex={-1}
-                style={{ width: VIEW.w, height: VIEW.h, transform: `scale(${scale})` }}
-              />
-            )}
-          </span>
-        </span>
+        <Editor key={mount ? "live" : "idle"} mount={mount} words={words} end={chip} frame={inline} report={miniReport} scale={scale} />
       </button>
       <figcaption className={styles.caption}>{words.caption}</figcaption>
       {lift &&
         createPortal(
-          <Lifted words={words} from={lift.from} frame={liftedFrame} closing={lift.closing} onClose={close} onClosed={closed} />,
+          <Lifted words={words} from={lift.from} frame={liftedFrame} report={liftReport} closing={lift.closing} onClose={close} onClosed={closed} />,
           document.body,
         )}
     </figure>

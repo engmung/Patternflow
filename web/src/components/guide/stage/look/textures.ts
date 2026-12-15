@@ -1,4 +1,23 @@
 import * as THREE from "three";
+import { ledPanelTexture } from "./ledPanel";
+
+// Mesa's llvmpipe can return NaN from an anisotropic texture read on the
+// case or the floor. Bloom spreads that one sample across the whole frame.
+// Keep the mipmaps and use trilinear filtering on that renderer. The
+// textures outlive the canvas, so restore their usual setting on a GPU.
+export function setStageFiltering(gl: WebGLRenderingContext | WebGL2RenderingContext) {
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const renderer = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "";
+  const anisotropy = /\bllvmpipe\b/i.test(renderer) ? 1 : 8;
+  // The panel is already on the floor. Leave the surface textures lazy
+  // unless the shared set needs a different filter.
+  const panel = ledPanelTexture();
+  if (panel.anisotropy === anisotropy) return;
+  for (const texture of [panel, layerTexture(), turnedTexture()]) {
+    texture.anisotropy = anisotropy;
+    texture.needsUpdate = true;
+  }
+}
 
 // The stage's surface detail, made here rather than downloaded: three small
 // tiling textures, each built once and shared by every material that uses it.

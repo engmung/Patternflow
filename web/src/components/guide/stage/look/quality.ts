@@ -105,7 +105,12 @@ export type Settings = {
  * filter after it; never both — the filter is a pass of its own, and under
  * multisampling a second pass is the resolve that fails (StagePost).
  */
-export function settingsFor(t: Tier, narrow: boolean): Settings {
+export function settingsFor(t: Tier, narrow: boolean, build = false): Settings {
+  // The bench has hundreds of moving parts. Start with the lighter
+  // targets and keep reducing the shadow map as frames run long.
+  if (narrow && build) {
+    return { dpr: [1.5, 1.25, 1][t], msaa: 0, fxaa: true, ao: false, dof: false, shadow: [1024, 768, 512][t] };
+  }
   if (narrow) {
     if (t === 0) return { dpr: 2, msaa: 2, fxaa: false, ao: false, dof: false, shadow: 2048 };
     if (t === 1) return { dpr: 1.5, msaa: 0, fxaa: true, ao: false, dof: false, shadow: 1024 };

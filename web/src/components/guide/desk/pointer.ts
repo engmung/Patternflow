@@ -297,7 +297,7 @@ export class Pointer {
       }
       const tw = this.tween;
       if (tw) {
-        const t = Math.min(1, (now - tw.t0) / tw.dur);
+        const t = this.reduced() ? 1 : Math.min(1, (now - tw.t0) / tw.dur);
         const e = easeInOut(t);
         const dx = d.pt.x - tw.from.x;
         const dy = d.pt.y - tw.from.y;

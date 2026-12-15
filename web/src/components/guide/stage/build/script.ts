@@ -54,8 +54,8 @@ export const BUILD_STEPS: Record<BuildBeat, Step> = {
   opening: { build: "opening", view: "hero", spin: 0.22, ...dark, esp: 0 },
   "gather-1": { build: "gather-1", view: "bench", ...dark, esp: 1 },
   "gather-2": { build: "gather-2", view: "benchWide", ...dark, esp: 1 },
-  "gather-3": { build: "gather-3", view: "benchWide", spin: 0.3, ...dark, esp: 1 },
-  "gather-4": { build: "gather-4", view: "bench", ...dark, esp: 1 },
+  "gather-3": { build: "gather-3", view: "iron", ...dark, esp: 1 },
+  "gather-4": { build: "gather-4", view: "benchWide", ...dark, esp: 1 },
   "print-1": { build: "print-1", view: "boardLift", ...dark, esp: 1 },
   "print-2": { build: "print-2", view: "plates", ...dark, esp: 1 },
   "print-3": { build: "print-3", view: "platesKnobs", ...dark, esp: 1 },
@@ -68,17 +68,16 @@ export const BUILD_STEPS: Record<BuildBeat, Step> = {
   "case-1": { build: "case-1", view: "panelIn", ...dark, esp: 1 },
   "case-2": { build: "case-2", view: "screwsBack", ...dark, esp: 1 },
   // Close on the bay's floor: the small slot the lead comes up through, then
-  // J4. On a phone those are two shots: the floor, then — as the board is
-  // brought over — J4 on it.
+  // J4. The opening shot is tighter on a phone. Both finish at J4.
   "case-3": { build: "case-3", view: "leadBack", narrowView: "leadHole", narrowLate: { from: 0.52, view: "leadJ4" }, ...dark, esp: 1 },
   "case-4": { build: "case-4", view: "caseBackClose", ...dark, esp: 1 },
   "case-5": { build: "case-5", view: "shafts", ...dark, esp: 1 },
-  "wire-1": { build: "wire-1", view: "wireBack", ...dark, esp: 1 },
+  "wire-1": { build: "wire-1", view: "ribbonEnds", ...dark, esp: 1 },
   // On a phone, close on the two terminals: the polarity is the step.
   "wire-2": { build: "wire-2", view: "wireBack", narrowView: "terminalsBack", ...dark, esp: 1 },
   // Flashing is Play's 01 Flash: the DevKit held up, the cable in its left port.
-  "firmware-1": { build: "firmware-1", view: "esp", ...dark, esp: 1, cable: 1, flashing: true, espTags: ["usb"] },
-  "firmware-2": { build: "firmware-2", view: "back", ...dark, esp: 0 },
+  "firmware-1": { build: "firmware-1", view: "espPorts", ...dark, esp: 1, cable: 1, flashing: true, bootSeq: true, espTags: ["usb", "boot", "rst"] },
+  "firmware-2": { build: "firmware-2", view: "caseBackClose", ...dark, esp: 0 },
   // Opens on the tray (views.ts powerOn) and comes round to the front as the panel lights.
   "firmware-3": { build: "firmware-3", view: "powerOn", ...lit, esp: 0 },
   "check-1": { build: "check-1", view: "knobs", ...lit, esp: 0, labels: true, demo: turnAndClick, period: 5600 },

@@ -1,0 +1,65 @@
+.try,
+.routes a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 9px;
+  color: #ff936d;
+  text-decoration: none;
+  font-size: 15px;
+}
+.try svg {
+  flex: none;
+  align-self: center;
+}
+.routes {
+  margin: 18px 0 0;
+}
+.routes p {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--g-ink-2);
+}
+.routes a {
+  border-top: 1px solid var(--g-hair-2);
+  color: var(--g-ink);
+}
+.routes span {
+  margin-left: auto;
+  color: #ff936d;
+}
+.routes a:hover,
+.try:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.map {
+  width: 100%;
+  margin: 14px 0;
+  border-collapse: collapse;
+  text-align: center;
+  font: 500 15px var(--g-num);
+}
+.map th,
+.map td {
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--g-hair-2);
+}
+.map th:first-child {
+  text-align: left;
+  font: 550 14px var(--pf-sans, sans-serif);
+}
+.map thead th {
+  color: #ff946e;
+}
+.map td {
+  width: 15%;
+}
+.map tr:hover {
+  background: #ff8e6512;
+}
+.status {
+  font: 550 0.94em var(--g-num);
+  color: #ff996f;
+}

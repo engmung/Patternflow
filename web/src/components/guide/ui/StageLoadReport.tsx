@@ -2,6 +2,8 @@
 
 import { useProgress } from "@react-three/drei";
 import { useEffect, useLayoutEffect } from "react";
+import { BUILD_MODELS, DEVICE_MODELS, DRACO_FILES } from "../stage/files";
+import { useGuideStore } from "../store";
 import { panelGlow } from "../stage/look/panelGlow";
 import { panelSignal } from "./panelSignal";
 import { stageLoad } from "./stageLoad";
@@ -43,46 +45,72 @@ const SMOOTH_MS = 40;
 const SMOOTH_FRAMES = 5;
 /** However the frames run, this long after the device mounted is long enough, ms. */
 const SETTLE_MAX_MS = 1800;
-/** And this long after the canvas, device or no device (a model that failed, a lost context), ms. */
-const GIVE_UP_MS = 12000;
+
+// A failed Draco download can leave a model suspended without ever
+// reaching the React error boundary. Ignore errors from other scenes.
+const required = [...DEVICE_MODELS, ...BUILD_MODELS, ...DRACO_FILES];
+export function stageFileFailed(errors: string[]) {
+  return errors.some((item) => required.some((path) => item === path || item === window.location.origin + path));
+}
 
 export default function StageLoadReport() {
   useLayoutEffect(() => {
+    const check = ({ errors, total, loaded }: ReturnType<typeof useProgress.getState>) => {
+      if (stageFileFailed(errors)) return stageLoad.set({ failed: true });
+      // The total grows as models name their parts. The share never goes back.
+      if (total > 0) stageLoad.set({ frac: Math.max(stageLoad.get().frac, Math.min(1, loaded / total)) });
+    };
+    check(useProgress.getState());
+    return useProgress.subscribe(check);
+  }, []);
+
+  useLayoutEffect(() => {
     const world = document.querySelector<HTMLElement>("[data-guide-world]");
-    world?.setAttribute("data-stage", "loading");
+    if (!world) return;
+    world.setAttribute("data-stage", "loading");
     stageLoad.set({ staged: true });
 
-    const t0 = performance.now();
     let raf = 0;
-    let last = t0;
-    let most = 0;
+    let last = performance.now();
     let mountedAt = 0;
     let smooth = 0;
+    let benchFrames = 0;
     const done = () => {
       raf = 0;
       stageLoad.set({ frac: 1, ready: true });
-      world?.removeAttribute("data-stage");
+      world.removeAttribute("data-stage");
     };
     const loop = (t: number) => {
       const dt = t - last;
       last = t;
-      const p = useProgress.getState();
-      // The total grows as models name their parts: the share never goes back.
-      most = Math.max(most, p.total);
-      if (most > 0) stageLoad.set({ frac: Math.max(stageLoad.get().frac, Math.min(1, p.loaded / most)) });
-      if (!mountedAt && world?.querySelector(".guide-knob-tag")) mountedAt = t;
-      if (mountedAt) {
-        smooth = dt < SMOOTH_MS ? smooth + 1 : 0;
-        if (smooth >= SMOOTH_FRAMES || t - mountedAt > SETTLE_MAX_MS) return done();
+      mountedAt ||= t;
+      // Build on a phone renders on demand. Its first complete bench
+      // can stay on screen even if the GPU never hits five fast frames.
+      // Leave a full frame for the parts to take their places.
+      if (stageLoad.get().benchReady) {
+        const { narrow, page } = useGuideStore.getState();
+        if (narrow && page === "build" && ++benchFrames >= 2) return done();
       }
-      if (t - t0 > GIVE_UP_MS) return done();
+      smooth = dt < SMOOTH_MS ? smooth + 1 : 0;
+      if (smooth >= SMOOTH_FRAMES || t - mountedAt > SETTLE_MAX_MS) return done();
       raf = requestAnimationFrame(loop);
     };
-    raf = requestAnimationFrame(loop);
+
+    // A slow download can take longer than the counter. Start timing
+    // frames only when the device has actually mounted.
+    const mounted = () => {
+      if (!world.querySelector(".guide-knob-tag")) return;
+      observer.disconnect();
+      raf = requestAnimationFrame(loop);
+    };
+    const observer = new MutationObserver(mounted);
+    observer.observe(world, { childList: true, subtree: true });
+    mounted();
     return () => {
       // The stage is taken down with the guide: the next visit's starts over.
+      observer.disconnect();
       if (raf) cancelAnimationFrame(raf);
-      world?.removeAttribute("data-stage");
+      world.removeAttribute("data-stage");
       stageLoad.set({ staged: false, frac: 0, ready: false });
     };
   }, []);

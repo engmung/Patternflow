@@ -61,13 +61,20 @@ const hwOpen = (ctx: BeatCtx) => Boolean(hw(lab(ctx)));
 const has = (ctx: BeatCtx, target: Target) => Boolean(resolveTarget(lab(ctx), target));
 
 const APPLY: Target = { text: "↗ Apply to my Patternflow" };
-const NEXT: Target = { text: "Next →" };
+const NEXT: Target = { text: "Next →", among: `${HW} button:enabled` };
+const ADD_CODE: Target = { text: "+ Add code layer" };
 /** HardwareModal's .h box for one pattern (its placeholder), and a stack's per-layer boxes. */
 const SINGLE_BOX = 'textarea[placeholder^="Paste the .h"]';
 const UNIT_BOX = 'textarea[placeholder^="Paste the namespace L"]';
 const HW_BOX: Target = (root) => hw(root)?.querySelector(SINGLE_BOX) ?? null;
 /** The To hardware window has gone on to its second page (after Next →). */
-const hwReady = (ctx: BeatCtx) => has(ctx, APPLY) || has(ctx, { text: "← Back to the header" });
+const hwReady = (ctx: BeatCtx) => Boolean(resolveTarget(hw(lab(ctx)), { text: "← Back to the header" }));
+
+/** The Lab checks the paste itself, including a header inside a whole chat answer. */
+function headerAccepted(ctx: BeatCtx) {
+  const dialog = hw(lab(ctx));
+  return hwReady(ctx) || Boolean(dialog?.querySelector(SINGLE_BOX) && resolveTarget(dialog, NEXT));
+}
 
 /** The first knob's slider (KnobsPanel: aria-label "<name> value"; Layers' opacity slider is "Layer opacity"). */
 const SLIDER = 'input[type="range"][aria-label$=" value"]';
@@ -99,20 +106,22 @@ const LANE: Target = (root) => {
 // ── what the Lab has saved (read only) ──────────────────────────────────────
 
 /** A layer as the Lab saves it (lib/lab/serialize.ts serializeProject): only what's read here. */
-export type SavedLayer = { type?: unknown; code?: unknown; visible?: unknown; role?: unknown; opacity?: unknown; blend?: unknown };
+export type SavedLayer = { id?: unknown; type?: unknown; code?: unknown; visible?: unknown; role?: unknown; opacity?: unknown; blend?: unknown };
 
 /** The layers of the Lab's saved project, or null (nothing saved, no storage). Never written. */
-function savedLayers(): SavedLayer[] | null {
+function savedProject(): { layers: SavedLayer[]; activeLayerId: unknown } | null {
   const p = readJson(LAB_STORAGE.project);
-  const layers = p && typeof p === "object" ? (p as { layers?: unknown }).layers : null;
-  return Array.isArray(layers) ? (layers as SavedLayer[]) : null;
+  if (!p || typeof p !== "object") return null;
+  const { layers, activeLayerId } = p as { layers?: unknown; activeLayerId?: unknown };
+  return Array.isArray(layers) ? { layers, activeLayerId } : null;
 }
 
-/** Every code layer's code, as saved. */
-const savedCode = () =>
-  (savedLayers() ?? [])
-    .map((l) => (l.type === "code" && typeof l.code === "string" ? l.code : ""))
-    .join("\n");
+/** A copy in another layer doesn't mean Paste worked in this one. */
+function savedCode() {
+  const project = savedProject();
+  const active = project?.layers.find((l) => l?.id === project.activeLayerId);
+  return active?.type === "code" && typeof active.code === "string" ? active.code : "";
+}
 
 /**
  * lib/lab/flatten.ts needsFlatten, on saved layers: To hardware offers one
@@ -167,22 +176,23 @@ function stacked(ctx: BeatCtx): boolean {
   if (dialog?.querySelector(UNIT_BOX)) return true;
   if (dialog?.querySelector(SINGLE_BOX)) return false;
   const rows = layerRows(root);
-  if (rows && rows.length) {
+  if (rows && (rows.length || tabActive(root, "Layers"))) {
     const keep = keepRow(rows);
     return keep < 0 || !rows[keep].on || rows.some((r, i) => i !== keep && r.on);
   }
-  const saved = savedLayers();
+  const saved = savedProject()?.layers;
   return saved ? stackOf(saved) : false;
 }
 
-/** The eye to press next: a showing layer other than the one to keep (or the one to keep, if it's hidden). */
-const extraEye = (root: ParentNode): Element | null => {
+/** A parked canvas has no code layer to keep. Add one before hiding other layers. */
+const layerTarget = (root: ParentNode): Element | null => {
   const rows = layerRows(root);
   if (!rows) return null;
   const keep = keepRow(rows);
+  if (keep < 0) return resolveTarget(root, { text: "+ Code" });
   const hide = rows.find((r, i) => i !== keep && r.on);
   if (hide) return hide.eye;
-  return keep >= 0 && !rows[keep].on ? rows[keep].eye : null;
+  return !rows[keep].on ? rows[keep].eye : null;
 };
 
 // ── the practice AI ─────────────────────────────────────────────────────────
@@ -242,13 +252,15 @@ const unstack: Beat[] = [
       const dialog = hw(root);
       if (dialog) return dialog.querySelector('button[aria-label="Close"]');
       if (!tabActive(root, "Layers")) return tabEl(root, "Layers");
-      return extraEye(root);
+      return layerTarget(root);
     },
     do: "press",
     on: [],
     skipIf: (ctx) => !stacked(ctx),
     bubble: "above",
-    say: { en: "Hide the other layers: one layer, one prompt", ko: "다른 레이어는 숨겨요. 레이어 하나에 프롬프트 하나예요" },
+    say: (ctx) => ctx.el && words(ctx.el) === "+ Code"
+      ? { en: "Press + Code", ko: "+ Code를 눌러요" }
+      : { en: "Hide the other layers: one layer, one prompt", ko: "다른 레이어는 숨겨요. 레이어 하나에 프롬프트 하나예요" },
   },
 ];
 
@@ -353,6 +365,14 @@ export const LAB_TUTORIAL: Tutorial = [
   [
     closeHw,
     openTab("Code", { en: "Open the Code tab", ko: "Code 탭을 열어요" }, (ctx) => aiHas(ctx, "variation")),
+    // Parking a draft leaves the canvas empty. A pixel or text layer also has no Copy prompt.
+    {
+      win: "lab",
+      target: ADD_CODE,
+      do: "press",
+      skipIf: (ctx) => !has(ctx, ADD_CODE),
+      say: { en: "Press + Add code layer", ko: "+ Add code layer를 눌러요" },
+    },
     {
       win: "lab",
       target: { text: "Copy prompt" },
@@ -362,13 +382,12 @@ export const LAB_TUTORIAL: Tutorial = [
       say: { en: "Press Copy prompt", ko: "Copy prompt를 눌러요" },
     },
     ...askAi("js"),
-    // Paste reads the clipboard itself on click: wait for the click, or see the code arrive.
+    // The browser may still ask for permission, and the reader can cancel the paste.
     {
       win: "lab",
       target: { text: "Paste" },
       do: "press",
-      on: "click",
-      done: labHasAnswer,
+      on: [],
       skipIf: labHasAnswer,
       say: { en: "Press Paste", ko: "Paste를 눌러요" },
     },
@@ -468,14 +487,16 @@ export const LAB_TUTORIAL: Tutorial = [
       win: "lab",
       target: HW_BOX,
       do: "paste",
-      on: ["paste", "input"],
+      on: [],
       at: [0.3, 0.3],
-      skipIf: (ctx) => hwReady(ctx) || /^\s*#pragma\s+once\b/m.test((resolveTarget(lab(ctx), HW_BOX) as HTMLTextAreaElement | null)?.value ?? ""),
-      say: { en: "Paste the .h here", ko: ".h를 여기 붙여넣어요" },
+      skipIf: headerAccepted,
+      say: (ctx) => (ctx.el as HTMLTextAreaElement | null)?.value.trim() && !headerAccepted(ctx)
+        ? { en: "Copy the .h with #pragma once and paste it again", ko: "#pragma once가 있는 .h를 복사해 다시 붙여넣어요" }
+        : { en: "Paste the .h here", ko: ".h를 여기 붙여넣어요" },
     },
     {
       win: "lab",
-      target: { text: "Looks like a header ✓", among: "p" },
+      target: { text: /^Looks like a header ✓/, among: "p" },
       do: "point",
       until: 1800,
       skipIf: hwReady,

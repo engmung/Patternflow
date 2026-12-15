@@ -50,8 +50,9 @@
   }
 }
 @media (max-width: 899px) {
+  /* On a short phone let the card scroll while the picture stays legible. */
   .frame {
-    width: min(100%, var(--cap-narrow, 100%));
+    width: min(100%, max(280px, var(--cap-narrow, 100%)));
   }
 }
 /* A laptop's short screen (under 880 px of page): everything in the card
@@ -168,58 +169,19 @@
 /* A set of more than one frame: its dots, and beside them the words of the
    frame that is up — one row, so the caption costs the card as little
    height as it can. */
+.shots .caption:has(.bar) {
+  margin-top: 4px;
+}
 .bar {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 7px;
+  gap: 6px;
+  margin-bottom: 3px;
 }
 .dots {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  margin-inline-start: -6px;
   flex: none;
-}
-.dot {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 1px solid var(--g-hair-2, rgba(239, 233, 221, 0.18));
-  border-radius: 999px;
-  background: transparent;
-  color: var(--g-ink-3, rgba(239, 233, 221, 0.52));
-  font: 600 10.5px/1 var(--pf-mono, ui-monospace, monospace);
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    border-color 0.2s,
-    color 0.2s;
-}
-/* A bigger hit area than the dot itself, without spreading the row. */
-.dot::before {
-  content: "";
-  position: absolute;
-  inset: -6px -3px;
-}
-.dot[data-done="1"] {
-  border-color: rgb(var(--g-led-rgb, 255 106 61) / 0.35);
-  color: var(--g-ink-2, rgba(239, 233, 221, 0.78));
-}
-.dot[data-on="1"] {
-  border-color: var(--g-led, #ff6a3d);
-  background: var(--g-led, #ff6a3d);
-  color: #150a06;
-}
-.dot:hover:not([data-on="1"]) {
-  border-color: var(--g-ink-3, rgba(239, 233, 221, 0.52));
-  color: var(--g-ink, #efe9dd);
-}
-.dot:focus-visible {
-  outline: 2px solid var(--g-led, #ff6a3d);
-  outline-offset: 2px;
 }
 
 /* The words of each frame share one cell, as the sentences under them do:
@@ -231,9 +193,7 @@
 }
 .head {
   grid-area: 1 / 1;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   font-size: 13px;
   line-height: 1.5;
   font-weight: 600;
@@ -436,9 +396,6 @@
   .caption {
     margin-top: 9px;
   }
-  .bar {
-    margin-bottom: 5px;
-  }
 }
 @media (max-width: 899px) {
   .caption {
@@ -459,8 +416,7 @@
   .text,
   .text[data-on="1"],
   .head,
-  .head[data-on="1"],
-  .dot {
+  .head[data-on="1"] {
     transition: none;
   }
   .shots[data-look="window"] .shot {

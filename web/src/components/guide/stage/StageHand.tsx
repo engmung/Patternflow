@@ -13,6 +13,7 @@ import { touchSpot } from "./build/touchState";
 import { LED_CENTER_WORLD } from "./geometry";
 import { hand, handGone } from "./hand";
 import { stageFocus } from "./look/focus";
+import { stageSlot } from "./viewport";
 
 // The stage answers the hand.
 //
@@ -90,8 +91,14 @@ export default function StageHand({ reducedMotion }: { reducedMotion: boolean })
       if (e.pointerType !== "mouse") return;
       hand.px = e.clientX;
       hand.py = e.clientY;
-      hand.x = (e.clientX / window.innerWidth) * 2 - 1;
-      hand.y = (e.clientY / window.innerHeight) * 2 - 1;
+      if (stageSlot(useGuideStore.getState())) {
+        const box = canvas.getBoundingClientRect();
+        hand.x = THREE.MathUtils.clamp(((e.clientX - box.left) / box.width) * 2 - 1, -1, 1);
+        hand.y = THREE.MathUtils.clamp(((e.clientY - box.top) / box.height) * 2 - 1, -1, 1);
+      } else {
+        hand.x = (e.clientX / window.innerWidth) * 2 - 1;
+        hand.y = (e.clientY / window.innerHeight) * 2 - 1;
+      }
       hand.here = true;
       // A knob's zone (Device.tsx) is the stage too.
       hand.onStage = e.target === canvas || (e.target instanceof HTMLElement && "knobZone" in e.target.dataset);

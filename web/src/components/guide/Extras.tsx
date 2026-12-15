@@ -9,6 +9,7 @@ import { COPY, type AudioShotSet, type Extra } from "./copy";
 import { AUDIO_COPY } from "./copy/audio";
 import type { GuideLang } from "./store";
 import { communityHref } from "@/lib/community/apiBase";
+import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
 import { PatternRuntime } from "@/lib/pattern/harness";
 import { parseRampAnnotation } from "@/lib/pattern/ramp";
 import { hexToRgb } from "@/lib/pattern/color";
@@ -42,14 +43,14 @@ const EspWebInstallButton = "esp-web-install-button" as unknown as React.FC<{
 }>;
 
 /** Runs `fn(elapsedMs)` on an interval while the element is on screen. */
-function useVisibleTicker(ref: React.RefObject<HTMLElement | null>, ms: number, fn: (t: number) => void) {
+function useVisibleTicker(ref: React.RefObject<HTMLElement | null>, ms: number | null, fn: (t: number) => void) {
   const fnRef = useRef(fn);
   useEffect(() => {
     fnRef.current = fn;
   });
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || ms === null) return;
     let timer = 0;
     const start = performance.now();
     const io = new IntersectionObserver(([entry]) => {
@@ -135,19 +136,20 @@ function FlashBlock({ lang }: { lang: GuideLang }) {
 // card's three chips.
 function BootSeq({ lang }: { lang: GuideLang }) {
   const ui = COPY[lang].ui;
+  const still = useReducedMotion();
   const ref = useRef<HTMLOListElement>(null);
   // Which chips are lit, as bits. The module on stage (KitFx) reads the same
   // loop off the same clock (timing.ts), so the chips and the buttons agree:
   // "Hold BOOT" stays lit for as long as BOOT is down, "Tap RST" while RST is.
   const [lit, setLit] = useState(0);
-  useVisibleTicker(ref, 50, () => {
+  useVisibleTicker(ref, still ? null : 50, () => {
     const { chips } = bootPhase();
     setLit((chips[0] ? 1 : 0) | (chips[1] ? 2 : 0) | (chips[2] ? 4 : 0));
   });
   return (
     <ol className={styles.seq} ref={ref}>
       {ui.bootSteps.map((s, i) => (
-        <li key={s} data-on={lit & (1 << i) ? "1" : "0"}>
+        <li key={s} data-on={!still && (lit & (1 << i)) ? "1" : "0"}>
           <span>{i + 1}</span>
           {s}
         </li>
@@ -229,13 +231,13 @@ const STILL_STEPS = 12;
  * asked for each card is drawn once — a card a frame — and left.
  */
 export function LiveThumbs({ slugs, variant = "fan" }: { slugs: string[]; variant?: "fan" | "band" }) {
+  const still = useReducedMotion();
   const wrap = useRef<HTMLDivElement>(null);
   const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
 
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     // One runtime per card, kept on that card's index: a slug with no JS twin
     // leaves its own card dark rather than shifting every card after it.
     let cards: Thumb[] | null = null;
@@ -335,7 +337,7 @@ export function LiveThumbs({ slugs, variant = "fan" }: { slugs: string[]; varian
       mo?.disconnect();
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [slugs, variant]);
+  }, [slugs, variant, still]);
 
   if (variant === "band") {
     return (
@@ -397,9 +399,10 @@ const UPLOAD_SHARE = 0.72;
 
 function InstallFlow({ lang }: { lang: GuideLang }) {
   const ui = COPY[lang].ui.install;
+  const still = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const [st, setSt] = useState({ index: 0, within: 0 });
-  useVisibleTicker(ref, 60, (t) => setSt(stageAt(t, [2000, 1500, 900, 3800, 2200])));
+  useVisibleTicker(ref, still ? null : 60, (t) => setSt(stageAt(t, [2000, 1500, 900, 3800, 2200])));
   // The queue: the file uploading now, the one before it done, the next waiting.
   const pos = st.index === 3 ? st.within * QUEUE.length : st.index === 4 ? QUEUE.length : 0;
   const cur = Math.min(QUEUE.length - 1, Math.floor(pos));
@@ -415,7 +418,7 @@ function InstallFlow({ lang }: { lang: GuideLang }) {
           on: i === cur,
         }));
   return (
-    <div className={styles.extra} ref={ref} aria-hidden="true">
+    <div className={styles.extra} ref={ref} aria-hidden={!still} lang="en">
       <div className={styles.mockWindow}>
         <div className={styles.mockBar}>
           <span />
@@ -424,15 +427,15 @@ function InstallFlow({ lang }: { lang: GuideLang }) {
           <b>patternflow.local/patterns</b>
         </div>
         <div className={`${styles.mockBody} ${styles.mockTall}`}>
-          {st.index === 0 && (
+          {(still || st.index === 0) && (
             <>
               <p className={styles.mockLine}>Storage needs formatting</p>
-              <span className={styles.mockButton} data-pressed={st.within > 0.72 ? "1" : "0"}>
+              <span className={styles.mockButton} data-pressed={!still && st.within > 0.72 ? "1" : "0"}>
                 Format storage
               </span>
             </>
           )}
-          {st.index === 1 && (
+          {(still || st.index === 1) && (
             <>
               <p className={styles.mockLine}>Format pattern storage?</p>
               <p className={styles.mockSub}>{ui.confirm}</p>
@@ -440,14 +443,19 @@ function InstallFlow({ lang }: { lang: GuideLang }) {
                 <span className={styles.mockButton} data-quiet="1">
                   Cancel
                 </span>
-                <span className={styles.mockButton} data-pressed={st.within > 0.7 ? "1" : "0"}>
+                <span className={styles.mockButton} data-pressed={!still && st.within > 0.7 ? "1" : "0"}>
                   OK
                 </span>
               </span>
             </>
           )}
-          {st.index === 2 && <p className={styles.mockLine}>formatting…</p>}
-          {st.index >= 3 && (
+          {(still || st.index === 2) && <p className={styles.mockLine}>formatting…</p>}
+          {still ? (
+            <>
+              <p className={styles.mockLine}>{QUEUE[0]} → {QUEUE[1]}</p>
+              <p className={styles.mockSub}>waiting → uploading 90% → verifying… → ✓ done</p>
+            </>
+          ) : st.index >= 3 && (
             <ul className={styles.mockQueue}>
               {rows.map((r, i) =>
                 r.name ? (
