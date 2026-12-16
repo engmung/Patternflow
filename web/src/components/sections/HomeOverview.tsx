@@ -513,8 +513,8 @@ function pressTone(dark: number): number {
   return Math.min(1, Math.round((PRESS_TONE / dark) * 100) / 100);
 }
 
-const githubClick = () =>
-  captureEvent('github_cta_clicked', { surface: 'home_faq', destination: 'github_repository' });
+const githubClick = (surface: 'home_open_source' | 'home_faq') => () =>
+  captureEvent('github_cta_clicked', { surface, destination: 'github_repository' });
 
 // The build times come from BUILD_GUIDE.md. The first soldering jobs are
 // Enerjoy's, mbchars's and philill's pins in builds.ts.
@@ -580,7 +580,7 @@ const QUESTIONS: Question[] = [
         </p>
         <p>
           Follow the <Link href="/guide/build">3D build guide</Link> or read the steps on{' '}
-          <a href="https://github.com/engmung/Patternflow/blob/main/BUILD_GUIDE.md" {...away} onClick={githubClick}>
+          <a href="https://github.com/engmung/Patternflow/blob/main/BUILD_GUIDE.md" {...away} onClick={githubClick('home_faq')}>
             GitHub
           </a>
           . The <TabLink href="/build">Build tab</TabLink> has case files from other builders.
@@ -634,7 +634,7 @@ const QUESTIONS: Question[] = [
           Discord
         </a>
         , open an issue on{' '}
-        <a href="https://github.com/engmung/Patternflow/issues" {...away} onClick={githubClick}>
+        <a href="https://github.com/engmung/Patternflow/issues" {...away} onClick={githubClick('home_faq')}>
           GitHub
         </a>
         , or send a DM on{' '}
@@ -831,6 +831,17 @@ export default function HomeOverview() {
 
       {/* The maker's words stay in full. Each builder's quote opens in place. */}
       <section className={styles.section} aria-label="About Patternflow">
+        <a
+          className={styles.repoLink}
+          href="https://github.com/engmung/Patternflow"
+          {...away}
+          onClick={githubClick('home_open_source')}
+        >
+          All project files on GitHub
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 13 13 3M4 3h9v9" stroke="currentColor" strokeWidth="1.6" fill="none" />
+          </svg>
+        </a>
         <div className={styles.blocks}>
           {POSTER_BLOCKS.map((item) => (
             <div key={item.title} className={styles.block}>
