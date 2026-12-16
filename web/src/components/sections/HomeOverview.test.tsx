@@ -78,6 +78,17 @@ const others = builds.filter(
 const DARK = /powered down|switched off|mid-build|without its panel|Inside |Close-up|soldering|from behind|under its|back view|back cover|side angle|front angle|front view|, view [0-9]|Ajman, UAE|^Detail of|above the mixer in a dark/;
 
 describe('HomeOverview', () => {
+  it('links to the repository just above Open-source hardware', () => {
+    render(<HomeOverview />);
+    const about = section('About Patternflow');
+    const repo = within(about).getByRole('link', { name: 'All project files on GitHub' });
+    const heading = within(about).getByRole('heading', { name: 'Open-source hardware' });
+    expect([...about.querySelectorAll('a, h2')].slice(0, 2)).toEqual([repo, heading]);
+    expect(repo).toHaveAttribute('href', 'https://github.com/engmung/Patternflow');
+    expect(repo).toHaveAttribute('target', '_blank');
+    expect(repo).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
   it('keeps the three blocks of prose as the maker wrote them, with no links', () => {
     render(<HomeOverview />);
     const about = section('About Patternflow');
@@ -93,8 +104,8 @@ describe('HomeOverview', () => {
       "Even if you've never soldered before, you can finish the hardware. You don't need to write code either. Use AI to create your own pattern and share it with everyone.",
     );
     for (const p of prose) expect(p.querySelectorAll('a')).toHaveLength(0);
-    // The section's one kind of link is a builder's photo, to the build's pin.
-    for (const a of within(about).getAllByRole('link')) {
+    // Inside the blocks only the builders' photos link to their pins.
+    for (const a of about.querySelectorAll('.block a')) {
       expect(a.getAttribute('href')).toMatch(/^\/inside\//);
     }
   });
