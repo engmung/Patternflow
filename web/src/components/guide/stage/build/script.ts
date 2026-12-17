@@ -54,7 +54,7 @@ export const BUILD_STEPS: Record<BuildBeat, Step> = {
   opening: { build: "opening", view: "hero", spin: 0.22, ...dark, esp: 0 },
   "gather-1": { build: "gather-1", view: "bench", ...dark, esp: 1 },
   "gather-2": { build: "gather-2", view: "benchWide", ...dark, esp: 1 },
-  "gather-3": { build: "gather-3", view: "iron", ...dark, esp: 1 },
+  "gather-3": { build: "gather-3", view: "benchWide", ...dark, esp: 1 },
   "gather-4": { build: "gather-4", view: "benchWide", ...dark, esp: 1 },
   "print-1": { build: "print-1", view: "boardLift", ...dark, esp: 1 },
   "print-2": { build: "print-2", view: "plates", ...dark, esp: 1 },

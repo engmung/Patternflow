@@ -37,7 +37,7 @@ const FACTS: BuildFact[] = [
   {
     value: '~1 hr',
     name: 'Hands-on',
-    detail: '30 min soldering, 30 min assembly. Big through-hole joints — a first time is fine.',
+    detail: '30 min soldering, 30 min assembly. Big through-hole joints, beginner-friendly.',
   },
   {
     // BUILD_GUIDE.md and hardware/case/README.md both say ~10 h for the
@@ -49,7 +49,7 @@ const FACTS: BuildFact[] = [
   {
     value: '~2 wk',
     name: 'Shipping',
-    detail: 'Order the parts first — the wait is the longest part.',
+    detail: 'Order the parts first. Shipping takes the longest.',
   },
 ];
 
@@ -283,7 +283,7 @@ export default function BuildPanel({ content, isActive }: BuildPanelProps) {
         <div className={styles.buildCols}>
         <div className="pf-block" onMouseLeave={handleStepLeave}>
           <span className="pf-kicker">
-            {isMobile ? 'Four steps — tap to preview' : 'Four steps — hover to preview on the device'}
+            {isMobile ? 'Four steps · tap to preview' : 'Four steps · hover to preview in 3D'}
           </span>
           <div className={styles.stepList}>
             {steps.map((step) => {
@@ -403,9 +403,9 @@ export default function BuildPanel({ content, isActive }: BuildPanelProps) {
               surface: 'build_panel',
             })}
           >
-            <strong>The build guide, in 3D →</strong>
+            <strong>3D build guide →</strong>
             <span>
-              Parts, soldering, case, wiring, first light. Every step on a Patternflow you can turn.
+              Parts, soldering, case, wiring and first power-on, step by step on a 3D model.
             </span>
           </Link>
           {/* Name on the left, destination on the right — the guide card above
