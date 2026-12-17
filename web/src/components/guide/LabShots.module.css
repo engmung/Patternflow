@@ -111,54 +111,13 @@
 }
 
 .caption {
-  margin-top: 12px;
+  margin-top: 4px;
 }
 
 .dots {
   display: flex;
   align-items: center;
-  gap: 6px;
-}
-.dot {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 1px solid var(--g-hair-2, rgba(239, 233, 221, 0.18));
-  border-radius: 999px;
-  background: transparent;
-  color: var(--g-ink-3, rgba(239, 233, 221, 0.52));
-  font: 600 10.5px/1 var(--pf-mono, ui-monospace, monospace);
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    border-color 0.2s,
-    color 0.2s;
-}
-/* A bigger hit area than the dot itself, without spreading the row. */
-.dot::before {
-  content: "";
-  position: absolute;
-  inset: -6px -3px;
-}
-.dot[data-done="1"] {
-  border-color: rgb(var(--g-led-rgb, 255 106 61) / 0.35);
-  color: var(--g-ink-2, rgba(239, 233, 221, 0.78));
-}
-.dot[data-on="1"] {
-  border-color: var(--g-led, #ff6a3d);
-  background: var(--g-led, #ff6a3d);
-  color: #150a06;
-}
-.dot:hover:not([data-on="1"]) {
-  border-color: var(--g-ink-3, rgba(239, 233, 221, 0.52));
-  color: var(--g-ink, #efe9dd);
-}
-.dot:focus-visible {
-  outline: 2px solid var(--g-led, #ff6a3d);
-  outline-offset: 2px;
+  margin-inline-start: -6px;
 }
 .count {
   margin-left: auto;
@@ -171,7 +130,7 @@
    longest one and nothing below it jumps when the screen changes. */
 .texts {
   display: grid;
-  margin-top: 10px;
+  margin-top: 4px;
 }
 .text {
   text-wrap: pretty;
@@ -202,9 +161,6 @@
 }
 
 @media (max-width: 899px) {
-  .caption {
-    margin-top: 10px;
-  }
   .text {
     font-size: 12.5px;
     line-height: 1.45;
@@ -215,8 +171,7 @@
   .shot,
   .shot[data-on="1"],
   .text,
-  .text[data-on="1"],
-  .dot {
+  .text[data-on="1"] {
     transition: none;
   }
   .shot {

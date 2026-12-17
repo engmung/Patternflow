@@ -1,11 +1,14 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { needsFlatten } from "@/lib/lab/flatten";
+import { LAB_STORAGE } from "@/lib/lab/persist";
 import { codeLayerFromSource, initialLabPreset } from "@/lib/lab/store/shared";
 import type { Layer } from "@/lib/lab/types";
 import { LAB_COPY } from "../copy/lab";
+import { resolveTarget } from "../desk/target";
+import type { Beat, BeatCtx } from "../desk/types";
 import { LAB_TUTORIAL, stackOf } from "./lab";
 
 // Make · 02 Pattern Lab: the words the pointer aims at in the real Lab, and the UI
@@ -40,6 +43,7 @@ const AIMED_AT = [
   // controls
   'aria-label="Pattern name"',
   "Saved locally",
+  "+ Add code layer",
   "Copy prompt",
   "Paste",
   "Pasted ✓",
@@ -149,6 +153,10 @@ describe("02 Pattern Lab: the Lab's own words", () => {
     const leaves = /^(Share|↗ Apply to my Patternflow|Upload to the community|Send over Wi-Fi)$/;
     for (const beats of LAB_TUTORIAL) {
       for (const b of beats ?? []) {
+        if (b.win === "lab") {
+          expect(b.run).toBeUndefined();
+          if (typeof b.until === "number") expect(b.do ?? "point").toBe("point");
+        }
         const words = typeof b.target === "object" && b.target && "text" in b.target ? b.target.text : null;
         if (typeof words === "string" && leaves.test(words)) {
           expect(b.do ?? "point").toBe("point");
@@ -156,5 +164,94 @@ describe("02 Pattern Lab: the Lab's own words", () => {
         }
       }
     }
+  });
+});
+
+describe("the Lab pointer follows the reader's own edits", () => {
+  beforeEach(() => {
+    // jsdom gives controls a zero-sized box, which the pointer treats as hidden.
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 120, 30));
+  });
+
+  function context(root: Element, beat: Beat): BeatCtx {
+    return {
+      lang: "en", el: resolveTarget(root, beat.target), doc: () => document, root: () => root,
+      app: () => null, since: 0, memo: new Map(),
+    };
+  }
+
+  it("points to + Add code layer on a parked canvas, then waits through a cancelled Paste", () => {
+    const root = document.createElement("div");
+    root.innerHTML = "<button>+ Add code layer</button>";
+    const beats = LAB_TUTORIAL[2]!;
+    const add = beats.find((b) => resolveTarget(root, b.target))!;
+    expect(add.skipIf?.(context(root, add))).toBe(false);
+    root.innerHTML = "<button>Copy prompt</button><button>Paste</button>";
+    expect(add.skipIf?.(context(root, add))).toBe(true);
+    const paste = beats.at(-1)!;
+    expect(paste.on).toEqual([]);
+    const ctx = context(root, paste);
+    expect(ctx.el?.textContent).toBe("Paste");
+    expect(paste.skipIf?.(ctx)).toBe(false);
+    ctx.el!.textContent = "Pasted ✓";
+    expect(paste.skipIf?.(ctx)).toBe(true);
+  });
+
+  it("counts a saved answer only on the active code layer", () => {
+    const paste = LAB_TUTORIAL[2]!.at(-1)!;
+    const ctx = context(document.createElement("div"), paste);
+    ctx.app = <T>() => ({ carriesAnswer: (code: string) => code === "answer" }) as T;
+    const layers = [{ id: "first", type: "code", code: "answer" }, { id: "second", type: "code", code: "" }];
+    const get = vi.spyOn(Storage.prototype, "getItem");
+    for (const activeLayerId of ["second", "first"]) {
+      get.mockReturnValue(JSON.stringify({ activeLayerId, layers }));
+      expect(paste.skipIf?.(ctx)).toBe(activeLayerId === "first");
+      expect(get).toHaveBeenCalledWith(LAB_STORAGE.project);
+    }
+  });
+
+  it("finds a code layer before suggesting which eye to press, even on a direct visit to To hardware", () => {
+    const root = document.body;
+    root.innerHTML = `<button role="tab" aria-selected="true" aria-controls="layers">Layers</button>
+      <div id="layers"><button>+ Code</button><ol></ol></div>`;
+    const prepare = LAB_TUTORIAL[5]![0];
+    const ctx = context(root, prepare);
+    expect(prepare.skipIf?.(ctx)).toBe(false);
+    expect(ctx.el?.textContent).toBe("+ Code");
+    const layers = root.querySelector("ol")!;
+    layers.innerHTML = `<li><button aria-label="Hide layer"></button><span>PX</span></li>
+      <li><button aria-label="Hide layer"></button><span>JS</span></li>`;
+    const eye = layers.querySelector("button")!;
+    expect(resolveTarget(root, prepare.target)).toBe(eye);
+    eye.setAttribute("aria-label", "Show layer");
+    expect(prepare.skipIf?.(ctx)).toBe(true);
+    root.replaceChildren();
+  });
+
+  it("waits for Hardware to accept the paste and recognises the longer confirmation for a whole AI reply", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `<button>Next →</button><div role="dialog" aria-label="Hardware">
+      <textarea placeholder="Paste the .h here"></textarea><p></p><button disabled>Next →</button></div>`;
+    const beats = LAB_TUTORIAL[6]!;
+    const paste = beats.find((b) => b.do === "paste")!;
+    const ctx = context(root, paste);
+    expect(paste.on).toEqual([]);
+    expect(paste.skipIf?.(ctx)).toBe(false);
+    const field = root.querySelector("textarea")!;
+    field.value = "JavaScript";
+    expect(paste.skipIf?.(ctx)).toBe(false);
+    expect(typeof paste.say === "function" && paste.say(ctx).ko).toContain("#pragma once");
+    field.value = "Here it is\n```cpp\n#pragma once\n```";
+    root.querySelector("button[disabled]")!.removeAttribute("disabled");
+    const message = root.querySelector("p")!;
+    message.textContent = "Looks like a header ✓ The words around it stay out of the .h.";
+    expect(paste.skipIf?.(ctx)).toBe(true);
+    expect(typeof paste.say === "function" && paste.say(ctx).ko).not.toContain("다시");
+    expect(resolveTarget(root, beats[beats.indexOf(paste) + 1].target)).toBe(message);
+    expect(resolveTarget(root, beats[beats.indexOf(paste) + 2].target)).toBe(root.querySelector('[role="dialog"] button'));
+    field.placeholder = "Paste the namespace L0 { … } block here";
+    expect(paste.skipIf?.(ctx)).toBe(false);
+    root.querySelector('[role="dialog"]')!.innerHTML = "<button>← Back to the header</button>";
+    expect(paste.skipIf?.(ctx)).toBe(true);
   });
 });

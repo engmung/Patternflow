@@ -1,0 +1,193 @@
+.bar,
+.controls,
+.sheet {
+  --edge: #36332f;
+  --quiet: #b9b4aa;
+  --paper: #171614;
+  color: var(--g-ink);
+  font-family: var(--pf-sans);
+}
+.bar:not([data-guide="build"]) {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 68px;
+  z-index: 20;
+}
+.bar button,
+.controls button,
+.sheet button {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  background: transparent;
+}
+.bar > button {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  color: var(--g-ink-2);
+  min-height: 44px;
+}
+.bar > button + a {
+  margin-left: 0;
+}
+.bar button:hover,
+.sheet a:hover,
+.sheet a[aria-current] {
+  color: #ff936c;
+}
+.sheet a[aria-current] {
+  background: var(--g-led-wash);
+  border-color: var(--g-led);
+}
+.sheet h3 a {
+  border: none;
+  padding: 0;
+  font: inherit;
+}
+.sheet section a {
+  overflow-wrap: anywhere;
+  line-height: 1.32;
+}
+.controls[data-start="true"] {
+  grid-template-columns: minmax(110px, 1fr) minmax(156px, 1.75fr);
+}
+.controls small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.controls a span {
+  min-width: 0;
+}
+/* In landscape the buttons can have just 320px beside the stage. */
+@media (max-width: 420px), (max-height: 540px) and (max-width: 899px) {
+  .controls a[data-next] {
+    gap: 5px;
+    padding-inline: 6px;
+  }
+  .controls a[data-next] svg {
+    flex: none;
+    width: 16px;
+  }
+  .controls a[data-next] small {
+    white-space: normal;
+    text-wrap: balance;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+}
+@media (max-height: 670px) {
+  .controls[data-start] {
+    padding-block: 5px calc(5px + env(safe-area-inset-bottom));
+  }
+}
+.bar > nav {
+  margin-left: auto;
+}
+.bar > nav a {
+  min-height: 32px;
+}
+@media (min-width: 900px) and (max-width: 1120px) {
+  .bar[data-guide] {
+    padding-inline: 16px;
+    gap: 12px;
+  }
+  .bar > nav a {
+    padding-inline: 7px;
+  }
+  .bar > nav + button {
+    font-size: 0;
+    gap: 0;
+    padding: 8px;
+  }
+}
+@media (max-width: 899px) {
+  .bar:not([data-guide="build"]) {
+    height: var(--bar, 54px);
+    padding-inline: var(--pad, 16px);
+  }
+  .bar > button { display: none; }
+}
+@media (max-width: 375px), (max-height: 540px) {
+  .controls a small {
+    font-size: 12px;
+  }
+}
+
+.sheet section a span,
+.sheet h3 a svg {
+  flex: none;
+  white-space: nowrap;
+}
+.bar[data-guide] > button + a {
+  margin-left: 0;
+}
+.bar[data-guide] > nav {
+  margin-inline: auto;
+}
+.bar[data-guide] > nav + button {
+  margin-left: 0;
+}
+.bar[data-guide] > nav a {
+  min-height: 36px;
+}
+
+/* The short name alone can mean two different steps. Show the action
+   alongside it, including on touch screens with no hover tooltip. */
+.sheet section .destination {
+  align-items: flex-start;
+  padding: 11px 12px;
+  gap: 10px;
+  scroll-margin-block: 8px;
+}
+.destination > div {
+  min-width: 0;
+}
+.destination strong,
+.destination small {
+  display: block;
+  text-align: start;
+  text-wrap: pretty;
+  word-break: normal;
+}
+.destination strong {
+  font-size: 15px;
+  font-weight: 620;
+}
+.destination small {
+  margin-top: 3px;
+  font-size: 14px;
+  color: #c6c1b9;
+  font-weight: 430;
+  line-height: 1.4;
+}
+.sheet section .destination > span {
+  line-height: 20px;
+}
+.sheet section .destination[aria-current] {
+  color: #ff9976;
+  background: #39251e;
+  border-color: #ff895f;
+}
+.sheet .destination[aria-current] :is(span, small) {
+  color: #fff4e9;
+}
+.sheet [href]:focus-visible,
+.sheet button:focus-visible,
+.bar :is(a, button):focus-visible,
+.controls :is(a, button):focus-visible {
+  outline: 2px solid #fff6e7;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #171614;
+}
+@media (max-width: 490px) {
+  .sheet section > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sheet section .destination {
+    padding-block: 9px;
+  }
+}

@@ -4,6 +4,7 @@ import path from "node:path";
 import type { NextConfig } from "next";
 import createMDX from "@next/mdx";
 import { CAMPAIGN_ROUTES } from "./src/lib/campaignRoutes";
+import { DRACO_URL } from "./src/lib/draco";
 
 const isProd = process.env.NODE_ENV === "production";
 
@@ -136,6 +137,20 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // Set the MIME type before the route appends its headers. Otherwise
+      // Next passes an array to compression and sends the decoder unzipped.
+      ...["draco_wasm_wrapper.js", "draco_decoder.js"].map((name) => ({
+        source: DRACO_URL + name,
+        headers: [{ key: "Content-Type", value: "text/javascript; charset=utf-8" }],
+      })),
+      {
+        source: DRACO_URL + "LICENSE",
+        headers: [{ key: "Content-Type", value: "text/plain; charset=utf-8" }],
+      },
+      {
+        source: DRACO_URL + "draco_decoder.wasm",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
       {
         // ── Baseline security headers ──
         // The community has one-click destructive actions behind a session

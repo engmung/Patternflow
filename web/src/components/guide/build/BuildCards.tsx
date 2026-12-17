@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useSyncExternalStore, type FocusEvent, type PointerEvent } from "react";
-import guide from "../Guide.module.css";
 import styles from "./Build.module.css";
 import { BUILD_COPY, type BuildLink } from "../copy/build";
 import type { GuideLang } from "../store";
@@ -14,7 +13,7 @@ import { cardTouch, nameParts, stageTouch, subscribeTouch, touchFromCard } from 
 // The cards inside the Build guide's steps (a step's `extra`, "build:<card>",
 // copy/build.ts): the parts list — the BOM file itself, read when the page
 // was built, shown a line at a time — what else is on the bench, which case file to print, the
-// soldering order, the two screw terminals' polarity, the knobs to tick off,
+// soldering video, the two screw terminals' polarity, the knobs to tick off,
 // and the way to the Play guide for the firmware. Every word is in
 // copy/build.ts `cards`.
 
@@ -110,7 +109,7 @@ function Checklist({ id, items }: { id: string; items: { label: string; aside?: 
           <label>
             <input type="checkbox" checked={ticks.has(i)} onChange={() => toggle(i)} />
             <span className={styles.box} aria-hidden="true" />
-            <span className={styles.checkLabel}>{item.label}</span>
+            <span>{item.label}</span>
           </label>
           {item.aside}
         </li>
@@ -133,21 +132,27 @@ function Checklist({ id, items }: { id: string; items: { label: string; aside?: 
 // and it is the part that goes wrong — so its line carries the listing
 // BUILD_GUIDE §1 recommends and the way to docs/panel-compatibility.md.
 //
-// The list and the stage point at each other (stage/build/touchState.ts): a
-// line under the mouse, or with the keyboard on it, lifts and lights its part
-// on the bench; a part under the mouse on the stage lights its line here.
-// Nothing else about a line changes — it opens and reads as it did.
+// A tap on a line lights its part on the bench. Pointing at a part on the
+// bench lights its line here (stage/build/touchState.ts).
 
 /** What a line's part is called beside it on the stage: its reference and its name, as the line has them. */
 function stageName(r: BomRow, name: string): string {
   return r.ref === "-" ? name : `${dashed(r.ref.replace(" (sockets)", ""))} · ${name}`;
 }
 
-/** The line's side of the pointing: what to put on its <li>. */
+/** Keep the names on stage even when a link skips the parts list. */
+export function useBuildPartNames(lang: GuideLang) {
+  const rows = useBom();
+  const names = BUILD_COPY[lang].cards.bom.names;
+  useEffect(() => {
+    if (rows) nameParts(Object.fromEntries(rows.map((r) => [bomKey(r), stageName(r, names?.[bomKey(r)] ?? r.part)])));
+  }, [names, rows]);
+}
+
 function usePartTouch(key: string) {
   const lit = useSyncExternalStore(
     subscribeTouch,
-    () => stageTouch() === key,
+    () => stageTouch() === key || cardTouch() === key,
     () => false,
   );
   const away = () => {
@@ -158,7 +163,13 @@ function usePartTouch(key: string) {
     onPointerEnter: (e: PointerEvent) => {
       if (e.pointerType === "mouse") touchFromCard(key);
     },
-    onPointerLeave: away,
+    // A finger leaves the screen on every tap. Keep its part lit.
+    onPointerUp: (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") touchFromCard(key);
+    },
+    onPointerLeave: (e: PointerEvent) => {
+      if (e.pointerType === "mouse") away();
+    },
     onFocus: () => touchFromCard(key),
     onBlur: (e: FocusEvent) => {
       // (Not while the keyboard only moves on inside the same line.)
@@ -179,12 +190,9 @@ function BomLine({ row: r, lang }: { row: BomRow; lang: GuideLang }) {
   const head = (
     <>
       <span className={styles.bomQty}>×{dashed(r.qty)}</span>
-      <span className={styles.bomMain}>
-        <span className={styles.bomPart}>{name}</span>
-        {/* The panel's few words are its size, which is the file's. */}
-        <span className={styles.bomTip}>{isPanel ? times(r.spec) : words.tips[key]}</span>
-      </span>
+      <span className={styles.bomPart}>{name}</span>
       {r.ref !== "-" && <span className={styles.bomRef}>{dashed(r.ref.replace(" (sockets)", ""))}</span>}
+      <span className={styles.bomTip}>{isPanel ? times(r.spec) : words.tips[key]}</span>
     </>
   );
 
@@ -207,14 +215,6 @@ function BomLine({ row: r, lang }: { row: BomRow; lang: GuideLang }) {
           </div>
           <p className={styles.bomNote}>{note}</p>
         </div>
-      </li>
-    );
-  }
-
-  if (!mpn && !more) {
-    return (
-      <li className={styles.bomRow} {...touch}>
-        <div className={styles.bomHead}>{head}</div>
       </li>
     );
   }
@@ -259,24 +259,18 @@ function BomList({ category, lang }: { category: BomRow["category"]; lang: Guide
   const words = BUILD_COPY[lang].cards.bom;
   const rows = useBom()?.filter((r) => r.category === category);
   const links = [{ label: words.source, href: BOM_URL }, words.guide];
-  // What the stage calls these parts when one is under the hand: the line's own words.
-  useEffect(() => {
-    if (!rows) return;
-    nameParts(Object.fromEntries(rows.map((r) => [bomKey(r), stageName(r, words.names?.[bomKey(r)] ?? r.part)])));
-  });
-  // Gone with the card: the stage is pointed at nothing from here.
-  useEffect(() => () => touchFromCard(null), []);
+  useEffect(() => () => touchFromCard(null), [category]);
   if (!rows) {
     return (
-      <div className={guide.extra}>
+      <div className={styles.extra}>
         <p className={styles.caption}>{words.missing}</p>
         <Links links={links} />
       </div>
     );
   }
   return (
-    <div className={guide.extra}>
-      <ul className={styles.bom}>
+    <div className={styles.extra}>
+      <ul className={styles.bom} data-category={category}>
         {rows.map((r) => (
           <BomLine key={bomKey(r)} row={r} lang={lang} />
         ))}
@@ -291,7 +285,7 @@ function BomList({ category, lang }: { category: BomRow["category"]; lang: Guide
 function Tools({ lang }: { lang: GuideLang }) {
   const words = BUILD_COPY[lang].cards.tools;
   return (
-    <div className={guide.extra}>
+    <div className={styles.extra}>
       <Checklist
         id="tools"
         items={words.items.map((t) => ({
@@ -310,7 +304,7 @@ function Tools({ lang }: { lang: GuideLang }) {
 
 function Figures({ lang }: { lang: GuideLang }) {
   return (
-    <dl className={`${guide.extra} ${styles.figures}`}>
+    <dl className={`${styles.extra} ${styles.figures}`}>
       {BUILD_COPY[lang].cards.figures.map((f) => (
         <div key={f.value}>
           <dt>{f.value}</dt>
@@ -326,15 +320,18 @@ function Figures({ lang }: { lang: GuideLang }) {
 function CaseFiles({ lang }: { lang: GuideLang }) {
   const words = BUILD_COPY[lang].cards.caseFiles;
   return (
-    <div className={guide.extra}>
+    <div className={styles.extra}>
       <ul className={styles.files}>
         {words.rows.map((r) => (
           <li key={r.file}>
-            <span className={styles.fileBed}>{r.bed}</span>
-            <a className={styles.fileName} href={r.href} target="_blank" rel="noopener noreferrer">
-              {r.file}
+            <a className={styles.fileLink} href={r.href} target="_blank" rel="noopener noreferrer">
+              <span className={styles.fileBed}>
+                {r.bed}
+                <span aria-hidden="true">↗</span>
+              </span>
+              <span className={styles.fileName}>{r.file}</span>
+              <span className={styles.fileNote}>{r.note}</span>
             </a>
-            <span className={styles.fileNote}>{r.note}</span>
           </li>
         ))}
       </ul>
@@ -351,25 +348,12 @@ function CaseFiles({ lang }: { lang: GuideLang }) {
 
 // ── soldering ───────────────────────────────────────────────────────────────
 
-/** The order, with this step's part lit (the solder chapter's steps 1–4); the video on the first. */
-function Order({ lang, step }: { lang: GuideLang; step: number }) {
+function SolderVideo({ lang }: { lang: GuideLang }) {
   const words = BUILD_COPY[lang].cards.order;
   return (
-    <div className={guide.extra}>
-      <ol className={styles.order}>
-        {words.steps.map((s, i) => (
-          <li key={s} data-on={i === step ? "1" : "0"} data-done={i < step ? "1" : "0"}>
-            <span>{i + 1}</span>
-            {s}
-          </li>
-        ))}
-      </ol>
-      {step === 0 && (
-        <>
-          <Links links={[words.video]} />
-          <p className={styles.kept}>{words.skip}</p>
-        </>
-      )}
+    <div className={styles.extra}>
+      <Links links={[words.video]} />
+      <p className={styles.kept}>{words.skip}</p>
     </div>
   );
 }
@@ -442,7 +426,7 @@ function Terminals({ lang, lit }: { lang: GuideLang; lit: "j4" | "j3" }) {
   const j3Top = J3.body[1];
   const label = `J4: GND, +5V (${words.j4}). J3: +5V, GND (${words.j3}). ${words.seen}`;
   return (
-    <figure className={`${guide.extra} ${styles.terminals}`} data-lit={lit}>
+    <figure className={`${styles.extra} ${styles.terminals}`} data-lit={lit}>
       <svg viewBox="57 129 69 41" role="img" aria-label={label}>
         <defs>
           <linearGradient id="pf-build-board-fade" x1="0" y1="0" x2="0" y2="1">
@@ -490,10 +474,10 @@ function Terminals({ lang, lit }: { lang: GuideLang; lit: "j4" | "j3" }) {
           <rect x={J4.body[0]} y={J4.body[1]} width={J4.body[2]} height={J4.body[3]} rx={0.6} className={styles.block} />
           <Screw x={J4.gnd} y={J4.y} />
           <Screw x={J4.plus} y={J4.y} />
-          <text x={J4.gnd} y={164.6} className={styles.pin} textAnchor="middle">
+          <text x={J4.gnd - 0.6} y={164.6} className={styles.pin} textAnchor="middle">
             GND
           </text>
-          <text x={J4.plus} y={164.6} className={`${styles.pin} ${styles.pinPlus}`} textAnchor="middle">
+          <text x={J4.plus + 0.6} y={164.6} className={`${styles.pin} ${styles.pinPlus}`} textAnchor="middle">
             +5V
           </text>
           <text x={BOARD.x0} y={168.9} className={styles.role} textAnchor="start">
@@ -511,10 +495,10 @@ function Terminals({ lang, lit }: { lang: GuideLang; lit: "j4" | "j3" }) {
           <rect x={J3.body[0]} y={J3.body[1]} width={J3.body[2]} height={J3.body[3]} rx={0.6} className={styles.block} />
           <Screw x={J3.plus} y={J3.y} />
           <Screw x={J3.gnd} y={J3.y} />
-          <text x={J3.plus} y={164.6} className={`${styles.pin} ${styles.pinPlus}`} textAnchor="middle">
+          <text x={J3.plus - 0.6} y={164.6} className={`${styles.pin} ${styles.pinPlus}`} textAnchor="middle">
             +5V
           </text>
-          <text x={J3.gnd} y={164.6} className={styles.pin} textAnchor="middle">
+          <text x={J3.gnd + 0.6} y={164.6} className={styles.pin} textAnchor="middle">
             GND
           </text>
           <text x={BOARD.x1} y={168.9} className={styles.role} textAnchor="end">
@@ -540,8 +524,8 @@ function Terminals({ lang, lit }: { lang: GuideLang; lit: "j4" | "j3" }) {
 function Handoff({ lang }: { lang: GuideLang }) {
   const words = BUILD_COPY[lang].cards.handoff;
   return (
-    <div className={guide.extra}>
-      <Link href={words.href} className={`${guide.action} ${guide.actionFirst}`} target="_blank" rel="noopener">
+    <div className={styles.extra}>
+      <Link href={words.href} className={`${styles.link} ${styles.linkFirst}`} target="_blank" rel="noopener">
         {words.label}
         <span aria-hidden="true">↗</span>
       </Link>
@@ -556,7 +540,7 @@ const KNOB_GRID = [1, 0, 3, 2];
 function KnobMap({ lang }: { lang: GuideLang }) {
   const words = BUILD_COPY[lang].cards.knobMap;
   return (
-    <div className={guide.extra}>
+    <div className={styles.extra}>
       <ol className={styles.knobs}>
         {KNOB_GRID.map((k) => (
           <li key={k}>
@@ -583,14 +567,14 @@ function isLinks(card: BuildCard): card is LinkCard {
 export default function BuildCards({ card, lang, step }: { card: BuildCard; lang: GuideLang; step: number }) {
   if (isCheck(card)) {
     return (
-      <div className={guide.extra}>
+      <div className={styles.extra}>
         <Checklist id={card} items={BUILD_COPY[lang].cards.checks[card].map((label) => ({ label }))} />
       </div>
     );
   }
   if (isLinks(card)) {
     return (
-      <div className={guide.extra}>
+      <div className={styles.extra}>
         <Links links={BUILD_COPY[lang].cards.links[card]} />
       </div>
     );
@@ -607,7 +591,7 @@ export default function BuildCards({ card, lang, step }: { card: BuildCard; lang
     case "caseFiles":
       return <CaseFiles lang={lang} />;
     case "order":
-      return <Order lang={lang} step={step} />;
+      return step === 0 ? <SolderVideo lang={lang} /> : null;
     case "j4":
     case "j3":
       return <Terminals lang={lang} lit={card} />;

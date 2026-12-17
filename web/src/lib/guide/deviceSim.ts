@@ -57,8 +57,8 @@ type Knob = {
   longFired: boolean;
   /** Set on release of a short press; consumed by the next frame. */
   clicked: boolean;
-  /** The press edge, for the pattern; consumed by the next frame. */
-  edge: boolean;
+  /** A pointer may still turn the knob instead of pressing it. */
+  edge: boolean | "pending";
 };
 
 type FrameInput = { detents: number[]; edges: boolean[]; clicks: boolean[]; longs: boolean[] };
@@ -401,13 +401,13 @@ export class DeviceSim {
     this.activeKnobAt = this.now;
   }
 
-  press(knob: number) {
+  press(knob: number, options?: { deferEdge: boolean }) {
     const k = this.knobs[knob];
     if (k.down) return;
     k.down = true;
     k.downAt = this.now;
     k.longFired = false;
-    k.edge = true;
+    k.edge = options?.deferEdge ? "pending" : true;
   }
 
   release(knob: number) {
@@ -449,7 +449,11 @@ export class DeviceSim {
     const input: FrameInput = {
       detents: this.pendingDetents,
       edges: this.knobs.map((k) => {
-        const e = k.edge;
+        // Origin resets a knob on the press edge. A finger on the dial
+        // starts the hold clock at once, but sends that edge only on a
+        // tap or when the hold opens its screen. A turn cancels it.
+        if (k.edge === "pending" && k.down && this.now - k.downAt <= FIRMWARE.longPressMs) return false;
+        const e = Boolean(k.edge);
         k.edge = false;
         return e;
       }),
@@ -913,7 +917,7 @@ export class DeviceSim {
       knobNormalized: values.map((v, i) => normalizeKnob(v, ranges[i] ?? [0, 1])),
       knobRanges: ranges,
       btnPressed: toPattern.presses,
-      btnHeld: this.knobs.map((k, i) => this.mode === "run" && (k.down || this.remoteDown[i])),
+      btnHeld: this.knobs.map((k, i) => this.mode === "run" && ((k.down && k.edge !== "pending") || this.remoteDown[i])),
     };
     const result = this.runtime.renderFrame(dt, this.time, input);
     this.lastGiven = { input, error: result.ok ? null : (result.error ?? "") };

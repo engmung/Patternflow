@@ -19,6 +19,8 @@ const tmp = {
 /** A path through points: CatmullRom (centripetal), sampled evenly by arc length. */
 export class Path {
   readonly curve: THREE.CatmullRomCurve3;
+  private readonly previous: THREE.Vector3[] = [];
+  version = 0;
   constructor(points: number) {
     this.curve = new THREE.CatmullRomCurve3(
       Array.from({ length: points }, () => new THREE.Vector3()),
@@ -29,9 +31,14 @@ export class Path {
   get points() {
     return this.curve.points;
   }
-  /** Mark the points as changed (the curve caches its arc lengths). */
+  /** The board can sit still through a whole step while another cable moves. */
   touch() {
+    const points = this.points;
+    if (points.length === this.previous.length && points.every((p, i) => p.equals(this.previous[i]))) return;
+    this.previous.length = points.length;
+    for (let i = 0; i < points.length; i++) (this.previous[i] ??= new THREE.Vector3()).copy(points[i]);
     this.curve.updateArcLengths();
+    this.version++;
   }
 }
 
@@ -41,6 +48,8 @@ export class Tube {
   private readonly segs: number;
   private readonly radial: number;
   private radius: number;
+  private path: Path | null = null;
+  private pathVersion = -1;
 
   constructor(segs: number, radial: number, radius: number, material: THREE.Material) {
     this.segs = segs;
@@ -67,6 +76,16 @@ export class Tube {
   /** Rebuild from a path; `from`…`to` is the share of the length drawn (0…1). */
   update(path: Path, to = 1, from = 0) {
     const { segs, radial, radius } = this;
+    const a = Math.max(0, Math.min(segs, Math.round(from * segs)));
+    const b = Math.max(a, Math.min(segs, Math.round(to * segs)));
+    this.geometry.setDrawRange(a * radial * 6, (b - a) * radial * 6);
+    this.mesh.visible = b > a;
+
+    // A new position buffer version also makes GuideCanvas redraw the shadow.
+    // Laying out more of the same cable only changes the draw range.
+    if (path === this.path && path.version === this.pathVersion) return;
+    this.path = path;
+    this.pathVersion = path.version;
     const pos = this.geometry.getAttribute("position") as THREE.BufferAttribute;
     const nor = this.geometry.getAttribute("normal") as THREE.BufferAttribute;
     const curve = path.curve;
@@ -98,13 +117,10 @@ export class Tube {
     }
     pos.needsUpdate = true;
     nor.needsUpdate = true;
-    const a = Math.max(0, Math.min(segs, Math.round(from * segs)));
-    const b = Math.max(a, Math.min(segs, Math.round(to * segs)));
-    this.geometry.setDrawRange(a * radial * 6, (b - a) * radial * 6);
-    this.mesh.visible = b > a;
   }
 
   setRadius(r: number) {
+    if (r !== this.radius) this.path = null;
     this.radius = r;
   }
 }

@@ -113,8 +113,7 @@ export const CASE_MODELS: Record<CaseId, CaseModel> = {
  */
 export const lightUrl = (model: CaseModel) => model.url.replace(/model\.glb$/, 'light.glb');
 
-/** Where the Draco decoder comes from: the same copy the guide's models use. */
-export const DRACO_DECODER = 'https://www.gstatic.com/draco/versioned/decoders/1.5.7/';
+export { DRACO_URL as DRACO_DECODER } from '@/lib/draco';
 
 /** The parts every model has, by name (see above). */
 export const LED_NODE = 'l';

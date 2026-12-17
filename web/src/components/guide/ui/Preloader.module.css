@@ -21,8 +21,10 @@
 }
 /* The hub: in the middle, above the choices (GuideHub's measure, when it has one). */
 [data-page="hub"] > .cover {
+  --header: 68px;
+  --slot-height: calc(var(--hub-top, 66vh) - var(--header));
   --at-x: 50vw;
-  --at-y: calc(var(--hub-top, 66vh) / 2);
+  --at-y: calc(var(--header) + var(--slot-height) / 2);
 }
 @media (max-width: 899px) {
   /* A narrow screen: the device is above the words. */
@@ -31,12 +33,39 @@
     --at-y: 30vh;
   }
   [data-page="hub"] > .cover {
-    --at-y: 28vh;
+    --header: 54px;
+    --slot-height: calc(var(--hub-top, 38svh) - var(--header));
   }
 }
 /* A browser that has the stage cached (the script in the markup): never shown. */
 .cover[data-off="skip"] {
   display: none;
+}
+/* The counter has a time limit. A download can take longer. */
+.cover[data-off="waiting"] {
+  animation: none;
+}
+.matrix,
+.waiting {
+  position: absolute;
+  left: var(--at-x);
+  top: var(--at-y);
+  transform: translate(-50%, -50%);
+}
+.waiting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--g-ink-2);
+}
+.waiting::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: var(--g-led-fixed);
+  box-shadow: 0 0 8px var(--g-led-fixed);
 }
 /* Lifting: the stage is lit under it and the page's words are arriving. */
 .cover[data-off="lift"] {
@@ -60,13 +89,13 @@
    is off is not black. One tile of the ground is one LED and the dark round
    it; the lit ones are drawn over them on the canvas, in the same grid. */
 .matrix {
-  position: absolute;
-  left: calc(var(--at-x) - var(--cols) * var(--pitch) / 2);
-  top: calc(var(--at-y) - var(--rows) * var(--pitch) / 2);
-  width: calc(var(--cols) * var(--pitch));
-  height: calc(var(--rows) * var(--pitch));
+  /* The canvas keeps its resolution. Fit the grid inside the stage even
+     when the reader turns a phone sideways before the models arrive. */
+  --cell: min(var(--pitch), (var(--slot-width, 100vw) - 16px) / var(--cols), (var(--slot-height, 100vh) - 12px) / var(--rows));
+  width: calc(var(--cols) * var(--cell));
+  height: calc(var(--rows) * var(--cell));
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' preserveAspectRatio='none'><rect x='1' y='1' width='5' height='5' rx='0.9' fill='%23191715'/></svg>");
-  background-size: var(--pitch) var(--pitch);
+  background-size: var(--cell) var(--cell);
   animation: on 0.6s ease backwards;
 }
 @keyframes on {

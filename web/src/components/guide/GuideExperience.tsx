@@ -9,14 +9,18 @@ import { sceneById } from "./scenes";
 import { useGuideStore, type GuideLang, type GuidePageId } from "./store";
 import Extras, { LiveThumbs } from "./Extras";
 import { hereFor, reportUrl } from "./report";
-import { PAGES, linkWay, type PageChapter } from "./pages";
+import { PAGES, placeAnchor, linkWay, type PageChapter } from "./pages";
 import { scriptMismatches } from "./checks";
 import { useDeskFits } from "./desk/query";
 import DeskCue from "./desk/DeskCue";
-import { beatIndex, beatSeconds } from "./stage/build/beats";
+import { caution, GuideControls, GuideHeader, MapButton, StepMap, useGuideHash } from "./ui/GuideNavigation";
+import { readingOrder, stepCount, type Stop } from "./ui/reading";
 import GuideLink from "./world/GuideLink";
 import { useGuidePage } from "./world/usePage";
 import Later, { arrived, arrivedByHistory, whenQuiet } from "./ui/Later";
+import { AudioRoutes, AudioStatus, MappingLink, MidiMap } from "./ui/AudioGuide";
+import { LabLink, LabPath, LabTransfer } from "./ui/LabGuide";
+import OriginControls from "./ui/OriginControls";
 import Preloader from "./ui/Preloader";
 import Words from "./ui/Words";
 import { usePanelTint } from "./ui/panelTint";
@@ -75,11 +79,26 @@ const MAKE_BAND = ["0510", "0513", "0518", "0520"];
 
 const noSubscription = () => () => {};
 
-function useScrollTracker(root: React.RefObject<HTMLDivElement | null>) {
+function useScrollTracker(root: React.RefObject<HTMLDivElement | null>, paged: boolean) {
   useEffect(() => {
     const el = root.current;
-    if (!el) return;
+    if (!el || paged || window.innerWidth < 900) return;
     let frame = 0;
+    let settled = 0;
+    // A wheel or trackpad can cross many cards. Bookmark the one the reader
+    // stopped on, without making Back retrace every wheel event.
+    const path = location.pathname;
+    const cancelBookmark = () => clearTimeout(settled);
+    const bookmark = (href: string, y: number) => {
+      // Back can restore the URL before the scroll position or the next frame.
+      if (location.href !== href || window.scrollY !== y || frame) return;
+      const { scene, step, cardIn, leaving } = useGuideStore.getState();
+      if (!el.isConnected || location.pathname !== path || window.innerWidth < 900 || leaving || el.querySelector("dialog[open]")) return;
+      const target = placeAnchor(scene, step, cardIn) || "#top";
+      if (location.hash === target || (!location.hash && target === "#top")) return;
+      history.replaceState(history.state, "", target);
+      window.dispatchEvent(new Event("guide:step"));
+    };
     const measure = () => {
       frame = 0;
       const vh = window.innerHeight;
@@ -133,21 +152,38 @@ function useScrollTracker(root: React.RefObject<HTMLDivElement | null>) {
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(measure);
+      cancelBookmark();
+      settled = window.setTimeout(bookmark, 180, location.href, window.scrollY);
     };
+    let width = window.innerWidth;
+    let height = window.innerHeight;
     const onResize = () => {
-      useGuideStore.getState().setNarrow(window.innerWidth < 900);
+      const { scene, step, cardIn } = useGuideStore.getState();
+      const anchor = placeAnchor(scene, step, cardIn) || "#top";
+      if (window.innerWidth < 900) {
+        history.replaceState(history.state, "", anchor);
+        return;
+      }
+      if (width !== window.innerWidth || height !== window.innerHeight) {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        document.getElementById(anchor.slice(1))?.scrollIntoView({ behavior: "instant" });
+      }
       onScroll();
     };
-    onResize();
     measure();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onResize);
+    window.addEventListener("popstate", cancelBookmark);
+    // Read the desktop position before GuideWorld switches layout.
+    window.addEventListener("resize", onResize, true);
     return () => {
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onResize);
+      window.removeEventListener("resize", onResize, true);
+      window.removeEventListener("popstate", cancelBookmark);
+      cancelBookmark();
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [root]);
+  }, [root, paged]);
 }
 
 /** A quiet line at the foot of a card, and at the end of the page: opens a GitHub issue that already says where. */
@@ -219,6 +255,7 @@ function Step({
   chapter,
   lang,
   late,
+  current,
 }: {
   page: GuidePageId;
   scene: string;
@@ -230,24 +267,29 @@ function Step({
   lang: GuideLang;
   /** The card's extra comes in after its words (ui/Later). */
   late: boolean;
+  current?: Stop;
 }) {
   // A step the reader has to watch loop (BOOT and RST) gets a longer block,
   // and its card holds still inside it (Guide.module.css, .step[data-dwell]).
   const script = sceneById(scene, page)?.steps[index];
   const dwell = script?.dwell;
   const ui = COPY[lang].ui;
-  // A Build step's motion plays once, and reading the card takes longer than
-  // most of them: the ones with something to watch can be played again.
-  const beat = script && "build" in script ? script.build : undefined;
-  const replayable = page === "build" && beat !== undefined && beatSeconds(beatIndex(beat)) >= 2.5;
   // Steps count from 1 where people see them: #flash-3 is the third.
   const anchor = `${scene}-${index + 1}`;
+  const transfer = anchor === "lab-7";
+  const troubleshoot = anchor === "browser-3" || anchor === "mic-7";
+  const Heading = current ? "h1" : "h3";
+  const playKnobs = anchor === "knobs-2";
+  const warnFirst = Boolean(current) || transfer || page === "audio";
   return (
     <article
       id={anchor}
       className={styles.step}
       data-step={index}
-      data-on="0"
+      data-extra={copy.extra}
+      hidden={current && (current.scene !== scene || index !== current.index)}
+      data-on={current?.scene === scene && current.index === index ? "1" : "0"}
+      data-seen={current ? "1" : undefined}
       data-wait={late ? "" : undefined}
       data-dwell={dwell ? "1" : undefined}
       style={dwell ? ({ "--dwell": dwell } as React.CSSProperties) : undefined}
@@ -257,20 +299,22 @@ function Step({
           <span className={styles.kickerDot} aria-hidden="true" />
           {copy.kicker}
           <StepMarks index={index} total={total} />
-          {replayable && (
-            <button type="button" className={styles.replay} onClick={() => useGuideStore.getState().replayStep()}>
-              <span aria-hidden="true">↻</span>
-              {ui.replay}
-            </button>
-          )}
         </p>
-        <h3 className={styles.stepTitle}>{copy.title}</h3>
-        {copy.body.map((p, i) => (
-          <p key={i} className={styles.body}>
-            {p}
+        <Heading tabIndex={-1} className={styles.stepTitle} aria-describedby={copy.warn ? anchor + "-warning" : undefined}>{copy.title}</Heading>
+        {playKnobs && <OriginControls lang={lang} panel="knobs" />}
+        {warnFirst && copy.warn && <p className={styles.warn} id={anchor + "-warning"}>{copy.warn}</p>}
+        {anchor === "midi-3" && <MidiMap lang={lang} />}
+        {transfer ? <LabTransfer lang={lang} instructions={copy.body} /> : copy.body.map((p, i) => (
+          <p key={i} className={styles.body} data-model-help={playKnobs && i === 0 ? "" : undefined}>
+            {troubleshoot ? <AudioStatus text={p} /> : p}
           </p>
         ))}
-        {copy.warn && <p className={styles.warn}>{copy.warn}</p>}
+        {anchor === "edition-3" && <AudioRoutes lang={lang} />}
+        {anchor === "mic-6" && <MappingLink lang={lang} />}
+        {!warnFirst && copy.warn && <p className={styles.warn} id={anchor + "-warning"}>{copy.warn}</p>}
+        {scene === "lab" && index > 0 && (
+          <div className={styles.offDesk}><LabLink lang={lang} /></div>
+        )}
         {page === "make" && <DeskCue scene={scene} index={index} lang={lang} />}
         {copy.extra && (
           <Later late={late}>
@@ -301,6 +345,7 @@ function Chapter({
   chapter: { id, label, copy },
   lang,
   late,
+  current,
 }: {
   page: GuidePageId;
   /** The guide's name ("Play"), for the "Stuck here?" issues. */
@@ -308,15 +353,17 @@ function Chapter({
   chapter: PageChapter;
   lang: GuideLang;
   late: boolean;
+  current?: Stop;
 }) {
+  const Heading = current ? "h1" : "h2";
   const chapter = `${guide} · ${[copy.num, label].filter(Boolean).join(" ")}`;
   return (
-    <section className={styles.scene} data-scene={id} id={id}>
-      <header className={styles.chapterHead} data-leaves="" data-reveal="" data-wait={late ? "" : undefined}>
+    <section className={styles.scene} data-scene={id} id={id} hidden={current && current.scene !== id}>
+      <header hidden={current && current.index !== -1} className={styles.chapterHead} data-leaves="" data-reveal="" data-wait={late ? "" : undefined}>
         {copy.num && <RollNum num={copy.num} />}
-        <h2 className={styles.chapterTitle} data-reveal-at="">
+        <Heading tabIndex={-1} className={styles.chapterTitle} data-reveal-at="">
           <Words text={copy.title} />
-        </h2>
+        </Heading>
         <p className={styles.chapterLede} data-line="">
           {copy.lede}
         </p>
@@ -331,7 +378,7 @@ function Chapter({
         )}
       </header>
       {copy.steps.map((step, i) => (
-        <Step key={i} page={page} scene={id} copy={step} index={i} total={copy.steps.length} chapter={chapter} lang={lang} late={late} />
+        <Step key={i} page={page} scene={id} copy={step} index={i} total={copy.steps.length} chapter={chapter} lang={lang} late={late} current={current} />
       ))}
     </section>
   );
@@ -410,8 +457,30 @@ function ChapterRail({ chapters, label }: { chapters: PageChapter[]; label: stri
 
 export default function GuideExperience({ lang, page = "play" }: { lang: GuideLang; page?: GuidePageId }) {
   const copy = COPY[lang];
-  const { name, opening, chapters, next } = PAGES[page].text(lang);
-  const other: GuideLang = lang === "en" ? "ko" : "en";
+  const text = PAGES[page].text(lang);
+  const { name, opening, chapters, next } = text;
+  const paged = useGuideStore((s) => s.narrow);
+  const hash = useGuideHash();
+  const stops = readingOrder(text);
+  const at = Math.max(0, stops.findIndex((s) => s.anchor === hash.slice(1)));
+  const current = paged ? stops[at] : undefined;
+  const EndHeading = paged ? "h1" : "h2";
+  const warning = current && current.index >= 0
+    ? chapters.find((c) => c.id === current.scene)?.copy.steps[current.index].warn
+    : undefined;
+  const prev = stops[at - 1]?.anchor;
+  const following = stops[at + 1];
+  const reader = useRef<HTMLElement>(null);
+  const [map, setMap] = useState<string | null>(null);
+  const [address, setAddress] = useState(hash);
+  if (address !== hash) {
+    setAddress(hash);
+    setMap(null);
+  }
+  function openMap() {
+    const { scene, step, cardIn } = useGuideStore.getState();
+    setMap(current?.anchor ?? (placeAnchor(scene, step, cardIn).slice(1) || "top"));
+  }
   const root = useRef<HTMLDivElement>(null);
   const deskFits = useDeskFits();
 
@@ -447,9 +516,24 @@ export default function GuideExperience({ lang, page = "play" }: { lang: GuideLa
   // puts it in this page's state on its next frame. The document says the
   // page's language meanwhile (darkDocument.ts).
   useGuidePage(page, lang);
-  useScrollTracker(root);
+  // On a phone, only the text moves. Switching the address puts the next
+  // step on stage even if the previous card was scrolled to the bottom.
+  const wasPaged = useRef(false);
+  useLayoutEffect(() => {
+    if (wasPaged.current && !paged) {
+      document.getElementById(location.hash.slice(1) || "top")?.scrollIntoView({ behavior: "instant" });
+    }
+    wasPaged.current = paged;
+  }, [paged]);
+  const { scene, index, count } = stops[at];
+  useLayoutEffect(() => {
+    if (!paged) return;
+    if (reader.current) reader.current.scrollTop = 0;
+    useGuideStore.getState().setScroll(scene, count ? (index + 1) / count : 0, Math.max(0, index), index !== -1 || !count);
+  }, [paged, scene, index, count, lang, page]);
+  useScrollTracker(root, paged);
   useReveal(root);
-  useStepKeys(root);
+  useStepKeys(root, paged ? { prev, next: following?.anchor } : undefined);
   usePanelTint(root);
 
   // Sanity: the copy and the script must agree on how many steps each
@@ -460,39 +544,38 @@ export default function GuideExperience({ lang, page = "play" }: { lang: GuideLa
   }, [page]);
 
   return (
-    <div className={styles.page} lang={lang} ref={root} data-page={page}>
+    <div className={styles.page} lang={lang} ref={root} data-page={page} data-paged={paged || undefined} data-opening={(paged && !at) || undefined}>
       {/* The first visit's cover; Make has no stage to wait for. */}
       {page !== "make" && <Preloader />}
-      <header className={styles.top}>
-        <div className={styles.brandRow}>
-          <Link href="/" className={styles.brand}>
-            {copy.brand}
-          </Link>
-          {/* The guide is shipped while it is still being written. */}
-          <span className={styles.wip} title={copy.ui.wip}>
-            WIP
-          </span>
+      <GuideHeader lang={lang} page={page}>
+        {!paged && <ChapterRail chapters={chapters} label={copy.ui.chapters} />}
+        {!paged && <MapButton lang={lang} open={openMap} />}
+      </GuideHeader>
+      {current && page !== "make" && <div data-guide-stage="" aria-hidden="true" />}
+      {current && (
+        <div className={styles.location} role="status" aria-atomic="true">
+          <span>{name}</span>
+          {current.scene === "opening" && <strong>{stepCount(text, lang)}</strong>}
+          {current.count > 0 && <strong>{current.label}</strong>}
+          {current.index >= 0 && <span>{current.index + 1} / {current.count}</span>}
+          <span className={styles.spokenTitle}>{current.title}{caution(lang, warning)}</span>
         </div>
-        <ChapterRail chapters={chapters} label={copy.ui.chapters} />
-        {/* The same guide in the other language, at the step the reader is on. */}
-        <GuideLink to={page} lang={other} keepPlace className={styles.lang} hrefLang={other}>
-          <span lang={other}>{copy.langSwitch.label}</span>
-        </GuideLink>
-      </header>
-
-      <main className={styles.story}>
-        <section className={`${styles.scene} ${styles.opening}`} data-scene="opening" id="top">
+      )}
+      <main className={styles.story} ref={reader} data-guide-step={current?.anchor} tabIndex={paged ? 0 : undefined}
+        aria-label={current?.title}>
+        <section className={`${styles.scene} ${styles.opening}`} data-scene="opening" id="top" hidden={current && current.scene !== "opening"}>
           <article className={styles.openingInner} data-step={0} data-on="1" data-leaves="">
             {page === "make" && (
               <div className={styles.offDesk}>
                 <LiveThumbs slugs={MAKE_BAND} variant="band" />
               </div>
             )}
-            <p className={styles.openingKicker}>{opening.kicker}</p>
-            <h1 className={`${styles.openingTitle} ${styles.wordsNow}`}>
+            <p className={styles.openingKicker}>{opening.kicker} <span>{stepCount(text, lang)}</span></p>
+            <h1 tabIndex={-1} className={`${styles.openingTitle} ${styles.wordsNow}`}>
               <Words text={opening.title} />
             </h1>
             <p className={styles.openingLede}>{opening.lede}</p>
+            {page === "play" && <OriginControls lang={lang} panel="opening" />}
             {opening.groups ? (
               // Audio: one chapter first, then the rest in no order — two
               // lists under their labels, and no numbers.
@@ -513,6 +596,7 @@ export default function GuideExperience({ lang, page = "play" }: { lang: GuideLa
                           <a href={`#${c.id}`}>{c.label}</a>
                         </li>
                       ))}
+                      {gi === 1 && <li><MappingLink lang={lang} /></li>}
                     </ul>
                   </div>
                 ))}
@@ -529,7 +613,8 @@ export default function GuideExperience({ lang, page = "play" }: { lang: GuideLa
                 ))}
               </ol>
             )}
-            {opening.back && (
+            {page === "make" && <LabPath lang={lang} />}
+            {!paged && page !== "make" && opening.back && (
               <p className={styles.openingBack}>
                 <GuideLink to={opening.back.to} lang={lang}>
                   <span aria-hidden="true">←</span>
@@ -537,22 +622,22 @@ export default function GuideExperience({ lang, page = "play" }: { lang: GuideLa
                 </GuideLink>
               </p>
             )}
-            <p className={styles.scrollCue}>
+            {!paged && page !== "make" && <p className={styles.scrollCue}>
               <span aria-hidden="true" className={styles.scrollLine} />
               {opening.scroll}
-            </p>
+            </p>}
           </article>
         </section>
 
         {chapters.map((c) => (
-          <Chapter key={c.id} page={page} guide={name} chapter={c} lang={lang} late={late} />
+          <Chapter key={c.id} page={page} guide={name} chapter={c} lang={lang} late={late} current={current} />
         ))}
 
-        <section className={`${styles.scene} ${styles.next}`} data-scene="next" id="next">
+        <section className={`${styles.scene} ${styles.next}`} data-scene="next" id="next" hidden={current && current.scene !== "next"}>
           <article className={styles.nextInner} data-step={0} data-on="1" data-leaves="" data-reveal="">
-            <h2 className={styles.nextTitle} data-reveal-at="">
+            <EndHeading tabIndex={-1} className={styles.nextTitle} data-reveal-at="">
               <Words text={next.title} />
-            </h2>
+            </EndHeading>
             <p className={styles.nextLede} data-line="">
               {next.lede}
             </p>
@@ -621,6 +706,11 @@ export default function GuideExperience({ lang, page = "play" }: { lang: GuideLa
         </section>
       </main>
 
+      {paged && (
+        <GuideControls lang={lang} page={page} prev={prev} next={following?.anchor}
+          hint={following?.count ? following.kicker ?? following.label : undefined} open={openMap} />
+      )}
+      {map && <StepMap page={page} lang={lang} current={map} close={() => setMap(null)} />}
       {page === "make" && deskFits && <DeskStage lang={lang} />}
     </div>
   );

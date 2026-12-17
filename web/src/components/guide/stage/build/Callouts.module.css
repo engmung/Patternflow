@@ -1,0 +1,66 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 20;
+  container-type: size;
+}
+.pin {
+  --mark: #ff824c;
+}
+.pin:is([data-part="plus"],[data-part="j3p"],[data-part="j4p"],[data-part="wrong"]) {
+  --mark: #ff6959;
+}
+.pin:is([data-part="minus"],[data-part="j3m"],[data-part="j4m"]) {
+  --mark: #d9e5ef;
+}
+.pin, .pin::after, .pin i, .pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.pin::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%);
+  background: var(--mark);
+  box-shadow: 0 0 0 1.5px #171614, 0 0 0 3px #ffffff70;
+  border-radius: 50%;
+  z-index: 1;
+}
+.pin i {
+  width: 1px;
+  height: 1.5px;
+  background: var(--mark);
+  box-shadow: 0 1px 0 #0008;
+  transform-origin: 0 50%;
+}
+.pill {
+  color: #fff8ed;
+  border: 1px solid var(--mark);
+  background: #181714;
+  border-radius: 7px;
+  padding: 4px 8px;
+  font: 650 13px/1.25 var(--pf-sans);
+  white-space: nowrap;
+  box-shadow: 0 2px 6px #0005;
+  z-index: 2;
+}
+@container (min-width: 550px) and (min-height: 420px) {
+  .pill {
+    padding: 6px 11px;
+    font-size: 16px;
+  }
+}
+@container (max-width: 330px) or (max-height: 170px) {
+  .pill {
+    font-size: 12px;
+    padding: 3px 5px;
+  }
+  .pin::after {
+    width: 5px;
+    height: 5px;
+  }
+}

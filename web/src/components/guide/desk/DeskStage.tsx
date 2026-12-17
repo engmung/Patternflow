@@ -121,6 +121,8 @@ function DeskWindow({
       style={style}
       aria-label={title}
       inert={role === "away"}
+      // Tab raises the dimmed Lab at its title before entering the iframe.
+      tabIndex={dim && win === "lab" ? 0 : undefined}
       // A dimmed window the reader reaches into with the keyboard comes forward.
       onFocusCapture={dim ? onRaise : undefined}
     >
@@ -159,6 +161,7 @@ function isEditable(t: EventTarget | null): boolean {
  */
 function LabFrame({
   mount,
+  active,
   frame,
   words,
   onReady,
@@ -166,6 +169,7 @@ function LabFrame({
   onPath,
 }: {
   mount: boolean;
+  active: boolean;
   frame: RefObject<HTMLIFrameElement | null>;
   words: DeskWords;
   onReady: (ready: boolean) => void;
@@ -191,6 +195,12 @@ function LabFrame({
   }, []);
   useEffect(() => () => detach.current?.(), []);
 
+  // Keep drafts alive offstage without leaving the keyboard in a hidden Lab.
+  const interactive = active && ready;
+  useLayoutEffect(() => {
+    if (!interactive && frame.current === document.activeElement) frame.current?.blur();
+  }, [frame, interactive]);
+
   const scale = inner ? Math.min(1, inner.w / LAB_W, inner.h / LAB_H) : 1;
   const labW = inner ? Math.ceil(inner.w / scale) : LAB_W;
   const labH = inner ? Math.ceil(inner.h / scale) : LAB_H;
@@ -198,6 +208,8 @@ function LabFrame({
   const onLoad = useCallback(() => {
     detach.current?.();
     detach.current = null;
+    setReady(false);
+    onReady(false);
     const el = frame.current;
     const win = el?.contentWindow ?? null;
     const doc = safe(() => el?.contentDocument ?? null, null);
@@ -240,7 +252,16 @@ function LabFrame({
     doc.addEventListener("click", onClick, true);
     win.addEventListener("storage", onStorage);
     win.addEventListener("keydown", onKey);
+    // Show the frame once it has painted over the picture of it. A reload
+    // must not inherit the old document's pending ready callback.
+    let paint = requestAnimationFrame(() => {
+      paint = requestAnimationFrame(() => {
+        setReady(true);
+        onReady(true);
+      });
+    });
     detach.current = () => {
+      cancelAnimationFrame(paint);
       safe(() => {
         doc.removeEventListener("click", onClick, true);
         win.removeEventListener("storage", onStorage);
@@ -248,13 +269,6 @@ function LabFrame({
         mo?.disconnect();
       }, undefined);
     };
-    // Shown once it has painted, over the picture of it.
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        setReady(true);
-        onReady(true);
-      }),
-    );
   }, [frame, onReady, onTitle, onPath]);
 
   return (
@@ -264,6 +278,10 @@ function LabFrame({
       {mount && (
         <iframe
           ref={frame}
+          data-guide-lab=""
+          inert={!interactive}
+          tabIndex={interactive ? 0 : -1}
+          aria-hidden={!interactive}
           className={styles.labFrame}
           src={LAB_PATH}
           title="Pattern Lab"
@@ -414,10 +432,14 @@ export default function DeskStage({ lang }: { lang: GuideLang }) {
       const beat = run && run.key === k ? beatsFor(sc, sp)[run.index] : undefined;
       const win: DeskWin = beat && l.shown.has(beat.win) ? beat.win : l.front;
       if (win === "lab") {
-        frame.current?.focus();
+        if (!labReady.current || !l.shown.has(win)) return;
+        const lab = frame.current;
+        if (l.front === win) lab?.focus();
+        else lab?.closest<HTMLElement>('[data-win="lab"]')?.focus();
         return;
       }
-      const root = contents.current[win];
+      const app = contents.current[win];
+      const root = app?.querySelector<HTMLElement>('[role="dialog"]') ?? app;
       if (!root) return;
       let el: HTMLElement | null = null;
       if (beat?.win === win && beat.target) {
@@ -575,7 +597,15 @@ export default function DeskStage({ lang }: { lang: GuideLang }) {
           bodies.current.lab = el;
         }}
       >
-        <LabFrame mount={labMounted} frame={frame} words={words} onReady={onLabReady} onTitle={setLabTitle} onPath={setLabPath} />
+        <LabFrame
+          mount={labMounted}
+          active={layout.front === "lab"}
+          frame={frame}
+          words={words}
+          onReady={onLabReady}
+          onTitle={setLabTitle}
+          onPath={setLabPath}
+        />
       </DeskWindow>
 
       <DeskWindow

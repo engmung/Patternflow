@@ -245,13 +245,14 @@ function Breadcrumb({ to, label }: { to: "wall" | "decks"; label: string }) {
   );
 }
 
-export function PatternPage({ id }: { id: string }) {
+export function PatternPage({ id, reduced }: { id: string; reduced: boolean }) {
   const p = patternById(id);
   const setup = useMemo(() => knobSetupFromCode(p?.code ?? ""), [p]);
   const knobs = usePractice((s) => s.knobs[id]) ?? setup.values;
   const inDeck = usePractice((s) => s.deck.includes(id));
   const liked = usePractice((s) => Boolean(s.liked[id]));
-  const [running, setRunning] = useState(true);
+  const [play, setPlay] = useState<boolean | null>(null);
+  const running = play ?? !reduced;
   const [tab, setTab] = useState<"js" | "h">("js");
   const st = usePractice.getState;
   if (!p) return null;
@@ -289,7 +290,7 @@ export function PatternPage({ id }: { id: string }) {
           </div>
 
           <div className={`${cs.actionRow} ${ps.actions}`}>
-            <button type="button" className={cs.btn} onClick={() => setRunning((v) => !v)}>
+            <button type="button" className={cs.btn} onClick={() => setPlay(!running)}>
               {running ? "Pause" : "Run"}
             </button>
             <button

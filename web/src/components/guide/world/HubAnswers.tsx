@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
+import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
 import { knobIsTurned, turnBackClick, turnBackNow, turnOn } from "../hubKnob";
+import { loadBench } from "../stage/loadBench";
 import { getSim, useGuideStore } from "../store";
 import { handBackNow } from "./hubHand";
 import { DRAW_MS, makeNext, makeRestore } from "./hubMake";
@@ -41,13 +43,11 @@ const BUILD_STANDBY_MS = 700;
 /** Make: a pattern holds this long once it is drawn, in ms. */
 const MAKE_HOLD_MS = 1150;
 
-function reducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
 export default function HubAnswers() {
   const page = useGuideStore((s) => s.page);
   const guide = useGuideStore((s) => (s.page === "hub" ? s.preview : null));
+  const desktopBuild = useGuideStore((s) => s.preview === "build" && !s.narrow);
+  const reduced = useReducedMotion();
 
   // Off the hub to anywhere but Play: K1 home at once, inside the store's own
   // update — before the stage draws the next page's first frame.
@@ -69,7 +69,7 @@ export default function HubAnswers() {
 
   useEffect(() => {
     const sim = getSim();
-    if (reducedMotion()) {
+    if (reduced) {
       turnBackNow(sim);
       return;
     }
@@ -87,15 +87,18 @@ export default function HubAnswers() {
         makeRestore(sim);
       };
     }
-    // Build is pointed at: its stage and models start loading now (GuideCanvas
+    // On desktop, Build's stage and models start loading now (GuideCanvas
     // loads the same module), and if the reader lingers the Build stage is
     // put on the canvas in standby, where it gets its shaders built while the
     // device hangs apart — so choosing Build flows straight into the guide,
     // which opens on the device as it hangs here (BuildStage, stage/Explode).
     // It stays there, doing nothing, until the hub is left.
     if (guide === "build") {
-      void import("../stage/build/BuildStage");
+      // A phone tap also sets preview. Its opening needs only the device
+      // already on the hub. GuideWorld loads the bench on the first step.
+      if (!desktopBuild) return;
       const timer = window.setTimeout(() => useGuideStore.getState().setBuildLive(true), BUILD_STANDBY_MS);
+      void loadBench().catch(() => window.clearTimeout(timer));
       return () => window.clearTimeout(timer);
     }
     // Nothing pointed at, or Build (the stage's): the knob turns back and the
@@ -106,7 +109,7 @@ export default function HubAnswers() {
       if (turnBackClick(sim)) window.clearInterval(timer);
     }, BACK_CLICK_MS);
     return () => window.clearInterval(timer);
-  }, [guide, page]);
+  }, [guide, page, desktopBuild, reduced]);
 
   // The world is left (out of the guide altogether): the board as it was found.
   useEffect(

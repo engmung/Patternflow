@@ -10,11 +10,13 @@ export type StageLoad = {
   frac: number;
   /** The device has been drawn and the frames run smooth: the stage can be shown. */
   ready: boolean;
+  /** The additional models for the Build bench have mounted. */
+  benchReady: boolean;
   /** There will be no stage: this browser cannot draw it (no WebGL). */
   failed: boolean;
 };
 
-const state: StageLoad = { staged: false, frac: 0, ready: false, failed: false };
+const state: StageLoad = { staged: false, frac: 0, ready: false, benchReady: false, failed: false };
 const subs = new Set<() => void>();
 
 export const stageLoad = {

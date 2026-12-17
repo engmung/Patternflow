@@ -44,7 +44,7 @@
 //     frame (warmStep, below), and only while nothing on stage is moving
 //     much: taking over with them unbuilt froze the page for half a second,
 //     in the middle of the scene it had just flowed into. It can do that
-//     ahead of time, on the hub: when the reader lingers on Build there, the
+//     ahead of time on desktop: when the reader lingers on Build there, the
 //     hub mounts this in standby (world/HubAnswers → store.setBuildLive), and
 //     by the time Build is chosen there is nothing left to wait for.
 //   - What it adds to the stage is made once (keepKit, below) and kept for
@@ -58,11 +58,8 @@
 //     and only then takes itself off (store.setBuildLive), giving Device its
 //     objects back as it found them: nothing changes on screen when it goes.
 //     Coming back before that carries on from there.
-//   - Where the whole device is more than a couple of steps away — the guide
-//     left from its middle, or opened on a step in its middle — running the
-//     build through would be a second of parts flying past a camera that is
-//     going somewhere else: it cuts instead, with the canvas dipped to dark
-//     for the jump (store.requestCut).
+//   - Leaving mid-build, it cuts to the whole device with the canvas
+//     dipped to dark for the jump (store.requestCut), unless motion is reduced.
 //
 // What a step in scenes/build.ts sets for this stage (the rest of a Step is
 // Play's: scenes.ts):
@@ -112,19 +109,22 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { getSim, useGuideStore } from "../../store";
 import { buildClock } from "../../timing";
+import { stageLoad } from "../../ui/stageLoad";
 import { stepOf } from "../../scenes";
 import { type ExplodePart, explodeState, partOffset } from "../explodeParts";
 import { DRACO_URL, KNOB_PRESS, MODEL_OFFSET, MODEL_SCALE } from "../geometry";
-import { DEVICE_MODELS, DEVKIT_PRESENT, DEVKIT_SEAT, PCB_PLACEMENT } from "../parts";
-import { placeTag, type TagSide } from "../tags";
+import { DEVICE_MODELS, DEVKIT_PRESENT, DEVKIT_SEAT, KIT, PCB_PLACEMENT } from "../parts";
+import { makeCallouts, type Callout } from "./callouts";
 import { handHold } from "../hand";
 import { stageFocus } from "../look/focus";
 import { at, BEATS, beatIndex, beatSeconds, beatStill, clamp01, OPENING_GONE, smooth, span } from "./beats";
+import { boardShadows } from "./boardShadows";
 import { Path, Tube } from "./cable";
+import { buildView, detailFor } from "./details";
 import { buildFocus } from "./focus";
 import { ease, fall, glide, grow, land, latch, past, press, reach, rock, scatter, setDown, shake, sway, swing, windUp } from "./motion";
 import {
@@ -165,6 +165,7 @@ import {
   type PlatePart,
   PLATE_SIZE,
   plateCorner,
+  plateCentre,
   PLATES_URL,
   type Pose,
   POWER_COIL,
@@ -187,7 +188,7 @@ import {
 import { PADS } from "./pads";
 import * as props from "./props";
 import { makeTouch, type TouchPart } from "./touch";
-import type { TouchKey } from "./touchState";
+import { cardTouch, stageTouch, type TouchKey } from "./touchState";
 import { settleIn } from "./views";
 import { brassMaterial, goldMaterial, LOOK, plaMaterial, screwMaterial, solderMaterial, steelMaterial } from "../look/materials";
 
@@ -271,7 +272,7 @@ const OVER_TOP = [52, 60, -9] as const;
 /** From here on the device is whole again: the last knob is on (check-5), the bench long gone. */
 const WHOLE_AGAIN = at("next");
 
-/** Further than this (beats) from where the stage must be when the guide is opened or left, it cuts there instead of running through. */
+/** Further than this (beats) from where the stage must be when the guide is left, it cuts there instead of running through. */
 const CUT_FAR = 2;
 /** How long after asking for a cut the canvas is out, ms (Guide.module.css [data-cut]: 0.14 s). */
 const CUT_DARK_MS = 170;
@@ -469,83 +470,6 @@ function std(color: string, roughness: number, metalness = 0, extra: Partial<THR
 
 // ── tags ────────────────────────────────────────────────────────────────────
 
-type TagKey =
-  | "u1"
-  | "j1"
-  | "j3"
-  | "j4"
-  | "plus5a"
-  | "plus5b"
-  | "c11"
-  | "c11p"
-  | "c11m"
-  | "wrong"
-  | "in"
-  | "j4p"
-  | "j4m"
-  | "j3p"
-  | "j3m"
-  | "usb"
-  | "hole"
-  | "swPins"
-  | "swBodies"
-  | "gPanel"
-  | "gScrews"
-  | "gUsb"
-  | "gBank";
-
-type TagLang = "en" | "ko";
-/** A tag's words: the same in both languages (a reference, a reading), or one each. */
-type TagText = string | Record<TagLang, string>;
-
-const TAGS: { key: TagKey; text: TagText; side: TagSide; r: number }[] = [
-  { key: "u1", text: "U1", side: "left", r: 0.03 },
-  { key: "j1", text: "J1", side: "right", r: 0.06 },
-  { key: "j3", text: "J3", side: "down", r: 0.07 },
-  { key: "j4", text: "J4", side: "down", r: 0.07 },
-  { key: "plus5a", text: "+5V", side: "up", r: 0.02 },
-  { key: "plus5b", text: "+5V", side: "up", r: 0.02 },
-  { key: "c11", text: "C11", side: "up", r: 0.06 },
-  { key: "c11p", text: "+", side: "right", r: 0.02 },
-  { key: "c11m", text: "−", side: "left", r: 0.02 },
-  { key: "wrong", text: "✕", side: "up", r: 0.08 },
-  { key: "in", text: "IN ↑", side: "up", r: 0.06 },
-  // Seen from the back of the case: J4's +5V is its right-hand screw, J3's its left-hand one.
-  // Pushed well out to the side: beside the terminal, not over the wires going into it.
-  { key: "j4p", text: "+5V", side: "right", r: 0.065 },
-  { key: "j4m", text: "GND", side: "left", r: 0.065 },
-  { key: "j3p", text: "+5V", side: "left", r: 0.065 },
-  { key: "j3m", text: "GND", side: "right", r: 0.065 },
-  // The slot the power lead comes up through (case-3): the small one, beside the wide opening.
-  { key: "hole", text: { en: "small hole", ko: "작은 구멍" }, side: "left", r: 0.05 },
-  // The DevKit's USB end, toward the board's "USB" mark — never the power lead's.
-  { key: "usb", text: { en: "USB end ↓", ko: "USB 쪽 ↓" }, side: "left", r: 0.05 },
-  // The encoders' two sides (solder-4): where the pins are soldered, where the bodies sit.
-  { key: "swPins", text: { en: "pins: printed side", ko: "다리: 글씨 있는 면" }, side: "up", r: 0.02 },
-  { key: "swBodies", text: { en: "bodies: plain side", ko: "몸통: 글씨 없는 면" }, side: "up", r: 0.02 },
-  // What came besides the board's parts (gather-2), each named on itself.
-  { key: "gPanel", text: { en: "LED panel, its back", ko: "LED 패널 뒷면" }, side: "up", r: 0.02 },
-  { key: "gScrews", text: { en: "M4 screws", ko: "M4 나사" }, side: "down", r: 0.05 },
-  { key: "gUsb", text: { en: "USB cable", ko: "USB 케이블" }, side: "up", r: 0.2 },
-  { key: "gBank", text: { en: "power bank", ko: "보조배터리" }, side: "up", r: 0 },
-];
-
-// The parts under the hand (touch.ts) go by their line in the parts list
-// (build/bom.ts bomKey). These are the lines the stage names itself at some
-// point of the build, and with which of its tags: while one of them is up,
-// the hand does not put a second name beside it.
-const NAMED_BY: Partial<Record<TouchKey, TagKey[]>> = {
-  "U1 (sockets)": ["u1"],
-  J1: ["j1"],
-  J3: ["j3"],
-  J4: ["j4"],
-  C11: ["c11"],
-  "LED matrix panel": ["gPanel"],
-  "M4 screw": ["gScrews"],
-  "USB cable (sacrificial)": ["gUsb"],
-  "USB power bank": ["gBank"],
-};
-
 // ── board-local feature points (pcb-v39.glb frame, metres) ─────────────────
 
 const SW_CENTRES = ["SW1", "SW2", "SW3", "SW4"].map((ref) => {
@@ -556,13 +480,6 @@ const SW_CENTRES = ["SW1", "SW2", "SW3", "SW4"].map((ref) => {
 /** The terminals' wire entries face away from their screws: J4's toward the board's bottom edge, J3's (turned 180°) up toward the DevKit. */
 const J4_ENTRY = PADS.J4.map((p) => V(p[0], 0.006, 0.0533));
 const J3_ENTRY = PADS.J3.map((p) => V(p[0], 0.006, 0.0476));
-/** The "+5v" silkscreen by each terminal (KiCad gr_text). */
-const PLUS5_J4 = V(-0.019364, 0.0017, 0.053311);
-const PLUS5_J3 = V(0.019752, 0.0017, 0.048993);
-/** The "USB" silkscreen at U1's bottom end. */
-const USB_MARK = V(-0.00005, 0.0017, 0.053515);
-const U1_MID = V(0, 0.009, 0.0255);
-
 // ── the kit, made once ──────────────────────────────────────────────────────
 //
 // Everything the build adds to the stage is a pure function of the models
@@ -829,7 +746,7 @@ export default function BuildStage() {
     });
 
     // The print plates, the parts on them (plates.glb), a layer line each.
-    const plateMat = std("#45474d", 0.72, 0.15, { transparent: true });
+    const plateMat = std("#66696e", 0.72, 0.15, { transparent: true });
     // What they stand on. The floor of the room is black, and four dark
     // plates on it were four squares hanging in the dark, in another and
     // flatter world than the bench before them: a mat like the bench's, and
@@ -1112,6 +1029,7 @@ export default function BuildStage() {
   type DeviceRig = {
     root: THREE.Object3D;
     pcb: THREE.Object3D;
+    skipBoardShadow: (skip: boolean) => void;
     parts: Record<PartName, { node: THREE.Object3D; hp: THREE.Vector3; hq: THREE.Quaternion; min: THREE.Vector3; max: THREE.Vector3 }>;
     body: THREE.Mesh;
     backPlate: THREE.Mesh;
@@ -1218,6 +1136,7 @@ export default function BuildStage() {
     return {
       root,
       pcb,
+      skipBoardShadow: boardShadows(pcb, kitPivot),
       parts,
       body,
       backPlate,
@@ -1246,6 +1165,7 @@ export default function BuildStage() {
       touch.release();
       touch.set([]);
       if (!d) return;
+      d.skipBoardShadow(false);
       for (const name of PART_ORDER) {
         const p = d.parts[name];
         d.pcb.add(p.node);
@@ -1291,44 +1211,30 @@ export default function BuildStage() {
     };
   }, [gl, kit]);
 
-  // The timeline is not running once this is gone (timing.ts buildClock).
-  useEffect(
-    () => () => {
+  // The phone's opening can be ready before these models have loaded.
+  useEffect(() => {
+    stageLoad.set({ benchReady: true });
+    return () => {
+      stageLoad.set({ benchReady: false });
       buildClock.t = -1;
       buildFocus.on = false;
       settleIn(null, 0);
-    },
-    [],
-  );
+    };
+  }, []);
 
   // ── tags: DOM pills beside what they name ─────────────────────────────────
-  const tagEls = useRef<Partial<Record<TagKey, { wrap: HTMLDivElement; pill: HTMLDivElement }>>>({});
-  // The page's language: the stage outlives a page, so it is read from the store, not from the DOM round the canvas.
-  const lang: TagLang = useGuideStore((st) => st.lang);
-  useEffect(() => {
+  const callouts = useRef<ReturnType<typeof makeCallouts> | null>(null);
+  const lang = useGuideStore((st) => st.lang);
+  useLayoutEffect(() => {
     const host = gl.domElement.parentElement;
     if (!host) return;
-    const layer = document.createElement("div");
-    layer.style.cssText = "position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:20";
-    for (const t of TAGS) {
-      const wrap = document.createElement("div");
-      wrap.style.cssText = "position:absolute;left:0;top:0;will-change:transform";
-      const pill = document.createElement("div");
-      pill.className = "guide-knob-tag";
-      pill.dataset.on = "0";
-      pill.textContent = typeof t.text === "string" ? t.text : t.text[lang];
-      pill.style.transform = "translate(-50%, -50%)";
-      wrap.appendChild(pill);
-      layer.appendChild(wrap);
-      tagEls.current[t.key] = { wrap, pill };
-    }
-    host.appendChild(layer);
-    // …and the one the hand brings up, for the part under it (touch.ts).
-    touch.mount(layer);
+    const layer = makeCallouts(host, lang);
+    callouts.current = layer;
+    touch.mount(layer.layer);
     return () => {
       touch.unmount();
-      layer.remove();
-      tagEls.current = {};
+      layer.layer.remove();
+      callouts.current = null;
     };
   }, [gl, lang, touch]);
 
@@ -1462,7 +1368,7 @@ export default function BuildStage() {
 
   // Frames since mount, for the one-off warm-up draw below.
   const warmed = useRef(0);
-  const clock = useRef({ beat: -1, start: 0, since: 0, t: -1, mounted: 0, replay: useGuideStore.getState().replay, heldOff: false, cutAt: 0, shown: NaN });
+  const clock = useRef({ beat: -1, start: 0, t: -1, replay: useGuideStore.getState().replay, heldOff: false, cutAt: 0, shown: NaN });
   const tmp = useMemo(
     () => ({
       a: pose(),
@@ -1482,7 +1388,7 @@ export default function BuildStage() {
       world: V(),
       open: V(),
       plugShown: V(1e9, 0, 0),
-      tags: new Map<TagKey, THREE.Vector3>(),
+      tags: new Map<Callout, THREE.Vector3>(),
       jacket: V(),
     }),
     [],
@@ -1539,7 +1445,18 @@ export default function BuildStage() {
         return true;
     }
   };
-  const touchNamed = (key: string) => NAMED_BY[key as TouchKey]?.some((k) => tmp.tags.has(k)) ?? false;
+  const touchNamed = (key: string) => {
+    if (!tmp.tags.size) return false;
+    switch (key) {
+      case "U1 (sockets)": return tmp.tags.has("u1");
+      case "SW1-SW4": return tmp.tags.has("bodies") || tmp.tags.has("pins");
+      case "J1": return tmp.tags.has("notch") || tmp.tags.has("ribbon");
+      case "J3": return tmp.tags.has("j3Up") || tmp.tags.has("out");
+      case "J4": return tmp.tags.has("j4Down") || tmp.tags.has("feed") || tmp.tags.has("j4");
+      case "C11": return tmp.tags.has("plus");
+      default: return false;
+    }
+  };
   // What can stand between the eye and a part: the case and its covers, the panel, the bare board.
   const touchOccluders = (d: DeviceRig) => {
     const list: { mesh: THREE.Object3D; key?: string }[] = [d.body, d.backPlate, d.topLid, d.deviceSlider, d.led, kit.slider, ...Object.values(kit.split)].map((mesh) => ({ mesh }));
@@ -1595,7 +1512,11 @@ export default function BuildStage() {
       d.deviceSlider.position.lengthSq() < 1e-8 &&
       Math.abs(d.deviceSlider.quaternion.w) > 0.99999 &&
       d.kit.position.distanceToSquared(DEVKIT_SEAT.position) < 1e-6;
-    if (warmed.current < 3 && ++warmed.current === 2) {
+    // A phone first loads this stage on a real step. A second render of
+    // every plate and part can block the first view of the bench for seconds.
+    // There, let three compile just what the next step actually uses.
+    const { scene: sid, step, replay, narrow, buildDetail } = useGuideStore.getState();
+    if (++warmed.current === 2 && !narrow) {
       // Draw everything the build adds once, off screen, before it is
       // needed: compiling alone misses the clipping planes' variant of a
       // shader and the shadow pass's, and a first draw mid-step froze the
@@ -1630,70 +1551,39 @@ export default function BuildStage() {
 
     // ── where on the timeline ───────────────────────────────────────────────
     const dt = Math.min(rawDt, 0.1);
-    const { scene: sid, step, cardIn, replay, narrow } = useGuideStore.getState();
     const s = stepOf(sid, step);
     let B = beatIndex(s.build);
     if (B < 0) B = sid === "next" ? BEATS.length - 1 : 0;
     const now = performance.now();
     const c = clock.current;
-    if (!c.mounted) c.mounted = now;
-    // The guide has been left: to the nearer end at which the device is whole.
-    if (!onPage) B = c.t >= WHOLE_AGAIN / 2 ? BEATS.length - 1 : 0;
-    if (B !== c.beat) {
-      // Forward, a step plays its own motion; back, it shows how it ends.
-      c.start = c.beat >= 0 && B < c.beat ? now - beatSeconds(B) * 1000 : now;
-      c.beat = B;
-      c.since = now;
-    }
-    // A step plays for its card. A chapter's first step is the current one
-    // from the chapter's title on, a screen and more before its card: until
-    // the card is on screen (store.ts cardIn) the beat waits at its start —
-    // the build as the last chapter left it — and plays when the reader gets
-    // there. Scrolling back up to the title winds it back, to play again.
-    //
-    // One thing does not wait for a card: the opening's device. It goes as
-    // the opening is left — the first sixth of gather-1, the case fading and
-    // the mat coming up — under the first chapter's title, while the camera
-    // comes down to the bench. Held for the card, it hung in the top of the
-    // bench's frame for as long as the title took to pass.
-    if (!cardIn && onPage) c.start = now - (B === beatIndex("gather-1") ? Math.min(now - c.since, (OPENING_GONE - G1) * beatSeconds(B) * 1000) : 0);
-    // "Replay" on the card: this step's motion again, from its start.
-    if (replay !== c.replay) {
-      c.replay = replay;
-      c.start = now;
-      c.t = B;
-    }
-    const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    // On the guide, the step's own motion; off it, the end the build is being run to.
-    const target = onPage ? B + Math.min(0.999, (now - c.start) / 1000 / beatSeconds(B)) : B === 0 ? 0 : B + 0.999;
-    // It takes over a whole device: until told otherwise, the build stands at its opening.
-    if (c.t < 0) c.t = Math.min(target, 0.5);
-    const arriving = now - c.mounted < 700;
-    const far = (arriving || !onPage) && Math.abs(target - c.t) > CUT_FAR;
-    if (!far) c.cutAt = 0;
-    if (far) {
-      // Too much of the build lies between what is on stage and where it
-      // must be — the guide opened on a step in its middle (a link, Back,
-      // Forward), or left from one — to run through in view: a cut, made in
-      // the dark. The world dips the canvas (store.requestCut →
-      // Guide.module.css [data-cut]); the timeline jumps once it is out.
-      if (!c.cutAt) {
-        c.cutAt = now;
-        useGuideStore.getState().requestCut();
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (onPage) {
+      // Take the chosen step directly, even if the last movement never
+      // finished. Previous shows where the last step left the board.
+      if (B !== c.beat || replay !== c.replay) {
+        c.start = B === c.beat - 1 && replay === c.replay ? now - beatSeconds(B) * 1000 : now;
+        c.beat = B;
+        c.replay = replay;
       }
-      if (now - c.cutAt >= CUT_DARK_MS) {
+      c.cutAt = 0;
+      const hold = buildDetail ? detailFor(s.build)?.phase : undefined;
+      c.t = B + (hold ?? (reduced || buildDetail === false ? beatStill(B) : Math.min(0.999, (now - c.start) / 1000 / beatSeconds(B))));
+    } else {
+      // Hand the device back at the nearer end of the timeline.
+      B = c.t >= WHOLE_AGAIN / 2 ? BEATS.length - 1 : 0;
+      const target = B === 0 ? 0 : B + 0.999;
+      const delta = target - c.t;
+      if (reduced) {
         c.t = target;
-        c.cutAt = 0;
+      } else if (Math.abs(delta) > CUT_FAR) {
+        if (!c.cutAt) {
+          c.cutAt = now;
+          useGuideStore.getState().requestCut();
+        }
+        if (now - c.cutAt >= CUT_DARK_MS) c.t = target;
+      } else {
+        c.t += Math.sign(delta) * Math.min(Math.abs(delta), 2.6 * dt);
       }
-    } else if (arriving && onPage) c.t = target;
-    else if (reduced) c.t = onPage ? B + (cardIn ? beatStill(B) : 0) : target;
-    else {
-      const dlt = target - c.t;
-      // Its own pace forward within the beat; quick from another beat, and
-      // quick back to the beat's start.
-      const sameBeat = Math.floor(c.t) === B && dlt >= 0;
-      const rate = sameBeat ? 1.6 / beatSeconds(B) : Math.max(2.6, Math.abs(dlt) / 1.1);
-      c.t += Math.sign(dlt) * Math.min(Math.abs(dlt), rate * dt);
     }
     if (process.env.NODE_ENV !== "production") {
       // For the filming and measuring scripts (scratchpad build3d/): the
@@ -1705,6 +1595,7 @@ export default function BuildStage() {
       w.__pfBuild ??= { kit, dev: d, THREE };
     }
     const t = c.t;
+    d.skipBoardShadow(onPage && narrow && t >= W1 && t < F1 && gl.shadowMap.enabled && gl.shadowMap.type === THREE.VSMShadowMap);
     // The timeline has not moved since the last frame — a step holding its
     // end, which is most of the time a reader spends on it: the cables, each
     // a tube rebuilt from a curve, are as they were, and are left alone.
@@ -1716,10 +1607,9 @@ export default function BuildStage() {
     // its frame as it ends (views.ts settleIn) — on the guide, on this step,
     // and not for a reader who has asked for less motion.
     {
-      const late = narrow && s.narrowLate && t - B >= s.narrowLate.from ? s.narrowLate.view : null;
-      const viewName = late ?? ((narrow && s.narrowView) || s.view);
+      const viewName = buildView(s, narrow, t - B, buildDetail);
       const through = Math.floor(t) === B ? t - B : t > B ? 1 : 0;
-      settleIn(onPage && !reduced ? viewName : null, 1 - glide(through / 0.9), Math.min(1, beatSeconds(B) / 4), through);
+      settleIn(onPage && !reduced && buildDetail === null ? viewName : null, 1 - glide(through / 0.9), Math.min(1, beatSeconds(B) / 4), through);
     }
     // Left, the build at an end, and Device's own parts home: this frame
     // draws the whole device, and is the last (see the end of the frame).
@@ -1935,8 +1825,13 @@ export default function BuildStage() {
         ironTip.addScaledVector(IRON_AXIS, hop + (coming + leaving) * 4.4);
       }
     }
+    if (buildDetail) ironTip = null;
     kit.iron.visible = !!ironTip;
-    if (ironTip) {
+    if (t >= at("gather-3") && t < at("gather-4")) {
+      kit.iron.visible = true;
+      kit.iron.position.set(-5.3, MAT_TOP + 0.36, 34);
+      kit.iron.quaternion.copy(qx(-Math.PI / 2));
+    } else if (ironTip) {
       kit.iron.position.copy(ironTip);
       kit.iron.quaternion.setFromUnitVectors(Y, IRON_AXIS);
       buildFocus.on = true;
@@ -2832,84 +2727,124 @@ export default function BuildStage() {
       const tags = tmp.tags;
       tags.clear();
       const local = (p: THREE.Vector3) => boardToModel(p, boardPose, V());
-      const partTop = (name: PartName) => {
-        const pr = d.parts[name];
-        return local(V((pr.min.x + pr.max.x) / 2, pr.max.y, (pr.min.z + pr.max.z) / 2));
+      // The list supplies a single, full part name while the reader is
+      // pointing. Leave the mat clear for it, even on a stopped frame.
+      if (t >= G1 + 0.89 && t < G2 && !cardTouch() && !stageTouch()) {
+        tags.set("kit", DEVKIT_BENCH.p);
+        tags.set("sockets", V(ROW["U1_socket_pins1-22"], 1, ROW_Z));
+        tags.set("encoders", V(ROW.SW2, 1, ROW_Z));
+      }
+      if (t >= ARRIVE2.named && t < G2 + 1 && !cardTouch() && !stageTouch()) {
+        tags.set("panel", PANEL_BENCH.p);
+        tags.set("screws", V(SCREW_BENCH_X0 + 5.5 * SCREW_BENCH_DX, MAT_TOP + 0.4, SCREW_BENCH_Z));
+        tags.set("cable", USB_COIL);
+        tags.set("bank", BANK_BENCH.p);
+      }
+      if (t >= at("gather-3") && t < at("gather-4")) tags.set("iron", V(-5.3, 0.7, 29));
+      if (t >= P1 + 0.86 && t < P2) tags.set("board", local(V(0.02, 0, -0.028)));
+      if (t >= P2 + 0.92 && t < P3) {
+        tags.set("frame", plateCentre(1).setY(14));
+        tags.set("back", plateCentre(2));
+      }
+      if (t >= P3 + 0.8 && t < P4) {
+        const [x, z] = KNOB_PLATE_XZ[1];
+        tags.set("knobs", plateCorner(4).add(V(x, 2, z)));
+      }
+      if (t >= P4 + 0.94 && t < S1) {
+        tags.set("joinFrame", V(11, 16.25, FRONT_Z));
+        tags.set("joinBack", BACK_REST.p);
+      }
+
+      // Only mark the face that can be seen. The board reverses left and
+      // right when it rolls over. Pin positions stay in the PCB frame.
+      const printed = boardPose.q.w > 0.98;
+      const plain = Math.abs(boardPose.q.z) > 0.98;
+      const pad = (ref: string, i: number, y = 0) => {
+        const [x, z] = PADS[ref][i];
+        return local(V(x, y, z));
       };
-      // What came off the board (gather-2), named until the bench is left for the board.
-      if (t >= ARRIVE2.named && t < at("gather-4")) {
-        // Above the panel's far edge, so the pill covers nothing on its back.
-        tags.set("gPanel", V(PANEL_BENCH.p.x, PANEL_BENCH.p.y + 0.9, PANEL_BENCH.p.z - 8));
-        // On a narrow screen the screws lie at the stage's bottom edge, under the card: no tag there.
-        if (!narrow) tags.set("gScrews", V(SCREW_BENCH_X0 + 5.5 * SCREW_BENCH_DX, MAT_TOP + 0.4, SCREW_BENCH_Z));
-        tags.set("gUsb", V(USB_COIL.x, USB_COIL.y + 0.4, USB_COIL.z));
-        tags.set("gBank", V(BANK_BENCH.p.x, BANK_BENCH.p.y + 0.8, BANK_BENCH.p.z));
+      if (t >= S1 + 0.23 && t < S2) {
+        if (printed) {
+          tags.set("u1", pad("U1", 10, 0.01));
+          tags.set("secondRow", pad("U1", 32, 0.01));
+        } else if (plain) tags.set("joints", pad("U1", 32));
       }
-      if (t >= S1 + 0.24 && t < S2) tags.set("u1", local(U1_MID));
-      if (t >= S2 + 0.04 && t < S3) {
-        tags.set("j1", partTop("J1"));
-        tags.set("j3", partTop("J3"));
-        tags.set("j4", partTop("J4"));
+      if (t >= S2 && t < S3) {
+        if (printed) {
+          tags.set("notch", local(V(0.0205, 0.01, 0.00736)));
+          tags.set("j4Down", local(J4_ENTRY[1]));
+          tags.set("j3Up", local(J3_ENTRY[1]));
+        } else if (plain) {
+          tags.set("j1Pins", pad("J1", 7));
+          tags.set("j4Pins", pad("J4", 0));
+          tags.set("j3Pins", pad("J3", 0));
+        }
       }
-      if (t >= S2 + 0.36 && t < S3) {
-        tags.set("plus5a", local(PLUS5_J4));
-        tags.set("plus5b", local(PLUS5_J3));
-      }
-      if (t >= S3 + 0.3 && t < S4) {
-        tags.set("c11", partTop("C11"));
-        tags.set("c11p", local(V(PADS.C11[0][0], 0.0017, PADS.C11[0][1] + 0.006)));
-        tags.set("c11m", local(V(PADS.C11[1][0], 0.0017, PADS.C11[1][1] + 0.006)));
+      if (t >= S3 && t < S4 && (plain || printed)) {
+        const height = printed && t >= S3 + 0.34 ? d.parts.C11.max.y : 0.0017;
+        tags.set("plus", pad("C11", 0, height));
+        tags.set("minus", pad("C11", 1, height));
+        if (printed) tags.set("j4", local(J4_ENTRY[0]));
       }
       if (t >= S4 + 0.06 && t < S4 + 0.19) tags.set("wrong", local(V(SW_CENTRES[0].x, 0.03, SW_CENTRES[0].z)));
-      // Which side is which, while the joints are made and where the step holds.
-      if (t >= S4 + 0.63 && t < S4 + 0.89) tags.set("swPins", local(V(0, 0.004, SW_CENTRES[0].z - 0.004)));
-      if (t >= S4 + 0.985 && t < C1) tags.set("swBodies", local(V(0, -0.027, (SW_CENTRES[0].z + SW_CENTRES[2].z) / 2)));
-      // The panel's IN header, wherever the panel is: while it is stood up and seated (case-1), and for the ribbon (wire-1).
-      if ((t >= C1 + 0.26 && t < C2) || (t >= W1 && t < W2)) tags.set("in", V().copy(PANEL_IN).sub(PANEL_CENTRE).applyQuaternion(kit.panel.group.quaternion).add(kit.panel.group.position));
-      // The small slot the lead comes up through, until the board is brought over.
-      if (t >= C3 + 0.02 && t < BOARD_OVER[0] + 0.04) tags.set("hole", V(CABLE_HOLE.x + 0.2, CABLE_HOLE.y + 0.1, CABLE_HOLE.z - 0.38));
-      if ((t >= C3 + 0.86 && t < C5) || plusOn) {
+      if (t >= S4 + 0.3 && t < C1) {
+        if (printed) tags.set("pins", pad("SW1", 0, 0.003));
+        if (plain) tags.set("bodies", local(V(SW_CENTRES[0].x, -0.006, SW_CENTRES[0].z)));
+      }
+
+      if (t >= C1 + 0.48 && t < C2) tags.set("input", V().copy(PANEL_IN).sub(PANEL_CENTRE).applyQuaternion(kit.panel.group.quaternion).add(kit.panel.group.position));
+      if (t >= C2 + 0.37 && t < C3) {
+        const [x, y] = SCREW_HOLES[0];
+        tags.set("m4", V(x, y, TAB_BACK_Z));
+      }
+      if (t >= C3 + 0.02 && t < BOARD_OVER[0]) tags.set("hole", CABLE_HOLE);
+      if ((t >= C3 + 0.7 && t < C4) || (plusOn && !buildDetail)) {
+        tags.set(t < C4 ? "j4Down" : "feed", local(V(-0.02237, 0.011, 0.049)));
         tags.set("j4p", local(J4_ENTRY[1]));
         tags.set("j4m", local(J4_ENTRY[0]));
       }
-      if (plusOn) {
+      if (t >= C4 && t < C5) {
+        tags.set("printed", local(V(0, 0.0017, -0.03)));
+        tags.set("j4", local(J4_ENTRY[0]));
+      }
+      if (t >= C5 + 0.4 && t < W1) {
+        const nut = local(SW_CENTRES[1]);
+        tags.set("nuts", nut.setZ(FRONT_Z + 0.3));
+      }
+      if (t >= W1 && t < W2) {
+        tags.set("ribbon", J1_MOUTH);
+        tags.set("input", PANEL_IN);
+      }
+      if (t >= W2 && t < F1 && (buildDetail || t < W2 + 0.4)) {
+        tags.set("panelPower", PANEL_POWER);
+        tags.set("j3", local(J3_ENTRY[1]));
+      } else if (t >= W2 + 0.4 && t < F1) {
+        tags.set("out", local(V(0.0225, 0.011, 0.052)));
         tags.set("j3p", local(J3_ENTRY[1]));
         tags.set("j3m", local(J3_ENTRY[0]));
       }
-      // The board's "USB" mark, where the DevKit's ports go (firmware-2) —
-      // only once the camera is behind the case and looking at the board:
-      // through the case from the front the tag sat on the power lead, the
-      // one thing on this board that must never be called USB.
-      if (t >= F2 && t < F3) {
-        const mark = local(USB_MARK);
-        const wm = tmp.world.copy(mark).multiplyScalar(MODEL_SCALE).add(MODEL_OFFSET);
-        const toCam = tmp.v.copy(state.camera.position).sub(wm).normalize();
-        const facing = toCam.dot(tmp.v2.set(0, 1, 0).applyQuaternion(boardPose.q));
-        if (facing > 0.45) tags.set("usb", mark);
+
+      if (t >= F2 && t < F3 && d.kit.position.distanceToSquared(DEVKIT_SEAT.position) < 1e-6) {
+        const seated = (point: THREE.Vector3) => point.clone().multiplyScalar(100)
+          .applyQuaternion(DEVKIT_SEAT.quaternion).add(DEVKIT_SEAT.position);
+        tags.set("usb", seated(KIT.usb));
+        tags.set("antenna", seated(KIT.antenna));
       }
-      // The guide has been left: the build is being run to an end, and nothing in it is named on the way.
+      if (t >= F3 + 0.55 && t < K1) {
+        tags.set("plug", PORT_IN);
+        if (t >= F3 + 0.9) tags.set("k2", local(SW_CENTRES[1]).setZ(FRONT_Z + 2));
+      }
+      if (t >= at("check-3") && t < K4) tags.set("cycle", PORT_IN);
+      if (t >= K4 + 0.6 && t < K5) {
+        tags.set("edge", BACK_HINGE);
+        if (t >= K4 + 0.98) tags.set("slide", centres.back_slider);
+      }
+      if (t >= K5 + 0.48 && t < WHOLE_AGAIN) {
+        tags.set("lid", centres.top_lid);
+        if (t >= K5 + 0.99) tags.set("last", d.knobHome[1].p);
+      }
       if (!onPage) tags.clear();
-      const els = tagEls.current;
-      for (const def of TAGS) {
-        const el = els[def.key];
-        if (!el) continue;
-        const p = tags.get(def.key);
-        if (!p) {
-          el.pill.dataset.on = "0";
-          continue;
-        }
-        const wp = tmp.world.copy(p).multiplyScalar(MODEL_SCALE).add(MODEL_OFFSET);
-        tmp.v.copy(wp).project(state.camera);
-        if (tmp.v.z > 1) {
-          el.pill.dataset.on = "0";
-          continue;
-        }
-        const x = (tmp.v.x * 0.5 + 0.5) * size.width;
-        const y = (-tmp.v.y * 0.5 + 0.5) * size.height;
-        el.wrap.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-        el.pill.dataset.on = "1";
-        placeTag(el.pill, state.camera, size, wp, def.r, def.side, 7);
-      }
+      callouts.current?.render(tags, state.camera, size);
     }
 
     // ── the parts under the hand ────────────────────────────────────────────
