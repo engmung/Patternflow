@@ -1,19 +1,19 @@
 # Patternflow v3 -- Build Guide
 
-> **Building a v2.x board?** Use the [v2 build guide](docs/legacy/BUILD_GUIDE_v2.md) instead — v2 and v3 parts are **not** interchangeable.
+> **Building a v2.x board?** Use the [v2 build guide](docs/legacy/BUILD_GUIDE_v2.md) instead. v2 and v3 parts are **not** interchangeable.
 
-This guide walks you through building a Patternflow on the v3 board from scratch. v3.9 is the current revision; a v3.0 board follows the same steps (its USB-C footprint stays unpopulated, see §2). No prior soldering experience needed — every joint is big, forgiving through-hole, and the board was deliberately kept that simple so a first-time solderer can finish it.
+Build a Patternflow on the v3 board from bare parts. v3.9 is the current revision; a v3.0 board follows the same steps, with its USB-C footprint left unpopulated (see Section 2). Every joint is large through-hole, so no prior soldering experience is needed.
 
-> 🧭 **The same build, in 3D.** [patternflow.work/guide/build](https://patternflow.work/guide/build) walks through this guide step by step on a 3D Patternflow: the parts list, the soldering order with each part going into its real holes, the case, the wiring, first light. This document stays the written reference; follow whichever suits you, or both.
+> **Interactive 3D version.** [patternflow.work/guide/build](https://patternflow.work/guide/build) shows the same steps on a 3D v3.9 Patternflow: parts list, soldering order, case assembly, wiring and first power-on. This file is the written reference.
 
-**Estimated build time:** about 1 hour of hands-on work (~30 min soldering + ~30 min assembly), plus ~10 hours of 3D printing. Parts shipping typically takes ~2 weeks — order first, build later.
+**Estimated build time:** about 1 hour of hands-on work (~30 min soldering + ~30 min assembly), plus ~10 hours of 3D printing. Parts shipping typically takes ~2 weeks, so order parts first.
 
 **What's new in v3** (vs. v2.x):
 
-- **Simple screw-terminal power** — strip a USB cable, screw two wires in, done. It is the board's only power input (see Section 2).
-- **No SMD passives** — every part you solder is through-hole
-- **Snap-fit enclosure** — the back panel clicks shut, wall-mount holes are built in, and the LED matrix needs no bump trimming
-- Smaller board. **v2.x boards do not fit v3 cases, and vice versa.**
+- **Screw-terminal power.** Strip a USB cable, clamp two wires into `J4`, done. It is the board's only power input (Section 2).
+- **No SMD passives.** Every soldered part is through-hole.
+- **Snap-fit enclosure.** The back panel clicks shut, wall-mount holes are built in, and the LED matrix needs no bump trimming.
+- **Smaller board.** v2.x boards do not fit v3 cases, and vice versa.
 
 ## Table of Contents
 
@@ -32,19 +32,19 @@ This guide walks you through building a Patternflow on the v3 board from scratch
 
 ## 1. Bill of Materials (BOM)
 
-The authoritative parts list is [`hardware/bom/bom_v3.9.csv`](hardware/bom/bom_v3.9.csv) — every part specified by manufacturer part number. Read the [BOM README](hardware/bom/README.md) for sourcing notes before ordering. (Holding a v3.0 board? Use [`bom_v3.0.csv`](hardware/bom/bom_v3.0.csv) and see the note in Section 2.)
+The source of truth is [`hardware/bom/bom_v3.9.csv`](hardware/bom/bom_v3.9.csv), with every part specified by manufacturer part number. Read the [BOM README](hardware/bom/README.md) for sourcing notes before ordering. Holding a v3.0 board? Use [`bom_v3.0.csv`](hardware/bom/bom_v3.0.csv) and check Section 2.
 
-Budget **US$100–200**. The lower end is the well-sourced build where nothing goes wrong: 3D printing filament ~$30, LED matrix panel ~$20, ESP32-S3 ~$13, PCB + remaining parts (encoders, connectors, etc.) ~$35. Shipping, minimum order quantities on the small parts, and a reprint or two are what take it up from there — so treat ~$100 as the floor rather than the estimate.
+Budget **US$100–200**. The low end assumes everything goes smoothly: 3D printing filament ~$30, LED matrix panel ~$20, ESP32-S3 ~$13, PCB and remaining parts ~$35. Shipping, minimum order quantities on small parts and a reprint or two usually push the total higher, so treat ~$100 as the minimum.
 
 ### On the board
 
 | Ref | Qty | Part | Spec | MPN (Manufacturer) | Notes |
 | --- | --- | --- | --- | --- | --- |
-| U1 | 1 | ESP32-S3 DevKit | N16R8, 44-pin, 25.4mm row spacing | ESP32-S3-DevKitC-1-N16R8 (Espressif) | AliExpress modules are usually fine too (see the GPIO0 note, §5). Plugs into sockets — never soldered. |
-| — | 2 | Female pin socket | 1×22, 2.54mm | PPPC221LFBN-RC (Sullins) | Soldered into the U1 rows; the DevKit rides on top. |
+| U1 | 1 | ESP32-S3 DevKit | N16R8, 44-pin, 25.4mm row spacing | ESP32-S3-DevKitC-1-N16R8 (Espressif) | AliExpress modules usually work too (see the GPIO0 note, §5). Plugs into sockets, never soldered. |
+| — | 2 | Female pin socket | 1×22, 2.54mm | PPPC221LFBN-RC (Sullins) | Soldered into the U1 rows; the DevKit plugs into these. |
 | SW1–SW4 | 4 | Rotary encoder w/ switch | EC11, 5-pin, 20mm shaft | PEC11R-4220F-S0024 (Bourns) | Insert from the **back** of the board. Cheap EC11 packs work but fail more often. |
 | J1 | 1 | Box header | 2×8, 2.54mm, vertical | 61201621621 (Würth) | HUB75 ribbon from the panel plugs in here. Match silkscreen orientation. |
-| J3 | 1 | Screw terminal | 2-pin, 5.0mm | TB002-500-02BE (CUI Devices) | +5V out to the panel. Every build needs it. |
+| J3 | 1 | Screw terminal | 2-pin, 5.0mm | TB002-500-02BE (CUI Devices) | +5V out to the panel. Required on every build. |
 | J4 | 1 | Screw terminal | 2-pin, 5.0mm | TB002-500-02BE (CUI Devices) | **Power input** (back of board). Required on every build. |
 | C11 | 1 | Electrolytic cap | 1000µF 16V, radial D10×L13 | 16PX1000MEFC10X12.5 (Rubycon) | **Observe polarity.** |
 
@@ -52,75 +52,73 @@ Budget **US$100–200**. The lower end is the well-sourced build where nothing g
 
 | Qty | Part | Notes |
 | --- | --- | --- |
-| 1 | LED matrix panel — HUB75, 128×64, P2.5, 320×160mm | **Recommended: [Full color 320×160mm P2.5 HUB75 — AliExpress](https://s.click.aliexpress.com/e/_c3SVdcQr)** (affiliate link — supports Patternflow at no extra cost). Its mounting-screw positions are the verified match for the case, and it ships with the ribbon + power cable you'll use. Other panels can work, but **the driver IC decides** — read [LED Panel Compatibility](docs/panel-compatibility.md) and the sourcing rules below **before** buying one. |
-| 6–12 | M4 screw, ~10mm | Panel mounting — **sized for the linked panel.** All 12 holes is the exact fit; 6 spread across the corners and middle holds it firmly. Using a different panel? Buy whatever screws *its* mounting holes take (and see the `for_other_panels/` case note in Section 4). |
+| 1 | LED matrix panel — HUB75, 128×64, P2.5, 320×160mm | **Recommended: [Full color 320×160mm P2.5 HUB75 — AliExpress](https://s.click.aliexpress.com/e/_c3SVdcQr)** (affiliate link that supports Patternflow at no extra cost). Its mounting-screw positions match the case, and it ships with the ribbon and power cable. Other panels can work, but **the driver IC decides**. Read [LED Panel Compatibility](docs/panel-compatibility.md) and the sourcing notes below before buying one. |
+| 6–12 | M4 screw, ~10mm | Sized for the linked panel. All 12 holes is the exact fit; 6 spread across the corners and middle hold it firmly. Using another panel? Buy screws that match its holes and see `for_other_panels/` in Section 4. |
 | 1 | Sacrificial USB cable (it gets cut) | Power feed into `J4` |
 | 1 | USB power bank, 5V | Must fit the case compartment |
 
-Key sourcing rules (details in the BOM README):
+Key sourcing rules (full details in the BOM README):
 
-- **LED matrix panel: the linked listing is the verified, zero-surprises path** — the case is dimensioned around that exact panel. You're free to buy a different one, but **check two things first**: ① the **driver IC** must be one the firmware can drive. The list of chips that work and the ones that stay completely dark, the review keywords to look for, a copy-paste question for the seller and a prompt for handing the listing to an AI assistant are all in **[LED Panel Compatibility](docs/panel-compatibility.md)** — read it before ordering, because the IC is almost never printed in the listing and *"HUB75E" is not a compatibility promise*. ② Compare its mounting-screw positions against the case — if they differ, print the adjustable-mount version (Section 4) or **adapt the enclosure yourself** from the Blender source (`hardware/case/source/`). Verify before you buy, not after.
-- **ESP32-S3**: Espressif is the reference part, but AliExpress modules are usually fine — if yours hits the cold-boot issue, one 10k resistor fixes it ([#16](https://github.com/engmung/Patternflow/issues/16)).
-- **Encoders**: any 5-pin EC11 with a push switch works — the cheapest packs just fail more often. Reference part: Bourns PEC11R-4220F-S0024 (20mm shaft — print the matching knob file).
+- **LED matrix panel:** The linked listing is verified and matches the case dimensions. If you buy a different panel, check two things first: (1) its **driver IC** must be supported by the firmware. Read [LED Panel Compatibility](docs/panel-compatibility.md) for working vs. dark ICs, review keywords, a seller question and a listing-check prompt. The IC is rarely listed and *"HUB75E"* alone is not a guarantee. (2) Compare its mounting-hole layout against the case. If it differs, print the adjustable-mount version (Section 4) or adapt `hardware/case/source/`.
+- **ESP32-S3:** Espressif is the reference part, though AliExpress modules usually work. If yours hits the cold-boot issue, one 10k resistor fixes it ([#16](https://github.com/engmung/Patternflow/issues/16)).
+- **Encoders:** Any 5-pin EC11 with a push switch fits; the cheapest packs fail more often. Reference part: Bourns `PEC11R-4220F-S0024` (20mm shaft; print the matching knob file).
 
 ### What you also need (not in BOM)
 
-- 3D printer (256 mm bed is enough — see Section 4)
+- 3D printer (256 mm bed or larger, see Section 4)
 - White and black PLA filament
 - Soldering iron, solder, flux, tweezers
 - Wire cutters, Phillips screwdriver, small flathead (screw terminals)
-- CA glue (bonding the printed halves — Section 4)
+- CA glue (bonding the printed halves, Section 4)
 - Putty or baking soda + CA glue (optional seam filling, Section 4)
 
 ## 2. Power Input — Use the Screw Terminal
 
-**Power the board through `J4`, the 2-pin screw terminal on the back.** Strip a USB cable, clamp the two wires in, done. That's the whole procedure — and on a v3.9 board it's the only one, because the board carries no other power connector.
+**Power the board through `J4`, the 2-pin screw terminal on the back.** Strip a USB cable and clamp the two power wires in. On a v3.9 board this is the only power connector.
 
-> 📦 **Holding a v3.0 board?** It has a USB-C receptacle footprint (`USB1`) and two CC pull-downs (`R1`, `R2`). **Leave all three unpopulated** and power through `J4` exactly as described here — don't buy those parts.
+> **Holding a v3.0 board?** It has a USB-C receptacle footprint (`USB1`) and two CC pull-downs (`R1`, `R2`). **Leave all three unpopulated** and power through `J4` instead. Do not buy those parts.
 >
-> **What happened** ([#221](https://github.com/engmung/Patternflow/issues/221)): a board powered through USB-C ran **completely fine for 20–30+ minutes** — no heat, no symptoms — and then suddenly started **smoking at one of the connector pins**, rapidly frying the receptacle and the power path around it. Whether that was a hand-soldering defect on those tight-pitch pins or a structural limit of the 14-pin THT part under the LED matrix's peak current was never settled — so rather than ship an input nobody should populate, **v3.9 removed the footprint entirely.**
+> **Why USB-C was removed** ([#221](https://github.com/engmung/Patternflow/issues/221)): a USB-C-powered v3.0 board ran normally with no heat or symptoms for 20–30+ minutes, then suddenly smoked at a connector pin and burned out the receptacle and surrounding power path. Whether that came from a soldering bridge on the tight-pitch pins or the 14-pin THT part's current limit under peak LED load was never settled, so v3.9 dropped the footprint outright.
 >
-> ⚠️ **This is why "it seems to work" proves nothing here.** The failure is *delayed* — running fine for half an hour does not mean the joint is safe.
->
-> The screw terminal has none of this history — it's the original, proven Patternflow power input, and it's exactly as capable.
+> **The failure is delayed.** Running fine for half an hour does not mean a USB-C joint is safe. Use `J4`.
 
-| | **`J4` — screw terminal** |
+| | **`J4` screw terminal** |
 |---|---|
 | Populate | `J4` (2-pin screw terminal, back of board) |
-| Power cable | Any USB cable, stripped, wires screwed in (see Section 7) |
-| Difficulty | Easy — a screwdriver, no soldering iron |
+| Power cable | Any USB cable, stripped, wires clamped in (Section 7) |
+| Difficulty | Screwdriver only, no extra soldering |
 
 <img src="docs/build-guide/images/v3/16_power_path_compare.jpg" width="85%">
 
-***Build the board on the left.*** `J4` carries the screw terminal. On the right is a v3.0 board with the USB-C receptacle and its CC pull-downs populated (circled) — **that configuration is retired**, and v3.9 has no footprint for it.
+***Build the board on the left.*** `J4` carries the screw terminal. On the right is a v3.0 board with the retired USB-C receptacle and CC pull-downs populated (circled). v3.9 has no footprint for them.
 
 ## 3. Order the PCB
 
-The easiest way is the **PCBWay shared project** — no Gerber upload needed, and ordering through it supports Patternflow development:
+The fastest option is the **PCBWay shared project** (no Gerber upload needed, and ordering through it supports Patternflow):
 
 <a href="https://www.pcbway.com/project/shareproject/Patternflow_An_LED_synthesizer_776d796c.html"><img src="https://www.pcbway.com/project/img/images/frompcbway-1220.png" alt="PCB from PCBWay" /></a>
 
-Any fab works, though — upload **`hardware/pcb/gerber/patternflow_v3.9_gerber.zip`** to the fab of your choice (JLCPCB tends to be the cheapest), or start from the KiCad source in `hardware/pcb/kicad/`.
+Any PCB fab works: upload **`hardware/pcb/gerber/patternflow_v3.9_gerber.zip`** (JLCPCB is usually the cheapest), or open the KiCad source in `hardware/pcb/kicad/`.
 
-> ⚠️ **v3.x only.** Do not order v2.1 for this guide — the v2.1 board is a different size and **will not fit the v3 cases**. Anything in `hardware/pcb/gerber/experiment/` is unverified; don't order it either.
+> **v3.x only.** Do not order v2.1 for this guide. The v2.1 board is a different size and will not fit v3 cases. Files in `hardware/pcb/gerber/experiment/` are unverified.
 
 ## 4. 3D Printing
 
-> **No 3D printer?** The case can be laser-cut instead: [Simone Majocchi's laser-cut case](hardware/case/remixes/simonepda-lasercut/README.md) is a community remix cut from acrylic or MDF sheet. Its README takes the place of this section and Section 6; the rest of this guide is the same.
+> **No 3D printer?** The case can be laser-cut instead: [Simone Majocchi's laser-cut case](hardware/case/remixes/simonepda-lasercut/README.md) is a community remix cut from acrylic or MDF sheet. Its README replaces this section and Section 6; the rest of the guide stays the same.
 
-> **Another printed case:** [Besoiobiy's printed case](hardware/case/remixes/besoiobiy-printed/README.md) is a community remix in glued halves with screwed-on covers, the panel bolted through the case into its own M3 sockets. Check your panel against its README first. The README takes the place of this section and Section 6, and gives the order for Sections 7 to 9, because the panel is wired before its covers go on.
+> **Another printed case:** [Besoiobiy's printed case](hardware/case/remixes/besoiobiy-printed/README.md) is a community remix in glued halves with screwed-on covers, bolting the panel through the case into M3 sockets. Check your panel against its README first. It replaces this section and Section 6, and sets the order for Sections 7 to 9 because the panel is wired before the covers go on.
 
-**Bambu / MakerWorld users — this section is one click:** the case lives on **[MakerWorld](https://makerworld.com/ko/models/3072492-patternflow-open-source-led-synthesizer-case#profileId-3459015)** with tuned print profiles (the same 4-plate project is in the repo as [`hardware/case/bed_256mm/patternflow_v3.3mf`](hardware/case/bed_256mm/patternflow_v3.3mf)). Slicing manually instead? Case folders are named by **printer bed size** — see [`hardware/case/`](hardware/case/):
+**Bambu / MakerWorld users:** tuned print profiles are on **[MakerWorld](https://makerworld.com/ko/models/3072492-patternflow-open-source-led-synthesizer-case#profileId-3459015)**, and the same 4-plate project is in the repo at [`hardware/case/bed_256mm/patternflow_v3.3mf`](hardware/case/bed_256mm/patternflow_v3.3mf). If you slice manually, case folders are grouped by **printer bed size** in [`hardware/case/`](hardware/case/):
 
 | Your printer bed | Print | Notes |
 |---|---|---|
-| **256 mm** (P1S / X1C / A1 class) | `bed_256mm/encloser.stl` | Body frame (the LED panel's mounting tabs are part of it), back panels and covers in one STL. **White PLA.** ~10 h total. |
-| **~330 mm+** (H2S class) | `bed_330mm/encloser.stl` | The one-piece original — body (panel-mounting tabs built in) and closing part in one STL, **no bonding at all**. **White PLA.** Adds a USB pass-through to the DevKit and a cable exit slot — **for wired MIDI/OSC and flashing, not for power** (power is always `J4`, Section 2). |
-| **Everyone** | `knobs/knobs_20mm.stl` | **Required for every build** — all four knobs in one plate, as its own separate print job. **Black PLA.** (15 mm-shaft encoders → `knobs_15mm.stl`.) |
+| **256 mm** (P1S / X1C / A1 class) | `bed_256mm/encloser.stl` | Body frame (panel-mounting tabs built in), back panels and covers in one STL. **White PLA.** ~10 h total. |
+| **~330 mm+** (H2S class) | `bed_330mm/encloser.stl` | One-piece body (panel-mounting tabs built in) and closing part in one STL, no bonding needed. **White PLA.** Adds a USB pass-through to the DevKit and a cable exit slot for wired MIDI/OSC and flashing only, **not power** (always power through `J4`, Section 2). |
+| **Everyone** | `knobs/knobs_20mm.stl` | Required for every build. All four knobs on one plate as a separate print job in **black PLA** (use `knobs_15mm.stl` for 15 mm encoder shafts). |
 
-Two colors, on purpose: **body in white, knobs in black** — that contrast is the Patternflow look. Printing the knob plate as a separate job keeps it simple (no color changes mid-print).
+Print the body in white PLA and the knobs in black PLA as separate jobs so you don't need mid-print color changes.
 
-> **Using a different LED panel than the BOM link?** Panel suppliers drill mounting holes in different places. Print `bed_256mm/for_other_panels/divided_v3_part1..5.stl` instead — its LED-mount part adjusts to varying bolt-hole positions ([#169](https://github.com/engmung/Patternflow/issues/169)-verified). Even so, check the mount against your panel before committing: a very different hole layout may still not fit.
+> **Using a different LED panel than the BOM link?** Mounting-hole positions vary by supplier. Print `bed_256mm/for_other_panels/divided_v3_part1..5.stl` instead; its LED mount adjusts to different bolt layouts ([#169](https://github.com/engmung/Patternflow/issues/169)). Still verify the fit against your panel before printing.
 
 ### Print settings
 
@@ -128,40 +126,40 @@ Two colors, on purpose: **body in white, knobs in black** — that contrast is t
 
 <img src="docs/build-guide/images/v3/01_printing.jpg" width="38%"> <img src="docs/build-guide/images/v3/02_printed_parts.jpg" width="58%">
 
-*Left: `encloser.stl` on a P1S bed. Right: everything that comes out of the one print — the body frame with its panel-mounting tabs, the back panels and the covers.*
+*Left: `encloser.stl` on a P1S bed. Right: all parts from the print (body frame with panel-mounting tabs, back panels and covers).*
 
-### Bond the printed halves — right after printing
+### Bond the printed halves right after printing
 
-The 256 mm print splits the **enclosure frame** and the **back panel** into upper and lower halves. As soon as the parts are off the bed, glue each pair together with CA glue — masking tape holds them while curing (left). Backlit (right), a bonded seam shows a hairline gap — that's normal, and putty or baking soda + CA glue fills it:
+The 256 mm print splits the **enclosure frame** and the **back panel** into upper and lower halves. As soon as they come off the bed, glue each pair with CA glue and hold them with masking tape while curing (left). Backlit (right), a bonded seam shows a hairline gap. That is normal, and putty or baking soda + CA glue fills it:
 
 <img src="docs/build-guide/images/v3/03_glue_mount.jpg" width="42%"> <img src="docs/build-guide/images/v3/04_seam_gap.jpg" width="42%">
 
-**Let the glue cure while you solder the PCB (Section 5).** By the time the board is done, the enclosure is ready.
+Let the glue cure while you solder the PCB in Section 5.
 
 ## 5. PCB Assembly
 
-### ▶️ Video: the entire soldering process, start to finish
+### Video: full soldering walkthrough
 
-The whole PCB assembly is covered in **one YouTube video** — soldering order included, so there's no separate step list here. Click to watch:
+The entire PCB assembly and soldering order are covered in one YouTube video:
 
 [![▶ YouTube — Patternflow v3.0 PCB soldering, full walkthrough](https://img.youtube.com/vi/NZCjMBCsDAc/maxresdefault.jpg)](https://youtu.be/NZCjMBCsDAc)
 
 **[▶ Watch on YouTube — Patternflow v3.0 PCB soldering walkthrough](https://youtu.be/NZCjMBCsDAc)**
 
-All parts are through-hole, and the video covers the complete order.
+All parts are through-hole, and the video follows the full build order.
 
-> 📦 **The video was filmed on a v3.0 board — skip the USB-C segment.** It shows `USB1` being soldered (11:00–15:18); **v3.9 has no USB-C footprint at all**, so that step simply doesn't exist on your board. Everything else applies exactly as shown. (Holding a v3.0 board? Leave `USB1`, `R1`, and `R2` unpopulated — Section 2.)
+> **Filmed on a v3.0 board: skip the USB-C segment (11:00–15:18).** v3.9 has no `USB1` footprint, so that step does not exist on your board. On a v3.0 board, leave `USB1`, `R1` and `R2` unpopulated (Section 2).
 >
-> And these photos are why that input is gone — the pitch is tight enough that a bridge is easy to make and hard to spot ([#221](https://github.com/engmung/Patternflow/issues/221)):
+> Below is why that footprint was removed ([#221](https://github.com/engmung/Patternflow/issues/221)): the pin pitch is tight enough that a bridge is easy to create and hard to spot.
 >
-> | ❌ A bridge like this shorts +5 V to ground | ✅ What a clean joint looks like |
+> | Bridge shorting +5 V to ground | Clean joint |
 > |---|---|
 > | <img src="docs/build-guide/images/v3/06_usbc_bad.jpg" width="100%"> | <img src="docs/build-guide/images/v3/07_usbc_good.jpg" width="100%"> |
 
 <details>
-<summary><b>ESP32 pin reference</b> — the full 44-pin map. You don't need it for a normal build; it's here for debugging and derivative designs.</summary>
+<summary><b>ESP32 pin reference</b> (44-pin map for debugging and derivative designs; not needed for a standard build)</summary>
 
-Extracted from the v3.0 netlist (identical functions to v2.x — the same firmware runs on both):
+Extracted from the v3.0 netlist (identical functions to v2.x; the same firmware runs on both):
 
 | # | Pin | Function | | # | Pin | Function |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -178,7 +176,7 @@ Extracted from the v3.0 netlist (identical functions to v2.x — the same firmwa
 | 11 | IO18 | ENC4_B | | 33 | IO37 | NC (PSRAM internal) |
 | 12 | IO8 | ENC1_B | | 34 | IO36 | NC (PSRAM internal) |
 | 13 | IO3 | NC | | 35 | IO35 | NC (PSRAM internal) |
-| 14 | IO46 | HUB_A | | 36 | IO0 | NC — boot strap (see note) |
+| 14 | IO46 | HUB_A | | 36 | IO0 | NC (boot strap, see note) |
 | 15 | IO9 | ENC1_SW | | 37 | IO45 | NC |
 | 16 | IO10 | ENC2_B | | 38 | IO48 | HUB_C |
 | 17 | IO11 | HUB_B | | 39 | IO47 | HUB_LAT |
@@ -190,119 +188,119 @@ Extracted from the v3.0 netlist (identical functions to v2.x — the same firmwa
 
 </details>
 
-> **GPIO0 / cold-boot note.** The v3.0 board leaves GPIO0 unconnected (no pullup pad). Most modules boot reliably that way, but some show cold-boot lockups from the floating strap pin ([#16](https://github.com/engmung/Patternflow/issues/16)). If yours consistently needs a RESET press after power-on, apply the on-module 10k GPIO0→3.3V fix photographed in that issue — one resistor and it's solved.
+> **GPIO0 / cold-boot note.** The v3 board leaves GPIO0 unconnected (no pullup pad). Most modules boot reliably this way, but some lock up on cold boot from the floating strap pin ([#16](https://github.com/engmung/Patternflow/issues/16)). If yours consistently requires a RESET press after power-on, add the on-module 10k GPIO0→3.3V resistor photographed in that issue.
 
 ## 6. Case Assembly
 
-### ▶️ Video: from printed parts to first power-on
+### Video: case assembly and first power-on
 
-Sections 6, 7, and 9 are covered in **one YouTube video** — the full assembly, wiring, and first boot. Click to watch:
+Sections 6, 7 and 9 are shown together in one YouTube video:
 
 [![▶ YouTube — Patternflow v3.0 enclosure assembly & first power-on](https://img.youtube.com/vi/J9C9bZgkNKs/maxresdefault.jpg)](https://youtu.be/J9C9bZgkNKs)
 
 **[▶ Watch on YouTube — Patternflow v3.0 assembly & first power-on](https://youtu.be/J9C9bZgkNKs)**
 
-By now the enclosure halves you bonded in Section 4 have cured and the board is soldered — time to bring them together. The video above walks every step; in writing:
+> Printed the **330 mm one-piece body**? Every step below is identical; you only skipped bonding the halves in Section 4.
 
-> Printed the **330 mm one-piece body**? Everything in this section is identical — the only thing you skipped is the bonding step in Section 4.
-
-1. **Seat the LED panel in the enclosure from the front, with its `HUB-75E IN` connector toward the top** — that's the side the ribbon reaches `J1` from. ⚠️ The panel insertion is very tight — near-zero clearance. Work it in slowly.
-
-2. **Screw the panel to the frame's mounting tabs from behind.** On the standard print the tabs are part of the frame and line up with the BOM-linked panel's holes. Printed the `for_other_panels/` variant (Section 4)? Its mount is a separate, adjustable piece, because bolt-hole positions vary between suppliers — match it to your panel first, then screw.
-
-3. **Set the board into its bay and secure the encoders from the front**: attach each encoder's nut and tighten with a wrench or pliers — this locks the board against the front face.
+1. **Seat the LED panel from the front with `HUB-75E IN` toward the top**, where the ribbon reaches `J1`. Clearance is very tight; work the panel in slowly so the frame doesn't crack.
+2. **Screw the panel to the mounting tabs from behind.** On the standard print, the tabs are part of the frame and line up with the BOM-linked panel's holes. If you printed `for_other_panels/` (Section 4), align its separate adjustable mount to your panel first, then fasten.
+3. **Seat the board in its bay and tighten the encoder nuts from the front** using a wrench or pliers. The nuts lock the board against the front face.
 
 ### Finishing touches
 
-- The power bank slides into the internal compartment behind the board bay.
-- The four black knobs press-fit onto the encoder shafts — save them for **last**, after the Section 9 checks pass.
+- The power bank slides into the compartment behind the board bay.
+- Press the four black knobs onto the encoder shafts **last**, after the Section 9 checks pass.
 
 ## 7. Wiring
 
 1. Connect the HUB75 ribbon from `J1` to the panel's `IN` connector.
-2. Wire `J3` to the panel's power cable (+5V / GND — double-check polarity). The wiring run is shown at **06:57** in the [assembly video](https://youtu.be/J9C9bZgkNKs).
-3. Power: stripped USB cable into `J4` (red = +5V, black = GND).
+2. Wire `J3` to the panel's power cable (+5V / GND; double-check polarity). Shown at **06:57** in the [assembly video](https://youtu.be/J9C9bZgkNKs).
+3. Wire the stripped USB power cable into `J4` (red = +5V, black = GND). Follow this order so you aren't threading wires with the board in the way:
 
-   **Do it in this order, it's much easier:**
-
-   1. Cut the USB cable and **strip the two power wires** (red = +5 V, black = GND; ignore the data wires).
-   2. **Thread the cable through the enclosure's cable hole first** — before it's attached to anything.
-   3. **Clamp the stripped wires into `J4`** on the board and tighten the screws. Give each wire a gentle tug to confirm it's held.
-   4. *Then* fit the board into the enclosure. Doing it this way means you're never fishing a cable through a hole with the board already in place.
+   1. Cut the USB cable and strip only the power wires (red = +5 V, black = GND; ignore the data wires).
+   2. Thread the cable through the enclosure's small cable hole first, before attaching it to the board.
+   3. Clamp the stripped wires into `J4`, tighten the screws, and gently tug each wire to confirm it holds.
+   4. Fit the board into the enclosure.
 
    <img src="docs/build-guide/images/v3/17_screw_terminal_wiring.jpg" width="45%">
 
-   *Cable already through the enclosure hole, wires clamped into `J4`, board about to go in.*
-4. **Leave the ESP32 DevKit out of its sockets for now.** It gets its firmware on its own, out of the board (§8.1), and goes in only after that, with the power bank unplugged. The first power-up is §8.1, step 5.
+   *Cable routed through the hole, wires clamped into `J4`, board ready to seat.*
+4. **Leave the ESP32 DevKit out of its sockets for now.** Flash it off the board first (§8.1), then seat it with the power bank unplugged.
 
 ## 8. Firmware
 
-The ESP32-S3 module is flashed **on its own, out of the board**, once; after that, patterns and firmware updates arrive over Wi-Fi. Already seated it? Lift it gently straight up out of the sockets first. **One firmware image serves every board generation** — the pin map is identical on v2.x and v3.0, so there is no board selection to get wrong.
+Flash the ESP32-S3 **off the board** once. After that, patterns and firmware updates install over Wi-Fi. If you already seated it, lift it straight out of the sockets first. **One firmware image runs on every board revision** (v2.x and v3.x share the same pin map).
 
 ### 8.1 Browser flash (recommended)
 
-No installation required — desktop **Chrome or Edge** only (Web Serial; Firefox/Safari won't work). Steps 1–6 follow the Play guide's [Flash chapter](https://patternflow.work/guide/play#flash) in the same order, and step 7 is its [Patterns chapter](https://patternflow.work/guide/play#patterns).
+Requires desktop **Chrome or Edge** (Web Serial; Firefox and Safari do not support it). Steps 1–6 match the Play guide's [Flash chapter](https://patternflow.work/guide/play#flash) and step 7 matches its [Patterns chapter](https://patternflow.work/guide/play#patterns).
 
-> 🎬 **See it before you do it.** [patternflow.work/guide/play](https://patternflow.work/guide/play) walks through this section — the port, BOOT and RST, the Wi-Fi step, the Basics pack — on a Patternflow you can turn, and every step has a link for telling us where you got stuck.
+> **Interactive version.** [patternflow.work/guide/play](https://patternflow.work/guide/play) walks through the same flashing, Wi-Fi and Basics pack steps in 3D.
 
-> 🔌 **Use the LEFT USB-C port** — the one on your left when the two ports face you. On the ESP32-S3 DevKit that's the board's **native USB** port (labeled `USB`); the browser flasher (Web Serial + Improv) talks to it directly. The right-hand port goes through a separate USB-to-UART bridge chip and is the one Arduino IDE uses (§8.2) — the flasher may still write the firmware through it, but the Wi-Fi step never appears there, because the firmware only listens for it on the left port.
+> **Use the LEFT USB-C port** (your left when both ports face you, labeled `USB`). That is the ESP32-S3's native USB port, which Web Serial and Improv talk to directly. The right-hand port goes through a separate UART bridge for Arduino IDE (§8.2); the browser flasher may write through it, but the Wi-Fi setup prompt never appears there.
 
-1. **Connect the module on its own.** Hold it antenna up, ports toward you, and connect its **left port** (see above) to your computer with a USB-C **data cable**. A charge-only cable is the usual reason nothing shows up.
-2. **Download mode first — every first flash, before you click anything in the browser.** Press and **hold BOOT**, **tap RST** (labelled EN on some modules), then **let go of BOOT**. The module now waits for its firmware.
+1. **Connect the module on its own.** Hold it antenna up, ports toward you, and plug its **left port** into your computer with a USB-C **data cable** (charge-only cables will not enumerate).
+2. **Enter download mode before clicking anything in the browser.** Hold **BOOT**, tap **RST** (or **EN** on some modules), then release **BOOT**.
 
-   In download mode the flasher can't tell the module already runs Patternflow, so it **erases it** — installed patterns and saved Wi-Fi included. Fine on a new build. A board already running Patternflow updates over Wi-Fi instead, from its console's **Update** page, and keeps everything.
-3. **Flash.** On **[patternflow.work](https://patternflow.work)**, open the **Pattern** tab, find **Got the hardware?** and click **Flash Patternflow** (the Play guide's Flash chapter has the same button). Pick the line like `USB JTAG/serial debug unit (COM4)` — the number depends on which USB port you used — and install. It takes about two minutes. Not in the list? Hold BOOT, tap RST again, then click the button again.
-4. **Wi-Fi — expect it to take a second go.** Usually the install ends without asking for your network. Nothing failed: after download mode the module just hasn't restarted into Patternflow yet. Close the dialog, press **RST** once, click **Flash Patternflow** again and pick the port: this time it opens on Patternflow's own menu instead of installing. Choose **Connect to Wi-Fi**, let the short scan finish (it lists nothing, by design), and type your network's name exactly — it is case-sensitive — and its password. Use a **2.4 GHz** network; the ESP32-S3 cannot see 5 GHz. (Sometimes the same form comes straight after the install instead; fill it in there the same way.) Still won't join? Carry on: step 6 does it from a phone.
-5. **Back in, power on.** Unplug the USB cable. With the power bank unplugged, seat the module in the board's sockets the way the silkscreen shows: its USB-C ports toward the board's `USB` mark, all 44 pins in, neither row shifted by one. Then plug the `J4` lead into the power bank — never the module's USB ports (Section 2). Within a second or two the panel lights with **Origin**, a red, squarish pattern.
-6. **Still no Wi-Fi? The panel is a network itself.** Give it about 15 seconds after power-on, then hold **K2**, the top-left knob, for a second. `CONNECTED` and an address: it's on your Wi-Fi, carry on. `HOTSPOT` and a name like `patternflow-a1b2`: it found no network it knows, so it raised its own. Join that network from a phone or laptop — the password is `patternflow` — and open `http://192.168.4.1/`. The phone will say the network has no internet; that is true, and it stays connected. On the **Wi-Fi** page, pick your network, add its password and save: the panel shows `JOINED` and its new address, or why it couldn't. Neither on K2 yet? Wait a few seconds and hold it again. Not in your phone's list yet? Refresh it (or switch Wi-Fi off and on), and look for the exact name K2 shows.
-7. **Load the patterns.** The image ships with **Origin only** — the rest live on the device's filesystem instead of inside the firmware, which is what freed the memory for everything else. Back on your own Wi-Fi, open **[the decks shelf](https://community.patternflow.work/community/decks)** and press **Install to my board** on the **Basics** pack: 33 patterns, one click, no account. Your browser fetches the pack and hands it to the board over your Wi-Fi, so the board is never talking to the internet itself. On a freshly flashed board the device's page first says **Storage needs formatting**: press **Format storage**, confirm, and the pack installs by itself as soon as the format is done. On Android, `patternflow.local` does not resolve — type the board's IP address (hold **K2**) into the **Device address** field on the Basics card instead.
+   Download mode erases existing patterns and saved Wi-Fi credentials, which is fine on a new build. To update an existing Patternflow without losing anything, use its web console's **Update** page over Wi-Fi.
+3. **Flash.** Open **[patternflow.work](https://patternflow.work)**, go to the **Pattern** tab, find **Got the hardware?** and click **Flash Patternflow** (the same button is in the Play guide). Pick the `USB JTAG/serial debug unit (COMx)` port and install (~2 minutes). If no port appears, repeat BOOT + RST and try again.
+4. **Set up Wi-Fi over USB (optional).** You don't have to set up Wi-Fi over USB: you can skip straight to step 5 and connect from your phone via the panel's K2 hotspot in step 6 instead, which many people find easier.
 
-> 🎛️ **One pattern after flashing is correct, not a failed install.** It used to be 34 baked into the image. They moved out so that patterns can be added and removed without reflashing, which is also how anything you make yourself reaches the panel.
+   To set it up over USB now: after download mode, the installer usually finishes without a Wi-Fi prompt because the module hasn't booted into Patternflow yet. Close the dialog, press **RST** once, click **Flash Patternflow** again and select the same port. Pick **Connect to Wi-Fi**, wait for the short scan (blank by design), and enter your **2.4 GHz** SSID (case-sensitive) and password. ESP32-S3 does not support 5 GHz. If the menu still doesn't appear or won't connect, skip ahead to step 5 and use the K2 hotspot instead.
+5. **Seat the module and power on.** Unplug the USB cable. With the power bank disconnected, press the module into the sockets with its USB-C ports facing the board's `USB` mark and all 44 pins aligned. Plug the `J4` lead into the power bank (never the module's USB ports, Section 2). Within 1–2 seconds the panel lights with **Origin**, a red squarish pattern.
+6. **Check Wi-Fi or set it up via hotspot (K2).** Wait ~15 seconds after power-on, then hold **K2** (top-left knob) for one second. If it shows `CONNECTED` and an IP address, skip ahead.
 
-> 🔍 **Still nothing in the port list?** Put the module into download mode again (step 2) and look again. Still nothing? It is almost always the cable — a charge-only USB-C one enumerates nothing at all. **There is no driver to install on this port**: the ESP32-S3 handles USB itself, so the CP2102 / CH34x links on the flasher's troubleshooting screen do not apply here.
+   If you skipped USB Wi-Fi or it didn't connect, the panel shows `HOTSPOT` and a name like `patternflow-a1b2`. Join that network from a phone or laptop (password: `patternflow`) and open `http://192.168.4.1/`. Keep the connection even when your phone warns there is no internet. On the **Wi-Fi** page, pick your 2.4 GHz network, enter the password and save; the panel displays `JOINED` and its new IP (or why it failed). If neither status appears yet, wait a few seconds and hold K2 again.
+7. **Install the Basics pattern pack.** The firmware ships with **Origin only** so patterns live on flash storage instead of consuming firmware space.
+
+   Back on your own Wi-Fi, open **[the decks shelf](https://community.patternflow.work/community/decks)** and click **Install to my board** on **Basics** (33 patterns, one click, no account). Your browser downloads the pack and pushes it over local Wi-Fi. On a freshly flashed board, click **Format storage** when prompted; installation starts automatically afterward. On Android, where `patternflow.local` does not resolve, enter the board's IP address (hold **K2**) in the **Device address** field.
+
+> **One pattern after flashing is normal.** Previously 34 patterns were compiled into the firmware. Moving them to storage lets you add and remove patterns without reflashing.
+
+> **Still no port in the list?** Re-enter download mode (step 2). If nothing appears, swap to a data-capable USB-C cable. **No driver is needed on the left port**; CP2102 and CH34x links in the flasher dialog do not apply to native ESP32-S3 USB.
 >
-> Only meant to update a module that already runs Patternflow, over USB? Skip download mode: plugged in as it is (or after a press of **RST** alone), the flasher recognises Patternflow and updates it in place, keeping its patterns and Wi-Fi. The console's **Update** page does the same over Wi-Fi.
+> Updating a module that already runs Patternflow over USB? Skip download mode. Plug it in normally (or tap **RST** alone) and the flasher updates it in place without wiping patterns or Wi-Fi.
 
-> 📶 **Changing Wi-Fi later.** The network you set during flashing is **saved on the device and reused on every boot**. The panel remembers up to five networks — home, studio, a venue — and tries the most recent first, so moving it does not mean reflashing. Add or forget networks on the device's **Wi-Fi** page (the console at `patternflow.local`, or the board's IP address). Somewhere with none of them, it raises its own `patternflow-xxxx` network again, as in step 6 (every image the flasher and the editions page install does; the older clock and MIDI try-out images from the features page don't). The hotspot's mode (`auto`, `always`, `off`) and password are on the same page. A plain Arduino IDE re-upload does **not** clear the stored networks; **Tools → *Erase All Flash Before Sketch Upload*** does.
+> **Changing Wi-Fi later.** Saved networks persist across reboots (up to five networks, tried most-recent first). Manage them on the console's **Wi-Fi** page (`patternflow.local` or the board's IP). When none are in range, the panel opens its `patternflow-xxxx` hotspot again as in step 6 (supported on all flasher and edition builds; older clock and MIDI try-out images do not have it). Hotspot mode (`auto`, `always`, `off`) and password live on the same page. A normal Arduino IDE upload keeps saved networks; **Tools → *Erase All Flash Before Sketch Upload*** clears them.
 
 <img src="docs/build-guide/images/web_flash.jpg" width="33%"> <img src="docs/build-guide/images/esp32_insert.jpg" width="33%">
 
-*Photos from the v2 guide — the flashing flow is identical on v3.*
+*Photos from the v2 guide; the flashing flow is identical on v3.*
 
 ### 8.2 Arduino IDE (custom builds)
 
-> 🔌 **Use the RIGHT USB-C port** for Arduino IDE — the one on your right when the ports face you, labeled `UART`/`COM`. It's the USB-to-UART bridge Arduino uploads through; the left (native `USB`) port is for the browser flasher (§8.1). If the IDE doesn't see a serial port, you're likely on the wrong one.
+> **Use the RIGHT USB-C port** for Arduino IDE (`UART`/`COM`, on your right when ports face you). That connects through the USB-to-UART bridge; the left native `USB` port is for the browser flasher (§8.1).
 
-- Board settings: *ESP32S3 Dev Module*, PSRAM: *OPI PSRAM*, Flash: *16MB*, USB CDC On Boot: *Enabled* — full setup in [`firmware/README.md`](firmware/README.md). CDC On Boot is what puts the browser flasher's Wi-Fi setup on the left `USB` port; with it disabled that step moves to the other socket.
-- Running a panel other than the BOM-linked one? **Try the stock firmware first** — the default `PANEL_PROFILE` (`PANEL_STANDARD`) drives most panels, including the FM6124 in the reference build. Only if the panel comes up **completely dark** do you change it in `config.h` to match your driver IC (`PANEL_HIGHREFRESH`, `PANEL_FM6124`, `PANEL_ICN2038S`, `PANEL_MBI5124`, `PANEL_DP3246`). See [docs/panel-compatibility.md](docs/panel-compatibility.md).
-- To wipe stored Wi-Fi credentials, enable **Tools → Erase All Flash Before Sketch Upload** before uploading (see the Wi-Fi note in §8.1).
-- **ArduinoOTA** works over Wi-Fi after the first join — functional, but the flasher and wired upload are the primary paths.
+- Board settings: *ESP32S3 Dev Module*, PSRAM: *OPI PSRAM*, Flash: *16MB*, USB CDC On Boot: *Enabled* (full setup in [`firmware/README.md`](firmware/README.md)). Keeping CDC On Boot enabled keeps the browser flasher's Wi-Fi setup on the left `USB` port; disabling it moves that step to the right port.
+- Using a different panel than the BOM link? Try stock firmware first (`PANEL_STANDARD` covers most panels, including FM6124). Only if the panel stays completely dark, change `PANEL_PROFILE` in `config.h` (`PANEL_HIGHREFRESH`, `PANEL_FM6124`, `PANEL_ICN2038S`, `PANEL_MBI5124`, `PANEL_DP3246`). See [docs/panel-compatibility.md](docs/panel-compatibility.md).
+- To wipe stored Wi-Fi credentials, enable **Tools → Erase All Flash Before Sketch Upload** before uploading.
+- **ArduinoOTA** works over Wi-Fi after first join, though the browser flasher and wired upload are the primary paths.
 
 ### Want OSC / MIDI / Ableton control? Install the Audio edition
 
-OSC, network MIDI and audio-react ship in the **Audio** edition: open [patternflow.work/editions](https://patternflow.work/editions), pick Audio, and it installs from the browser over Wi-Fi with your patterns and settings intact — no rebuild, no secrets file, no cable. The [Ableton bridge](integrations/ableton/) and the [MIDI walk-through](docs/midi-ableton.md) start from there. (Building your own image with a different feature set is [docs/EDITIONS.md](docs/EDITIONS.md).)
+OSC, network MIDI and audio-react ship in the **Audio** edition. Open [patternflow.work/editions](https://patternflow.work/editions) and install Audio over Wi-Fi from your browser while keeping your patterns and settings (no rebuild, secrets file or cable needed). The [Ableton bridge](integrations/ableton/) and [MIDI walk-through](docs/midi-ableton.md) start from there. For custom feature builds, see [docs/EDITIONS.md](docs/EDITIONS.md).
 
 ## 9. Final Checks
 
-1. Slide the power bank into its compartment and connect it via the `J4` cable.
-2. The panel lights up with the default pattern (Origin) within a second or two.
-3. Turn all four knobs — each should visibly change the pattern.
-4. Press-click each encoder once; long-press **K4** (~1s) to enter pattern select, rotate to browse, long-press again to exit.
-5. Long-press **K1** for the global brightness mode; **K2** long-press shows the NETWORK screen (Wi-Fi state and IP address); **K3** long-press puts each knob's number on the panel.
-6. Power-cycle once and confirm it boots cleanly with no RESET press needed (see the GPIO0 note in Section 5 if it doesn't).
-7. All good? **Close the back panel**: hook the right edge in first, then press along the snap-fit until it clicks shut (shown at **09:11** in the [assembly video](https://youtu.be/J9C9bZgkNKs)). Press the knobs onto the shafts last.
+1. Slide the power bank into its compartment and connect the `J4` lead.
+2. Confirm the panel lights with Origin within 1–2 seconds.
+3. Turn all four knobs and confirm each changes the pattern.
+4. Click each encoder once. Long-press **K4** (~1s) to open pattern select, rotate to browse, long-press again to exit.
+5. Test the other long-press screens: **K1** for global brightness, **K2** for NETWORK (Wi-Fi status and IP), **K3** for knob numbers.
+6. Power-cycle once and confirm it boots cleanly without pressing RESET (see the GPIO0 note in Section 5 if it doesn't).
+7. **Close the back panel:** hook the right edge in first, then press along the snap-fit until it clicks shut (**09:11** in the [assembly video](https://youtu.be/J9C9bZgkNKs)). Press the four knobs onto the shafts last. If a knob feels loose, wrap a small strip of tape around the shaft first.
 
 ## 10. Known Issues & Design Notes
 
-- **Tight LED panel fit / bonded-seam gaps** — see the Section 4 bonding notes and Section 6 ([#169](https://github.com/engmung/Patternflow/issues/169)).
-- **USB-C input removed in v3.9.** A USB-C-powered v3.0 board ran normally for 20–30+ minutes, then smoked at a connector pin and destroyed the receptacle and surrounding power path ([#221](https://github.com/engmung/Patternflow/issues/221)). Whether that was a soldering defect on the tight-pitch THT pins or a structural limit of the part under the matrix's peak current was never settled — so the footprint came off the board instead of shipping an input that must not be populated. **Every build powers through the `J4` screw terminal** (Section 2); on a v3.0 board, leave `USB1`/`R1`/`R2` bare.
-- **C11 (1000µF bulk cap) retained** — Patternflow is power-bank-powered; the cap stabilizes the boot transient. Designing a desktop-USB derivative? Drop it to ≤50µF.
-- **GPIO0 left floating by design** — most modules don't need the pullup; if yours does, it's a one-resistor fix (Section 5 note, [#16](https://github.com/engmung/Patternflow/issues/16)).
-- **Encoder direction is handled in firmware** — the default suits the Bourns PEC11R; if your encoders read backwards, or one click moves two steps, fix it per knob on the device's `/knobs` page — no rebuild; `INVERT_ENCODER` in `config.h` is only the compile-time default.
-- **No LED-matrix bump trimming.** The enclosure recesses the panel's two alignment bumps, so the old nipper step ([#19](https://github.com/engmung/Patternflow/issues/19)) is gone. The design also gives you a snap-fit back panel and two wall-mount holes.
+- **Tight LED panel fit / bonded-seam gaps:** see the Section 4 bonding notes and Section 6 ([#169](https://github.com/engmung/Patternflow/issues/169)).
+- **USB-C power input removed in v3.9:** retired after a delayed connector-pin burnout on a USB-C-powered v3.0 board ([#221](https://github.com/engmung/Patternflow/issues/221); full details in Section 2). Every build powers through `J4`; on v3.0 boards, leave `USB1`, `R1` and `R2` unpopulated.
+- **C11 (1000µF bulk cap) retained:** stabilizes the boot transient on power-bank power. If designing a desktop-USB derivative, drop it to ≤50µF.
+- **GPIO0 left floating by design:** most modules boot fine without a pullup; if yours needs RESET on cold boot, add one 10k resistor (Section 5 note, [#16](https://github.com/engmung/Patternflow/issues/16)).
+- **Encoder direction is configurable in firmware:** defaults match Bourns PEC11R. If your encoders turn backwards or skip two steps per click, adjust per knob on `/knobs` without rebuilding (`INVERT_ENCODER` in `config.h` is only the compile-time default).
+- **No LED-matrix bump trimming:** the v3 enclosure recesses the panel's two alignment bumps, removing the old nipper step ([#19](https://github.com/engmung/Patternflow/issues/19)), and adds a snap-fit back panel and two wall-mount holes.
 
 ---
 
-**Device built? Now fill it.** The **[Pattern Guide](PATTERN_GUIDE.md)** covers everything that comes next — pulling community patterns onto your device over Wi-Fi (a few seconds, no cable), generating your own in Pattern Lab, verifying them on hardware, and sharing them back. The Arduino IDE route above stays for firmware development; see [`firmware/CUSTOM_PATTERNS.md`](firmware/CUSTOM_PATTERNS.md) for the low-level pattern format.
+Once the hardware works, see the **[Pattern Guide](PATTERN_GUIDE.md)** for adding community patterns over Wi-Fi, building your own in Pattern Lab and sharing them back. For low-level pattern code, see [`firmware/CUSTOM_PATTERNS.md`](firmware/CUSTOM_PATTERNS.md).
 
 *Licenses: firmware & web MIT; hardware & designs CC-BY-SA 4.0.*

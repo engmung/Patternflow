@@ -171,7 +171,7 @@ const en: GuideCopy = {
   flash: {
     num: "01",
     title: "Flash the ESP32",
-    lede: "The first time, put the board in download mode and flash the firmware. You usually need to open the flasher again to set up Wi-Fi.",
+    lede: "The first time, put the board in download mode and flash the firmware. For Wi-Fi, either set it up over USB right after or skip it and use the K2 hotspot once powered on.",
     steps: [
       {
         kicker: "The ESP32",
@@ -214,14 +214,14 @@ const en: GuideCopy = {
         extra: "flashButton",
       },
       {
-        kicker: "Wi-Fi",
-        title: "Press RST to set up Wi-Fi.",
+        kicker: "Wi-Fi (USB)",
+        title: "Set up Wi-Fi over USB, or skip it.",
         body: [
-          "No Wi-Fi prompt at the end? That's normal. The board hasn't restarted into Patternflow yet.",
-          "Close the dialog. Press RST once. Press Flash Patternflow again and pick the same port to open the Patternflow menu.",
-          "Choose Connect to Wi-Fi. Enter the network name exactly, including capitals. Type the password and press Connect.",
+          "You don't have to set up Wi-Fi over USB. You can skip this step and connect from your phone through the panel's K2 hotspot after powering on (last step of this chapter), which many people find easier.",
+          "To set it up over USB now: if no Wi-Fi prompt appeared, that's normal. Close the dialog, press RST once, click Flash Patternflow again and pick the same port to open the Patternflow menu. If it still doesn't show up, just skip ahead.",
+          "Choose Connect to Wi-Fi, enter your 2.4 GHz network name (case-sensitive) and password, then press Connect.",
         ],
-        warn: "Use 2.4 GHz. The ESP32 can't see 5 GHz. Still offline? Keep going. The last step in this chapter shows how to connect from your phone.",
+        warn: "2.4 GHz only. The ESP32 can't see 5 GHz networks. If the menu still doesn't appear or you prefer the hotspot, go straight to Power and connect with K2 instead.",
         extra: "wifiShots",
       },
       {
@@ -234,15 +234,15 @@ const en: GuideCopy = {
         note: "A red, squarish pattern comes on. That's Origin: the first pattern I ever made.",
       },
       {
-        kicker: "Still no Wi-Fi?",
-        title: "Hold K2 to check the connection.",
+        kicker: "Wi-Fi (hotspot)",
+        title: "Hold K2 to check Wi-Fi or join the hotspot.",
         body: [
-          "Hold K2, the top-left knob, for one second. CONNECTED and an address mean you're on Wi-Fi. Go on to the next chapter.",
-          "HOTSPOT and a name like patternflow-a1b2 on two lines mean the panel found no known network and started its own.",
-          "Join it on your phone or laptop with the password patternflow. Open http://192.168.4.1/. Your phone will say there's no internet. Stay connected.",
-          "On Wi-Fi, choose your network from the list. Enter its password and press Save. The panel shows JOINED and a new address or tells you why it couldn't connect.",
+          "Hold K2, the top-left knob, for one second. CONNECTED and an address mean you're already on Wi-Fi, so move on to the next chapter.",
+          "If you skipped USB Wi-Fi or it didn't connect, the panel starts its own network: two lines showing HOTSPOT and a name like patternflow-a1b2.",
+          "Join that network on your phone or laptop (password: patternflow) and open http://192.168.4.1/. Stay connected even if your phone says there's no internet.",
+          "On Wi-Fi, pick your 2.4 GHz network from the list, enter its password and press Save. The panel shows JOINED and its new address, or tells you why it couldn't connect.",
         ],
-        warn: "No status on K2 or no network in the list? The hotspot takes about 15 seconds to appear after power-on. Refresh the list or switch Wi-Fi off and on. Match the name on K2 exactly.",
+        warn: "No status on K2 or no network in the list? The hotspot takes about 15 seconds to appear after power-on. Refresh the list or switch Wi-Fi off and on, and match the name on K2 exactly.",
       },
     ],
   },
@@ -441,7 +441,7 @@ const ko: GuideCopy = {
   flash: {
     num: "01",
     title: "ESP32에 펌웨어 굽기",
-    lede: "처음 한 번은 다운로드 모드에서 펌웨어를 구워요. 와이파이 설정은 보통 설치 창을 다시 열어야 나와요.",
+    lede: "처음 한 번은 다운로드 모드에서 펌웨어를 구워요. 와이파이는 USB로 바로 설정해도 되고, 건너뛰고 전원을 켠 뒤 K2 핫스팟으로 연결해도 돼요.",
     steps: [
       {
         kicker: "ESP32",
@@ -481,14 +481,14 @@ const ko: GuideCopy = {
         extra: "flashButton",
       },
       {
-        kicker: "와이파이",
-        title: "RST를 눌러 와이파이를 설정해요.",
+        kicker: "와이파이 (USB)",
+        title: "USB로 설정하거나 건너뛰세요.",
         body: [
-          "보통 와이파이를 묻지 않고 설치가 끝나요. 보드가 아직 패턴플로우로 다시 켜지기 전이라 그래요.",
-          "창을 닫고 RST를 한 번 눌러요. Flash Patternflow를 다시 누르고 같은 포트를 고르면 패턴플로우 메뉴가 열려요.",
-          "Connect to Wi-Fi를 골라요. 대소문자를 구분해 네트워크 이름을 정확히 입력해요. 비밀번호를 넣고 Connect를 눌러요.",
+          "ESP32를 USB로 연결해 와이파이를 넣지 않아도 돼요. 이 단계를 건너뛰고 전원을 켠 뒤 K2를 길게 눌러 뜨는 핫스팟으로 폰에서 연결하는 게 더 편할 수도 있으니 원하는 쪽으로 하세요.",
+          "USB로 바로 설정하려면 설치 뒤 와이파이 창이 안 떠도 정상이에요. 창을 닫고 RST를 한 번 누른 뒤 Flash Patternflow를 다시 눌러 같은 포트를 고르면 패턴플로우 메뉴가 열려요. 그렇게 해도 메뉴가 안 나오면 그냥 다음 단계로 넘어가면 돼요.",
+          "Connect to Wi-Fi를 고르고 대소문자를 구분해 2.4 GHz 네트워크 이름과 비밀번호를 입력한 뒤 Connect를 누르세요.",
         ],
-        warn: "2.4 GHz만 돼요. ESP32는 5 GHz를 못 찾아요. 연결이 안 돼도 일단 넘어가요. 이 장의 마지막 단계에서 폰으로 연결해요.",
+        warn: "2.4 GHz만 지원하며 5 GHz는 못 찾아요. 그렇게 해도 안 나오거나 번거로우면 바로 다음 전원 단계로 넘어가 K2 핫스팟으로 연결하세요.",
         extra: "wifiShots",
       },
       {
@@ -501,15 +501,15 @@ const ko: GuideCopy = {
         note: "빨간 네모네모한 패턴이 켜진다. Origin, 내가 처음 만든 패턴이다.",
       },
       {
-        kicker: "아직 와이파이가 없다면",
-        title: "K2를 꾹 눌러 확인해요.",
+        kicker: "와이파이 (핫스팟)",
+        title: "K2를 꾹 눌러 확인하거나 핫스팟으로 연결해요.",
         body: [
-          "왼쪽 위 K2를 1초간 눌러요. CONNECTED와 주소가 뜨면 와이파이에 연결됐어요. 다음 장으로 가요.",
-          "HOTSPOT과 patternflow-a1b2 같은 이름이 두 줄로 뜨나요? 저장한 네트워크를 찾지 못해 패널에 핫스팟이 켜진 거예요.",
-          "폰이나 노트북에서 그 이름을 골라요. 비밀번호는 patternflow예요. http://192.168.4.1/ 을 열어요. 인터넷이 없다고 떠도 연결을 유지해요.",
-          "Wi-Fi 페이지의 목록에서 내 네트워크를 골라요. 비밀번호를 넣고 Save를 누르면 패널에 JOINED와 새 주소가 떠요. 연결이 안 되면 이유가 떠요.",
+          "왼쪽 위 K2를 1초간 누르세요. CONNECTED와 주소가 뜨면 이미 와이파이에 연결된 상태라 다음 장으로 넘어가면 돼요.",
+          "USB 와이파이 설정을 건너뛰었거나 연결이 안 됐다면 패널에 자체 핫스팟이 켜져요. 화면에 HOTSPOT과 patternflow-a1b2 같은 이름이 두 줄로 표시돼요.",
+          "폰이나 노트북에서 그 이름에 연결하고(비밀번호: patternflow) http://192.168.4.1/ 을 여세요. 인터넷이 없다고 떠도 연결을 유지하면 돼요.",
+          "Wi-Fi 페이지 목록에서 내 2.4 GHz 네트워크를 고르고 비밀번호를 넣은 뒤 Save를 누르면 패널에 JOINED와 새 주소가 떠요. 연결이 안 되면 이유가 표시돼요.",
         ],
-        warn: "K2나 폰에 안 뜨나요? 핫스팟은 전원을 켜고 15초쯤 지나야 떠요. 목록을 새로 고치거나 와이파이를 껐다 켜요. K2에 뜬 이름과 정확히 같은 걸 찾아요.",
+        warn: "K2나 폰에 안 뜨나요? 핫스팟은 전원을 켜고 15초쯤 지나야 떠요. 목록을 새로 고치거나 와이파이를 껐다 켜고 K2에 뜬 이름과 정확히 같은 걸 고르세요.",
       },
     ],
   },
