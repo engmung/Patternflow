@@ -6,7 +6,7 @@ import type { ComponentProps } from "react";
 import { pagePath, placeAnchor } from "../pages";
 import { useGuideStore, type GuideLang, type GuideScreen } from "../store";
 
-// A way from one page of the guide to another: the hub's three choices, a
+// A way from one page of the guide to another: the hub's four choices, a
 // guide's way back to the hub, the way on at its end, the language switch.
 //
 // It is a real link (its address is right for a new tab, a copied link, a
@@ -34,31 +34,32 @@ type Props = Omit<ComponentProps<typeof Link>, "href"> & {
   lang: GuideLang;
   /** Land on the step the reader is on now (the language switch). */
   keepPlace?: boolean;
+  /** A saved position, including the leading #, also usable in a new tab. */
+  anchor?: string;
 };
 
-export default function GuideLink({ to, lang, keepPlace, onNavigate, ...rest }: Props) {
+export default function GuideLink({ to, lang, keepPlace, anchor = "", onNavigate, ...rest }: Props) {
   const router = useRouter();
-  const href = pagePath(to, lang);
+  // A long press, a copied address and a new tab all use href without
+  // running onNavigate. Only the step changes this string as we scroll.
+  const place = useGuideStore((s) =>
+    keepPlace && s.page === to ? placeAnchor(s.scene, s.step, s.cardIn) : anchor,
+  );
+  const href = pagePath(to, lang) + place;
   return (
     <Link
       href={href}
       {...rest}
       onNavigate={(e) => {
         onNavigate?.(e);
-        const s = useGuideStore.getState();
-        const target = keepPlace ? href + placeAnchor(s.scene, s.step, s.cardIn) : href;
-        if (reducedMotion()) {
-          // Nothing leaves: straight there (by hand only when the address is not the link's own).
-          if (target !== href) {
-            e.preventDefault();
-            router.push(target);
-          }
-          return;
-        }
-        e.preventDefault();
-        s.leaveFor(to);
         window.clearTimeout(pending);
-        pending = window.setTimeout(() => router.push(target), LEAVE_MS);
+        if (reducedMotion()) return;
+        e.preventDefault();
+        useGuideStore.getState().leaveFor(to);
+        pending = window.setTimeout(() => {
+          // Back or another step during the fade cancels the trip.
+          if (useGuideStore.getState().leaving === to) router.push(href);
+        }, LEAVE_MS);
       }}
     />
   );

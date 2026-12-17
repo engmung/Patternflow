@@ -250,6 +250,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* The real community's card overlays, knob bars and deck transitions. */
+  .root [data-pc-card] *,
+  .root .dock * {
+    transition: none;
+  }
   .note {
     animation: none;
   }

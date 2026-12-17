@@ -28,6 +28,26 @@ button.promptButton {
   gap: 6px;
 }
 
+.guideCode {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  resize: none;
+  border: 0;
+  padding: 8px 12px;
+  color: #e7e3db;
+  background: #1e1e1e;
+  font: 14px/22px var(--font-jetbrains), monospace;
+  tab-size: 2;
+  color-scheme: dark;
+}
+
+.guideCode:focus-visible {
+  outline: 2px solid #ff8357;
+  outline-offset: -2px;
+}
+
 /* Under the bar while a typed @matrix line waits for the editor to lose
    focus, or when the Lab cannot read it. */
 .matrixNote {

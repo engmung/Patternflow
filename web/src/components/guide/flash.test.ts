@@ -37,8 +37,13 @@ describe("Play 01 Flash", () => {
   it("powers on at step 6 — the stage's reassembly keys on it — through the power cable only", () => {
     expect(flash.flatMap((s, i) => (s.power ? [i] : []))).toEqual([6, 7]);
     expect(flash[6]).toMatchObject({ esp: 0 });
-    expect(COPY.en.flash.steps[6].title).toBe("Back in. Power on.");
-    expect(COPY.ko.flash.steps[6].title).toBe("다시 꽂고, 전원.");
+    expect(COPY.en.flash.steps[6].title).toBe("Seat the ESP32 and power up.");
+    expect(COPY.ko.flash.steps[6].title).toBe("ESP32를 꽂고 전원을 켜요.");
+    for (const lang of langs) {
+      const [disconnect, power] = COPY[lang].flash.steps[6].body;
+      expect(disconnect).toMatch(lang === "en" ? /^Unplug the USB cable/ : /^USB 케이블을 빼요/);
+      expect(power).toContain("J4");
+    }
     expect(COPY.en.flash.steps[6].body.join(" ")).toMatch(/never through the ESP32's USB ports/);
     expect(COPY.ko.flash.steps[6].body.join(" ")).toMatch(/USB 포트로 넣지 않아요/);
   });

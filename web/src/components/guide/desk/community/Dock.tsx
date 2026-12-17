@@ -21,7 +21,7 @@ const buildExpectedS = (n: number) => Math.ceil(6 + 1.5 * Math.max(1, n));
 
 type Drag = { index: number; startX: number; dx: number; step: number; overTrash: boolean };
 
-export default function Dock() {
+export default function Dock({ inert }: { inert: boolean }) {
   const deck = usePractice((s) => s.deck);
   const build = usePractice((s) => s.build);
   const builtN = usePractice((s) => s.builtN);
@@ -164,6 +164,7 @@ export default function Dock() {
   return (
     <div
       className={`${cs.deckDock} ${ps.dock}`}
+      inert={inert}
       data-dragging={drag !== null}
       data-settling={settling}
       data-dropping={dropping}

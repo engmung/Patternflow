@@ -1,8 +1,9 @@
-// The stage's files by address, and nothing else. Nothing is imported here,
-// three.js least of all, so the page can start fetching them before the
-// stage's code has arrived (world/GuideWorld). What each file is and where
-// it comes from: parts.ts (the device's four), geometry.ts (the LED panel),
-// build/layout.ts (the Build stage's two).
+import { DRACO_URL } from "@/lib/draco";
+
+// The stage's files by address. Keep three.js out of this module so the page
+// can start fetching them before the stage's code arrives (world/GuideWorld).
+// The files are described in parts.ts (the device's four), geometry.ts
+// (the LED panel) and build/layout.ts (the Build stage's two).
 
 /**
  * The official case model's LED panel, "l", the one part of that file the
@@ -29,6 +30,8 @@ export const PLATES_URL = "/guide/build/plates.glb";
 /** The Build stage's own two, as it loads them (build/BuildStage.tsx). */
 export const BUILD_MODELS = [SPLIT_URL, PLATES_URL];
 
-export const DRACO_URL = "https://www.gstatic.com/draco/versioned/decoders/1.5.7/";
-/** What the models' decoder fetches from there in a browser with WebAssembly (three's DRACOLoader). */
-export const DRACO_FILES = [`${DRACO_URL}draco_wasm_wrapper.js`, `${DRACO_URL}draco_decoder.wasm`];
+export { DRACO_URL };
+// Match DRACOLoader's choice so we only preload what the browser will use.
+export const DRACO_FILES = typeof WebAssembly === "object"
+  ? [`${DRACO_URL}draco_wasm_wrapper.js`, `${DRACO_URL}draco_decoder.wasm`]
+  : [`${DRACO_URL}draco_decoder.js`];

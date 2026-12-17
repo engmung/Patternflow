@@ -1,0 +1,115 @@
+.pad {
+  --hot: var(--g-led-fixed);
+  min-width: 0;
+  margin: 18px 0;
+  padding: 0;
+  border: 0;
+  pointer-events: auto;
+}
+.pad legend {
+  padding: 0 0 6px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--g-ink-2);
+}
+.pad legend b {
+  margin-right: 8px;
+  font: 600 14px var(--g-num);
+  color: var(--hot);
+}
+.pad > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.pad label {
+  position: relative;
+  border-radius: 9px;
+  border: 1px solid #47443f;
+  background: #22211e;
+  padding: 5px 12px 0;
+  min-height: 52px;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 550;
+  color: var(--g-ink);
+}
+.pad label span {
+  font-family: var(--g-num);
+  color: #ff946e;
+  margin-right: 5px;
+}
+.pad label:is([data-turning], :hover, :focus-within) {
+  background: #34261f;
+  border-color: var(--hot);
+}
+.pad:disabled {
+  opacity: 0.55;
+}
+.pad input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  border: 0;
+  padding: 18px 11px 0;
+  width: 100%;
+  height: 100%;
+  cursor: ew-resize;
+  border-radius: inherit;
+  background: transparent;
+  touch-action: pan-y;
+}
+.pad input:focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: 1px;
+}
+.pad input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--hot) var(--at, 0%), #5a564e var(--at, 0%));
+}
+.pad input::-moz-range-track {
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--hot) var(--at, 0%), #5a564e var(--at, 0%));
+}
+.pad input::-webkit-slider-thumb {
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  margin-top: -6.5px;
+  border-radius: 50%;
+  background: var(--hot);
+  border: 3px solid #f6e9d8;
+  box-shadow: 0 1px 4px #000b;
+}
+.pad input::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--hot);
+  border: 3px solid #f6e9d8;
+  box-shadow: 0 1px 4px #000b;
+}
+@media (max-width: 899px) {
+  .pad {
+    margin-block: 10px 14px;
+  }
+  .pad label {
+    min-height: 48px;
+    padding-inline: 10px;
+  }
+}
+@media (forced-colors: active) {
+  .pad input {
+    appearance: auto;
+  }
+}
+
+.offline {
+  color: var(--g-ink-2);
+  font-size: 16px;
+  line-height: 1.5;
+  margin-block: 12px;
+}

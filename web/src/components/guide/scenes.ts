@@ -38,6 +38,7 @@ export type ViewName =
   | "screenKnobs"
   | "knobs"
   | "esp"
+  | "espMic"
   | "espPorts"
   | "espButtons"
   | "wide"
@@ -220,8 +221,8 @@ export const SCENES: SceneDef[] = [
     steps: [
       // 0 — four knobs, numbered from the top right
       { ...base, view: "knobs", mode: "run", labels: true },
-      // 1 — turn
-      { ...base, view: "screenKnobs", mode: "run", labels: true, demo: turnAll, period: 4800 },
+      // 1 — turn. On a phone keep the four knobs under the same fingertips.
+      { ...base, view: "screenKnobs", narrowView: "knobs", mode: "run", labels: true, demo: turnAll, period: 4800 },
       // 2 — click
       {
         ...base,
@@ -410,6 +411,11 @@ export function scenesOf(page: GuideScreen): SceneDef<AnyStep>[] {
 /** A scene of the page the reader is on (or of `page`). */
 export function sceneById(id: string, page: GuideScreen = useGuideStore.getState().page): SceneDef<AnyStep> | undefined {
   return scenesOf(page).find((s) => s.id === id);
+}
+
+/** A long press in the close-up can open a menu that uses the whole panel. */
+export function playView(view: ViewName, menuOpen: boolean): ViewName {
+  return view === "knobs" && menuOpen ? "screenKnobs" : view;
 }
 
 /** A step of the Make guide's script (clamped into its scene; the opening's for an unknown scene). */

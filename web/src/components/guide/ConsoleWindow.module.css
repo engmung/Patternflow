@@ -26,6 +26,7 @@
 
 .opener {
   appearance: none;
+  position: relative;
   display: block;
   width: 100%;
   margin: 0;
@@ -91,8 +92,23 @@
   }
 }
 .opener:focus-visible {
-  outline: 2px solid var(--cw-led);
-  outline-offset: 4px;
+  outline: 3px solid #ff936c;
+  outline-offset: 3px;
+}
+.opener[aria-busy="true"] {
+  cursor: wait;
+}
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  border-radius: inherit;
+  color: var(--cw-ink);
+  background: var(--cw-chrome);
+  font: 500 15px/1.5 var(--pf-sans, system-ui, sans-serif);
+  text-align: center;
 }
 /* It has left the card while it floats. */
 .opener[data-lifted="1"] {
@@ -430,8 +446,8 @@
     0 4px 16px rgba(0, 0, 0, 0.4);
 }
 .big .tabs {
-  height: 36px;
-  padding: 0 10px 0 14px;
+  height: 48px;
+  padding: 0 4px 0 14px;
 }
 .big .lights {
   gap: 7px;
@@ -481,8 +497,9 @@
   appearance: none;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  flex: none;
+  width: var(--close-size, 44px);
+  height: var(--close-size, 44px);
   margin: 0;
   padding: 0;
   border: 1px solid var(--cw-hair-2);
@@ -496,8 +513,8 @@
     background 0.2s;
 }
 .close svg {
-  width: 14px;
-  height: 14px;
+  width: 45%;
+  height: 45%;
 }
 .close:hover {
   color: var(--cw-ink);
@@ -505,8 +522,8 @@
   background: rgba(255, 106, 61, 0.14);
 }
 .close:focus-visible {
-  outline: 2px solid var(--cw-led);
-  outline-offset: 2px;
+  outline: 3px solid #ff936c;
+  outline-offset: -3px;
 }
 
 .phoneScale {
@@ -524,6 +541,7 @@
 }
 .big .phoneTop {
   height: var(--top);
+  overflow: visible;
   border-radius: 40px 40px 0 0;
 }
 .big .status {
@@ -558,7 +576,18 @@
   height: 38px;
   font-size: 14px;
 }
+/* The scaled phone leaves a 44px target beside the address. On a short,
+   wide screen it fits beside the whole phone instead. */
+@media (min-width: 440px) and (max-height: 600px) {
+  .big .phoneBar .close {
+    position: absolute;
+    top: 0;
+    left: calc(100% + var(--close-size) / 4);
+    background: var(--cw-chrome);
+  }
+}
 .phoneView {
+  position: relative;
   flex: none;
   overflow: hidden;
   background: var(--cw-page);
@@ -575,6 +604,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .opener,
+  .window,
+  .phone,
+  .openChip,
+  .backdrop,
+  .close {
+    transition: none;
+  }
   .lift,
   .layer[data-shown="1"] .lift {
     transition: opacity 0.18s ease;

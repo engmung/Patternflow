@@ -248,7 +248,8 @@ type Props = { narrow: boolean; reducedMotion: boolean; ao: boolean; dof: boolea
 
 export default memo(function StagePost({ narrow, reducedMotion, ao, dof }: Props) {
   const tier = useTier();
-  const q = settingsFor(tier, narrow);
+  const build = useGuideStore((s) => s.page === "build");
+  const q = settingsFor(tier, narrow, build);
   const effects: JSX.Element[] = [];
   if (q.ao && ao) {
     effects.push(

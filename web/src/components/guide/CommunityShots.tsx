@@ -17,6 +17,8 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useGuideStore, type GuideLang } from "./store";
+import ShotZoom from "./ui/ShotZoom";
+import zoom from "./ui/ShotZoom.module.css";
 import styles from "./CommunityShots.module.css";
 
 /** Where the control is, as fractions of the image (community_shots.py prints these). */
@@ -358,6 +360,11 @@ export default function CommunityShots({ lang, step }: { lang: GuideLang; step: 
 
   const rootRef = useRef<HTMLElement>(null);
   const [index, setIndex] = useState(0);
+  const [held, setHeld] = useState(false);
+  const select = (next: number) => {
+    setHeld(true);
+    setIndex(next);
+  };
   const [visible, setVisible] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -369,11 +376,14 @@ export default function CommunityShots({ lang, step }: { lang: GuideLang; step: 
   const [wasOnStage, setWasOnStage] = useState(onStage);
   if (wasOnStage !== onStage) {
     setWasOnStage(onStage);
-    if (!onStage) setIndex(0);
+    if (!onStage) {
+      setIndex(0);
+      setHeld(false);
+    }
   }
 
   const active = n ? index % n : 0;
-  const running = n > 1 && onStage && visible && !hovered && !focused && !reduced;
+  const running = n > 1 && onStage && visible && !held && !hovered && !focused && !reduced;
 
   useEffect(() => {
     const el = rootRef.current;
@@ -442,6 +452,8 @@ export default function CommunityShots({ lang, step }: { lang: GuideLang; step: 
             }}
           />
         ))}
+        <ShotZoom lang={lang} src={`${BASE}${on.file}.webp`} alt={on.alt[lang]} title={on.title} caption={on[lang]}
+          rings={on.rings} index={active} count={n} select={select} />
       </div>
 
       <figcaption className={styles.caption}>
@@ -450,17 +462,21 @@ export default function CommunityShots({ lang, step }: { lang: GuideLang; step: 
             <button
               key={`${s.file}:${i}`}
               type="button"
-              className={styles.dot}
+              className={zoom.dot}
               data-on={i === active ? "1" : "0"}
               data-done={i < active ? "1" : "0"}
               aria-label={`${ui.step} ${i + 1}: ${s.title}`}
               aria-current={i === active ? "step" : undefined}
-              onClick={() => setIndex(i)}
+              onClick={() => select(i)}
             >
               <span>{i + 1}</span>
             </button>
           ))}
-          <span className={styles.where}>{on.where[lang]}</span>
+          <span className={styles.where}>
+            {shots.map((s, i) => (
+              <span key={i} aria-hidden={i !== active}>{s.where[lang]}</span>
+            ))}
+          </span>
         </div>
         {/* Every caption in one grid cell: the block is as tall as the longest. */}
         <div className={styles.texts} aria-live={running ? "off" : "polite"}>

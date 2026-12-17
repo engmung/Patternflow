@@ -79,10 +79,10 @@ export const AUDIO_SCENES: SceneDef[] = [
       // 1 — the ESP32 comes out, at its own pace once the card is up (micLiftStep)
       { ...bench, view: "esp", espTags: [] },
       // 2 — five leads, four places, on the module's top side
-      { ...bench, view: "esp", espTags: [], dwell: 1.4 },
+      { ...bench, view: "espMic", espTags: [], dwell: 1.4 },
       // 3 — the right port (UART) stays empty: it shares TX and RX with the microphone.
-      // Both ports are named, and UART is the marked one (micPortStep)
-      { ...bench, view: "espPorts", espTags: ["usb", "uart"] },
+      // UART gets its own warning under the port (stage/MicLabels).
+      { ...bench, view: "espPorts", espTags: ["usb"] },
       // 4 — back on its pins, power on (micReseatStep); console, Audio, Microphone
       { ...audio, view: "wide", mode: "run", wifi: "device" },
       // 5 — the mapping, saved on the board: a box a knob
@@ -123,11 +123,12 @@ export function micLiftStep(page: string, scene: string, step: number) {
   return page === "audio" && scene === "mic" && step === 1;
 }
 
-/**
- * "Leave the right port empty.": mic, step 3. The port this card is about is
- * UART, so that is the tag the stage marks (stage/KitFx.tsx); everywhere else
- * the marked port is USB, the one the cable goes into.
- */
+/** The header pins in the wiring photo. */
+export function micWireStep(page: string, scene: string, step: number) {
+  return page === "audio" && scene === "mic" && step === 2;
+}
+
+/** With the microphone wired, the right port stays empty. */
 export function micPortStep(page: string, scene: string, step: number) {
   return page === "audio" && scene === "mic" && step === 3;
 }

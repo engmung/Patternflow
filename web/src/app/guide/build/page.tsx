@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import GuideExperience from "@/components/guide/GuideExperience";
+import BuildGuide from "@/components/guide/build/BuildGuide";
 import { guideMetadata } from "@/components/guide/meta";
 import { BomProvider } from "@/components/guide/build/BomContext";
 import { readBom } from "@/components/guide/build/bom.server";
@@ -14,7 +14,7 @@ export const dynamic = "force-static";
 export default function GuideBuildPage() {
   return (
     <BomProvider rows={readBom()}>
-      <GuideExperience lang="en" page="build" />
+      <BuildGuide lang="en" />
     </BomProvider>
   );
 }

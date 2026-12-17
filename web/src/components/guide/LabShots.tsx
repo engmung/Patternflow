@@ -18,6 +18,8 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useGuideStore, type GuideLang } from "./store";
+import ShotZoom from "./ui/ShotZoom";
+import zoom from "./ui/ShotZoom.module.css";
 import styles from "./LabShots.module.css";
 
 type ShotId =
@@ -362,13 +364,18 @@ export default function LabShots({ lang, step }: { lang: GuideLang; step: number
   const ui = UI[lang];
 
   const [index, setIndex] = useState(0);
+  const [held, setHeld] = useState(false);
+  const select = (next: number) => {
+    setHeld(true);
+    setIndex(next);
+  };
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const reduced = useSyncExternalStore(subscribeReducedMotion, getReducedMotion, getReducedMotionServer);
   const onStage = useGuideStore((s) => s.page === "make" && s.scene === "lab" && s.step === step);
 
   const active = n ? index % n : 0;
-  const running = onStage && n > 1 && !hovered && !focused && !reduced;
+  const running = onStage && n > 1 && !held && !hovered && !focused && !reduced;
 
   // Off stage it goes back to its first screen, so a reader who comes to it
   // sees the sequence from the start. Adjusted while rendering (React's
@@ -376,10 +383,13 @@ export default function LabShots({ lang, step }: { lang: GuideLang; step: number
   const [wasOnStage, setWasOnStage] = useState(onStage);
   if (wasOnStage !== onStage) {
     setWasOnStage(onStage);
-    if (!onStage) setIndex(0);
+    if (!onStage) {
+      setIndex(0);
+      setHeld(false);
+    }
   }
 
-  // One timeout per screen, so a click restarts the clock on the new screen.
+  // A screen picked by hand stays put until the reader leaves this step.
   useEffect(() => {
     if (!running) return;
     const ms = STEP_MS + (active === n - 1 ? LAST_HOLD_MS : 0);
@@ -455,6 +465,9 @@ export default function LabShots({ lang, step }: { lang: GuideLang; step: number
         ))}
         {/* Keyed by screen, so it comes in again with each one. */}
         {ringStyle && <span key={active} className={styles.ring} style={ringStyle} aria-hidden="true" />}
+        <ShotZoom lang={lang} src={BASE + cur.src} alt={words.alt[lang]} title={words.title} caption={words[lang]}
+          rings={cur.ring ? [{ x: cur.ring[0] / 100, y: cur.ring[1] / 100, w: cur.ring[2] / 100, h: cur.ring[3] / 100 }] : []}
+          index={active} count={n} select={select} />
       </div>
 
       <figcaption className={styles.caption}>
@@ -464,12 +477,12 @@ export default function LabShots({ lang, step }: { lang: GuideLang; step: number
               <button
                 key={id}
                 type="button"
-                className={styles.dot}
+                className={zoom.dot}
                 data-on={i === active ? "1" : "0"}
                 data-done={i < active ? "1" : "0"}
                 aria-label={`${ui.step} ${i + 1}: ${WORDS[id].title}`}
                 aria-current={i === active ? "step" : undefined}
-                onClick={() => setIndex(i)}
+                onClick={() => select(i)}
               >
                 <span>{i + 1}</span>
               </button>

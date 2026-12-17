@@ -16,6 +16,7 @@ import { knobMaterial, plaMaterial, tunePcbMaterials } from "./look/materials";
 import { readPanelGlow } from "./look/panelGlow";
 import { getSim, useGuideStore } from "../store";
 import { stepOf } from "../scenes";
+import { syncPlayPad } from "../ui/playPad";
 import { micLiftStep, micReseatStep } from "../scenes/audio";
 import { knobIsTurned } from "../hubKnob";
 import {
@@ -41,9 +42,11 @@ import {
 } from "./parts";
 import KitFx from "./KitFx";
 import { kitPress } from "./hand";
-import { kitState } from "../timing";
+import { grabKnob } from "./knobDrag";
+import { buildClock, kitState } from "../timing";
+import { beatIndex } from "./build/beats";
 import { devkitMaterials } from "./kitMaterials";
-import { forgetPillSize, NO_POINTER, placeTag } from "./tags";
+import { forgetPillSize, NO_POINTER, pillSize, placeTag, screenY } from "./tags";
 import { VIEWS } from "./views";
 
 // The Patternflow in the guide, put together from four files (parts.ts): the
@@ -161,7 +164,7 @@ const caseMaterial = () => plaMaterial();
 /** How fast the panel dies when its power is cut: the time to fall to a third, seconds. A supply's capacitors, not a fade — but not a cut frame either. */
 const POWER_OFF_S = 0.11;
 
-export default function Device() {
+export default function Device({ reducedMotion }: { reducedMotion: boolean }) {
   const [ledGltf, caseGltf, pcbGltf, kitGltf] = useGLTF(DEVICE_MODELS, DRACO_URL);
   const scene = useMemo(() => {
     const root = new THREE.Group();
@@ -379,29 +382,15 @@ export default function Device() {
   const overButton = useRef<THREE.Object3D | null>(null);
 
   // ── knobs under the pointer ────────────────────────────────────────────────
-  const drag = useRef<{
-    knob: number;
-    cx: number;
-    cy: number;
-    lastAngle: number;
-    accum: number;
-    turned: boolean;
-  } | null>(null);
+  const drag = useRef<ReturnType<typeof grabKnob> | null>(null);
   const canvas = useThree((st) => st.gl.domElement);
-  // Where the stage's DOM goes (the knob tags are there): the element its
-  // pointer events are read from.
+  // Keep each tag beside the canvas. When pointer events connect to the
+  // outer div, drei otherwise unmounts four DOM roots during React's commit.
+  const tagPortal = useMemo(() => ({ current: canvas.parentElement ?? canvas }), [canvas]);
   const surface = useThree((st) => (st.events.connected as HTMLElement | null | undefined) ?? st.gl.domElement);
 
-  // A finger on a knob turns it; anywhere else it scrolls the page. Holding a
-  // scroll back takes a touch listener that can cancel, and the browser waits
-  // for the page's script before it scrolls wherever such a listener is: not
-  // under the element under the finger, but anywhere in that element's box.
-  // On the window, and then on the stage, which fills the screen, that was
-  // every scroll of the page, over the cards too, and on a phone each one
-  // waited for the frame the stage was drawing. So the listener is on four
-  // small discs of the page instead, one over each knob's hit disc, moved
-  // with it every frame (below). A touch there reaches the stage as before
-  // (the Canvas reads pointers by their place on the screen, GuideCanvas).
+  // Only the four discs over the knobs take a touch away from scrolling.
+  // Keep each one over its hit disc as the camera moves (below).
   const zones = useMemo(
     () =>
       [0, 1, 2, 3].map(() => {
@@ -417,7 +406,7 @@ export default function Device() {
           height: `${ZONE_PX}px`,
           borderRadius: "50%",
           transformOrigin: "0 0",
-          touchAction: "pan-y",
+          touchAction: "none",
           visibility: "hidden",
         });
         return el;
@@ -425,77 +414,45 @@ export default function Device() {
     [],
   );
   useEffect(() => {
-    // Pointer events come before their touch events, so by touchstart the
-    // knob has already been taken (onPointerDown).
-    const holdTouch = (e: TouchEvent) => {
-      if (drag.current && e.cancelable) e.preventDefault();
-    };
-    for (const z of zones) {
-      if (!z) continue;
-      surface.appendChild(z);
-      z.addEventListener("touchstart", holdTouch, { passive: false });
-      z.addEventListener("touchmove", holdTouch, { passive: false });
-    }
+    for (const z of zones) if (z) surface.appendChild(z);
     return () => {
-      for (const z of zones) {
-        if (!z) continue;
-        z.removeEventListener("touchstart", holdTouch);
-        z.removeEventListener("touchmove", holdTouch);
-        z.remove();
-      }
+      for (const z of zones) z?.remove();
     };
   }, [zones, surface]);
 
   useEffect(() => {
-    const sim = getSim();
-    const onMove = (e: PointerEvent) => {
+    const onMove = (e: PointerEvent) => drag.current?.move(e);
+    const end = (cancelled: boolean, pointerId?: number) => {
       const d = drag.current;
-      if (!d) return;
-      const dx = e.clientX - d.cx;
-      const dy = e.clientY - d.cy;
-      if (dx * dx + dy * dy < 100) return;
-      const angle = Math.atan2(dy, dx);
-      let delta = angle - d.lastAngle;
-      while (delta < -Math.PI) delta += Math.PI * 2;
-      while (delta > Math.PI) delta -= Math.PI * 2;
-      d.lastAngle = angle;
-      d.accum += (delta / (Math.PI * 2)) * PATTERN_DETENTS_PER_TURN;
-      const whole = Math.trunc(d.accum);
-      if (whole !== 0) {
-        if (!d.turned) {
-          // It was a turn all along, not a press.
-          d.turned = true;
-          sim.cancel(d.knob);
-        }
-        d.accum -= whole;
-        sim.turn(d.knob, whole);
-        useGuideStore.getState().setHandsOn(true);
-      }
-    };
-    const onUp = () => {
+      if (d && pointerId !== undefined && d.pointerId !== pointerId) return;
       kitPress.boot = kitPress.rst = false;
-      const d = drag.current;
       if (!d) return;
-      if (!d.turned) sim.release(d.knob);
       drag.current = null;
+      d.end(cancelled);
       document.body.style.cursor = "";
     };
-    // A gesture the browser took over (a scroll, say) was never a click.
-    const onCancel = () => {
-      kitPress.boot = kitPress.rst = false;
-      const d = drag.current;
-      if (!d) return;
-      sim.cancel(d.knob);
-      drag.current = null;
-      document.body.style.cursor = "";
+    const onUp = (e: PointerEvent) => end(false, e.pointerId);
+    const onCancel = (e: PointerEvent) => end(true, e.pointerId);
+    const onLost = (e: PointerEvent) => {
+      if (e.target === drag.current?.surface) onCancel(e);
     };
+    const cancel = () => end(true);
+    const stop = useGuideStore.subscribe((s, before) => {
+      if (s.page !== before.page || s.scene !== before.scene || s.step !== before.step || s.leaving !== before.leaving) cancel();
+    });
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("lostpointercapture", onLost);
+    window.addEventListener("blur", cancel);
     return () => {
+      stop();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("lostpointercapture", onLost);
+      window.removeEventListener("blur", cancel);
+      cancel();
     };
   }, []);
 
@@ -516,6 +473,7 @@ export default function Device() {
   };
 
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
+    if (drag.current || e.nativeEvent.button !== 0) return;
     const button = buttonUnder(e);
     if (button) {
       e.stopPropagation();
@@ -535,16 +493,14 @@ export default function Device() {
     const rect = canvas.getBoundingClientRect();
     const cx = (world.x * 0.5 + 0.5) * rect.width + rect.left;
     const cy = (-world.y * 0.5 + 0.5) * rect.height + rect.top;
-    drag.current = {
-      knob,
-      cx,
-      cy,
-      lastAngle: Math.atan2(e.nativeEvent.clientY - cy, e.nativeEvent.clientX - cx),
-      accum: 0,
-      turned: false,
-    };
-    getSim().press(knob);
-    useGuideStore.getState().setHandsOn(true);
+    const sim = getSim();
+    const state = useGuideStore.getState();
+    if (!state.handsOn) {
+      // Pausing a demo midway through a hold also pauses its release.
+      sim.releaseAll();
+      state.setHandsOn(true);
+    }
+    drag.current = grabKnob(sim, knob, cx, cy, e.nativeEvent);
     document.body.style.cursor = "grabbing";
   };
 
@@ -589,8 +545,9 @@ export default function Device() {
     downKey: ["", "", "", ""],
     downRun: [false, false, false, false],
   });
-  // The Build guide's Replay, as last seen (the DevKit's seating plays again).
-  const replaySeen = useRef(useGuideStore.getState().replay);
+  // Where the reader entered the DevKit's seating step from, including a
+  // direct link or a map jump (the previous step need not have played).
+  const previous = useRef({ build: undefined as string | undefined, replay: useGuideStore.getState().replay });
   const size = useThree((st) => st.size);
   // The knobs' top centres, world units (the stage's model group: geometry.ts).
   const knobTops = useMemo(() => [0, 1, 2, 3].map((i) => modelToWorld(knobWorldCenter(i, "model"))), []);
@@ -602,9 +559,17 @@ export default function Device() {
     // let the timed motions below jump on it.
     const dt = Math.min(rawDt, 0.1);
     const sim = getSim();
-    const { scene: sceneId, step, page, cardIn, replay } = useGuideStore.getState();
-    const s = stepOf(sceneId, step);
+    const { scene: sceneId, step, page, cardIn, replay, narrow, handsOn } = useGuideStore.getState();
+    const still = reducedMotion;
+    let s = stepOf(sceneId, step);
+    if (still && !s.cable && kitState.cable > 0) {
+      // stepOf holds the DevKit up until the plug is clear. Without the
+      // unplug animation the board can take its new pose this frame.
+      kitState.cable = 0;
+      s = stepOf(sceneId, step);
+    }
     const snap = sim.snapshot();
+    if (page === "play") syncPlayPad(sim, snap, sceneId, step);
 
     // A new step starts with no knob "just moved": the last step's demo may
     // have turned one a moment ago (K4 through the pattern list), and its
@@ -667,7 +632,18 @@ export default function Device() {
 
     // Knobs: rotation about their own axis follows the detents, a press
     // pushes the cap in along it.
-    const t = state.clock.elapsedTime;
+    const t = still ? 0 : state.clock.elapsedTime;
+    // The two knob checks on a phone need the four names to stay put as
+    // each lights up. With the whole panel in view K1 and K3 can be closer
+    // together than the height of a name.
+    const compact = page === "build" && narrow && s.labels;
+    const first = labelRefs.current[0];
+    let spread = 0;
+    if (narrow && s.labels && first) {
+      const dy = screenY(state.camera, size, knobTops[2]) - screenY(state.camera, size, knobTops[0]);
+      spread = Math.max(0, (pillSize(first).h + 4 - Math.abs(dy)) / 2);
+    }
+    const dialFade = still ? 1 : Math.min(1, dt * 8);
     parts.knobs.forEach((m, i) => {
       if (!m) return;
       const target = snap.turns[i];
@@ -682,7 +658,7 @@ export default function Device() {
       ring.uniforms.uTime.value = t;
       ring.uniforms.uFill.value = snap.hold[i] > 0.04 ? snap.hold[i] : 0;
       const focusTarget = s.focus === i ? 1 : 0;
-      ring.uniforms.uFocus.value += (focusTarget - ring.uniforms.uFocus.value) * Math.min(1, dt * 5);
+      ring.uniforms.uFocus.value += (focusTarget - ring.uniforms.uFocus.value) * (still ? 1 : Math.min(1, dt * 5));
       rings[i].position.z = KNOB_TOP_Z + 0.08 - shown.current.press[i] * KNOB_PRESS;
 
       // Has it moved lately, or is a hand on it?
@@ -714,7 +690,6 @@ export default function Device() {
       const moved = nowMs - ro.movedAt[i] < READOUT_HOLD;
       const movedVal = nowMs - ro.valAt[i] < READOUT_HOLD;
       const live = mine || snap.down[i] || hovered.current === i || moved;
-      const handsOn = useGuideStore.getState().handsOn;
 
       // The dial: faint wherever the knobs are the subject, bright while live.
       const dial = dials[i];
@@ -723,11 +698,11 @@ export default function Device() {
       const dotTarget = live ? 1 : dialShown ? 0.75 : 0;
       const bandMat = dial.band.material as THREE.MeshBasicMaterial;
       const dotMat = dial.dot.material as THREE.MeshBasicMaterial;
-      bandMat.opacity += (bandTarget - bandMat.opacity) * Math.min(1, dt * 8);
-      dotMat.opacity += (dotTarget - dotMat.opacity) * Math.min(1, dt * 8);
+      bandMat.opacity += (bandTarget - bandMat.opacity) * dialFade;
+      dotMat.opacity += (dotTarget - dotMat.opacity) * dialFade;
       dial.spin.rotation.z = m.rotation.z - m.userData.baseRotZ;
       const dotScale = live ? 1.25 : 1;
-      dial.dot.scale.setScalar(dial.dot.scale.x + (dotScale - dial.dot.scale.x) * Math.min(1, dt * 10));
+      dial.dot.scale.setScalar(dial.dot.scale.x + (dotScale - dial.dot.scale.x) * (still ? 1 : Math.min(1, dt * 10)));
 
       const label = labelRefs.current[i];
       if (label) {
@@ -735,7 +710,8 @@ export default function Device() {
         // name or number comes up beside it there.
         const on = Boolean(s.labels) || s.focus === i || snap.mode === "knobmap" || (live && page !== "hub");
         label.dataset.on = on ? "1" : "0";
-        label.dataset.active = snap.activeKnob === i || snap.down[i] ? "1" : "0";
+        const active = drag.current && (compact || mine) ? mine : snap.activeKnob === i || snap.down[i];
+        label.dataset.active = active ? "1" : "0";
         // Beside the name, what the pattern calls this knob and where it is:
         // while the reader has it, or it has just turned or clicked. Not for
         // a scripted press alone — the hold demos press a knob for a second
@@ -749,7 +725,7 @@ export default function Device() {
         // to see of what sound is doing to it. It stays up through a hand's
         // five seconds, showing the knob's own value, which is the hand's.
         const laned = snap.lanes[i] || snap.laneHeld[i];
-        const showVal = (mine || hovered.current === i || movedVal || laned) && snap.mode === "run" && page !== "hub";
+        const showVal = !compact && (mine || hovered.current === i || movedVal || laned) && snap.mode === "run" && page !== "hub";
         if ((label.dataset.val === "1") !== showVal) {
           label.dataset.val = showVal ? "1" : "0";
           forgetPillSize(label);
@@ -778,9 +754,10 @@ export default function Device() {
         const side = i === 0 || i === 2 ? "right" : i === 1 ? "up" : "down";
         if (on) {
           const reach = (KNOB_R + (FOCUS_RING_R - KNOB_R) * Math.min(1, ring.uniforms.uFocus.value * 1.5)) * MODEL_SCALE;
-          placeTag(label, state.camera, size, knobTops[i], reach, side, 6, undefined, 0, {
+          const nudge = i === 0 ? -spread : i === 2 ? spread : 0;
+          placeTag(label, state.camera, size, knobTops[i], reach, side, 6, undefined, nudge, {
             also: dialAt[i],
-            growRight: true,
+            growRight: !compact,
             alt: i === 0 ? "up" : i === 2 ? "down" : undefined,
             altRow: 1,
           });
@@ -835,6 +812,19 @@ export default function Device() {
     {
       const sh = shown.current;
       const espTarget = s.esp ?? 0;
+      const seating = seatingStep(page, sceneId, step);
+      const last = previous.current;
+      if (still) {
+        sh.esp = espTarget;
+        sh.back = espTarget > 0 ? 1 : 0;
+      } else if (seating && (last.build !== s.build || last.replay !== replay)) {
+        // Back from the power-on step holds the seated board. A direct
+        // visit or Replay starts with it in hand and the cover off.
+        const back = last.build === "firmware-3" && last.replay === replay;
+        sh.esp = sh.back = back ? 0 : 1;
+      }
+      last.build = s.build;
+      last.replay = replay;
       // How far each may go given where the other is.
       const espCap = sh.back >= 1 ? 1 : sh.back >= SLIDER_OFF ? DEVKIT_LIFT_END : 0;
       const backFloor = sh.esp > DEVKIT_LIFT_END ? 1 : sh.esp > 0 ? SLIDER_OFF : 0;
@@ -866,18 +856,13 @@ export default function Device() {
       // round the case and onto its pins is the step, so it waits in the
       // reader's hands until the camera has come round behind the case and
       // the card is on screen (it used to be home before the view arrived,
-      // and nothing moved for the rest of the step), and Replay takes it
-      // back out to play it again.
-      const seating = seatingStep(page, sceneId, step);
-      if (replay !== replaySeen.current) {
-        replaySeen.current = replay;
-        if (seating && espTarget === 0) sh.esp = 1;
-      }
+      // and nothing moved for the rest of the step). On a direct link,
+      // wait for the case and sockets to load as well.
       let holdKit = false;
       if (seating && espTarget === 0 && sh.esp === 1) {
         const behind = tmp.pos.copy(state.camera.position).sub(VIEWS.back.target).normalize().dot(VIEWS.back.dir);
         // Nearly there, not just past the case's side: the camera is still by the time the DevKit comes round.
-        holdKit = !cardIn || behind < 0.97;
+        holdKit = !cardIn || Math.floor(buildClock.t) !== beatIndex(s.build) || behind < 0.97;
       }
       const espGoal = holdKit ? sh.esp : Math.min(espTarget, espCap);
       if (espGoal !== sh.esp) {
@@ -921,12 +906,12 @@ export default function Device() {
         onPointerOver={onPointerOver}
         onPointerOut={onPointerOut}
       />
-      {createPortal(<KitFx boot={kit.boot} rst={kit.rst} />, kit.pivot)}
+      {createPortal(<KitFx boot={kit.boot} rst={kit.rst} reducedMotion={reducedMotion} />, kit.pivot)}
       {[0, 1, 2, 3].map((i) => {
         const c = knobWorldCenter(i, "model");
         // Anchored on the knob's axis; placeTag pushes the pill out beside it.
         return (
-          <Html key={i} position={[c.x, c.y, c.z]} center zIndexRange={[20, 0]} style={NO_POINTER}>
+          <Html key={i} portal={tagPortal} position={[c.x, c.y, c.z]} center zIndexRange={[20, 0]} style={NO_POINTER}>
             <div
               ref={(el) => {
                 labelRefs.current[i] = el;

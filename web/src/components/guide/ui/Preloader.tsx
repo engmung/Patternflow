@@ -29,16 +29,9 @@ import css from "./Preloader.module.css";
 // everything, and on a slow line the page's words — there at half a second —
 // waited fourteen for a 3D model.
 //
-// It is in the page's own markup, so it is there from the first paint. And
-// it is skipped when there is nothing to wait for:
-//   - a browser that has loaded the stage before (localStorage; the files are
-//     cached): a script right after it, run before the first paint, turns it
-//     off, and the page opens as it always did;
-//   - any later page of the same visit: the stage is up, and stays up;
-//   - Make, which has no device.
-//   - a browser that cannot draw the stage at all (stageLoad.failed).
-// It goes after GIVE_UP_MS whatever the stage is doing, and with no scripts
-// at all its own animation takes it off.
+// The counter is in the page's own markup for the first paint. Later visits
+// skip it, but the models may still be loading. A single line takes its place
+// then, and on a first visit if the wait outlasts the counter.
 
 const SEEN_KEY = "pf-guide-stage";
 /** Bumped when the stage's files change enough that an old visit's cache no longer covers them. */
@@ -134,6 +127,8 @@ export default function Preloader() {
   );
   const [show, setShow] = useState(() => !handled);
   const [off, setOff] = useState(false);
+  const waiting = useSyncExternalStore(stageLoad.subscribe, () => !stageLoad.get().ready && !stageLoad.get().failed, () => true);
+  const lang = useGuideStore((s) => s.lang);
   // On the hub the device stands above the choices, wherever they start (GuideHub measures it).
   const hubTop = useGuideStore((s) => s.hubTop);
   const cover = useRef<HTMLDivElement>(null);
@@ -180,10 +175,18 @@ export default function Preloader() {
     let fullAt = 0;
     let lifted = false;
 
+    let lastCount = -1;
+    let lastDark = -1;
+    let lastColour = -1;
     const draw = (count: number, dark: number, roll = false) => {
       if (!ctx) return;
-      countMatrix(count, grid, roll && !still);
       const [r, g, b] = accentNow();
+      const colour = (r << 16) | (g << 8) | b;
+      if (count === lastCount && dark === lastDark && colour === lastColour) return;
+      lastCount = count;
+      lastDark = dark;
+      lastColour = colour;
+      countMatrix(count, grid, roll && !still);
       ctx.clearRect(0, 0, cv.width, cv.height);
       const cell = pitch * dpr;
       const led = (pitch - 2) * dpr;
@@ -221,18 +224,18 @@ export default function Preloader() {
       const dt = Math.min(100, t - last);
       last = t;
       const s = stageLoad.get();
-      // No stage is coming: there is nothing to count.
-      if (s.failed) {
+      // A long wait switches to the static message. Only a mounted
+      // device can take the counter to 100.
+      if (s.failed || (!s.ready && t - t0 > GIVE_UP_MS)) {
         cancelAnimationFrame(raf);
         raf = 0;
-        ctx?.clearRect(0, 0, cv.width, cv.height);
-        lift();
+        world?.removeAttribute("data-cover");
+        setShow(false);
         return;
       }
-      const late = t - t0 > GIVE_UP_MS;
       // What has really arrived: the stage's chunk (until it has, a slow creep
       // that never gets there), then the models, then the device on screen.
-      const target = s.ready || late ? 1 : s.staged ? 0.3 + 0.66 * s.frac : 0.3 * (1 - Math.exp(-(t - t0) / 1600));
+      const target = s.ready ? 1 : s.staged ? 0.3 + 0.66 * s.frac : 0.3 * (1 - Math.exp(-(t - t0) / 1600));
       value += (target - value) * (1 - Math.exp(-dt / 240));
       // Ready: the count runs out the rest at a pace, however far it had to go.
       if (target === 1) value = Math.min(1, value + dt / 900);
@@ -252,19 +255,17 @@ export default function Preloader() {
       // runs after the real one at a pace with a floor and a ceiling — a
       // slow creep while nothing is reported, a run when a lot is — and only
       // the last ten wait for the stage itself.
-      const rolling = s.ready && !late;
+      const rolling = s.ready;
       const behind = whole - shown;
-      const pace = late
-        ? RUN * 3
-        : rolling
-          ? Math.min(RUN, Math.max(behind * 7, 22))
-          : behind > 0
-            ? Math.min(RUN, Math.max(behind * 5, CREEP))
-            : shown < CREEP_TO
-              ? CREEP
-              : 0;
+      const pace = rolling
+        ? Math.min(RUN, Math.max(behind * 7, 22))
+        : behind > 0
+          ? Math.min(RUN, Math.max(behind * 5, CREEP))
+          : shown < CREEP_TO
+            ? CREEP
+            : 0;
       // (Never back: the creep may have got ahead of what was reported.)
-      shown = Math.max(shown, Math.min(rolling || late ? whole : Math.max(whole, CREEP_TO), shown + (pace * dt) / 1000));
+      shown = Math.max(shown, Math.min(rolling ? whole : Math.max(whole, CREEP_TO), shown + (pace * dt) / 1000));
       // (Not rolling, the figures are whole: an LED is on or off.)
       if (shown < 100) {
         draw(rolling ? shown : Math.floor(shown + 1e-6), 0, rolling);
@@ -293,20 +294,24 @@ export default function Preloader() {
     };
   }, []);
 
-  if (!show) return null;
+  if (!show && !waiting) return null;
   return (
     <div
       ref={cover}
       className={css.cover}
       data-preloader=""
-      data-off={off ? "lift" : undefined}
-      aria-hidden="true"
+      data-off={!show ? "waiting" : off ? "lift" : undefined}
+      aria-hidden={show || undefined}
       style={hubTop > 0 ? ({ "--hub-top": `${hubTop}px` } as React.CSSProperties) : undefined}
       suppressHydrationWarning
     >
-      <div className={css.matrix} style={{ "--cols": COLS, "--rows": ROWS } as React.CSSProperties}>
-        <canvas ref={canvas} className={css.lit} />
-      </div>
+      {show ? (
+        <div className={css.matrix} style={{ "--cols": COLS, "--rows": ROWS } as React.CSSProperties}>
+          <canvas ref={canvas} className={css.lit} />
+        </div>
+      ) : (
+        <span role="status" className={css.waiting}>{lang === "ko" ? "3D를 불러오는 중" : "Loading 3D"}</span>
+      )}
       {hydrating && <script dangerouslySetInnerHTML={{ __html: SKIP }} />}
     </div>
   );

@@ -13,6 +13,9 @@ import { VIEWS } from "../views";
 import { BUILD_SCENES } from "../../scenes/build";
 import { BOM_FILE, bomKey, parseBom } from "../../build/bom";
 import { TOUCH_KEYS } from "./touchState";
+import { explodeWanted, setBuildApart } from "../explodeParts";
+import { settingsFor } from "../look/quality";
+import { useGuideStore } from "../../store";
 
 // The build stage's contract with the Build guide's script (scenes/build.ts):
 // every beat has a ready step that names itself and a view the camera knows,
@@ -20,6 +23,33 @@ import { TOUCH_KEYS } from "./touchState";
 // the KiCad file's.
 
 describe("build stage", () => {
+  it("keeps the opening's choice of view off the bench and out of other guides", () => {
+    const guide = useGuideStore.getState();
+    try {
+      guide.enterPage("build");
+      setBuildApart(false);
+      expect(explodeWanted()).toBe(false);
+      setBuildApart(true);
+      expect(explodeWanted()).toBe(true);
+      guide.setScroll("gather", 0, 0);
+      expect(explodeWanted()).toBe(false);
+      guide.enterPage("play");
+      expect(explodeWanted()).toBe(false);
+    } finally {
+      setBuildApart(null);
+      useGuideStore.setState(guide);
+    }
+  });
+
+  it("uses smaller buffers from the first frame on phones", () => {
+    const first = settingsFor(0, true, true);
+    const slow = settingsFor(2, true, true);
+    expect(first.dpr).toBeLessThan(settingsFor(0, true).dpr);
+    expect(first.msaa).toBe(0);
+    expect(slow.shadow).toBeLessThan(first.shadow);
+    expect(settingsFor(0, false, true)).toEqual(settingsFor(0, false));
+  });
+
   it("has a ready step for every beat, naming that beat and a known view", () => {
     for (const [id] of BEATS) {
       const s = BUILD_STEPS[id];

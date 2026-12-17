@@ -87,6 +87,22 @@ export function partOffset(part: ExplodePart, amount: number, out: { x: number; 
  */
 export const explodeState = { amount: 0 };
 
+// A choice made on Build's opening lasts until the reader leaves it.
+let buildApart: boolean | null = null;
+const listeners = new Set<() => void>();
+
+/** Wake a resting mobile canvas when the reader changes the opening view. */
+export function subscribeBuildApart(wake: () => void) {
+  listeners.add(wake);
+  return () => listeners.delete(wake);
+}
+
+export function setBuildApart(apart: boolean | null) {
+  if (buildApart === apart) return;
+  buildApart = apart;
+  listeners.forEach((wake) => wake());
+}
+
 let calm: MediaQueryList | null = null;
 function reducedMotion(): boolean {
   if (typeof window === "undefined" || !window.matchMedia) return false;
@@ -110,6 +126,7 @@ function reducedMotion(): boolean {
  */
 export function explodeWanted(): boolean {
   const { page, preview, scene } = useGuideStore.getState();
+  if (page === "build" && scene === "opening" && buildApart !== null) return buildApart;
   if (reducedMotion()) return false;
   if (page === "hub") return preview === "build" && buildClock.t < OPENING_GONE;
   return page === "build" && scene === "opening";

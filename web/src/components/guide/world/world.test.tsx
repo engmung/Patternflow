@@ -26,6 +26,7 @@ function freshStore() {
     page: "play",
     lang: "en",
     entered: false,
+    resume: null,
     preview: null,
     leaving: null,
     hubTop: 0,
@@ -56,6 +57,27 @@ describe("which page the stage plays", () => {
     s.setHandsOn(true);
     s.enterPage("build", "en");
     expect(useGuideStore.getState()).toMatchObject({ page: "build", scene: "opening", step: 0, handsOn: false });
+  });
+
+  it("remembers a step on return to the hub, even when the hub changes language", () => {
+    const s = useGuideStore.getState();
+    s.enterPage("build", "en");
+    s.setScroll("solder", 1, 3);
+    s.enterPage("hub", "en");
+    s.enterPage("hub", "ko");
+    expect(useGuideStore.getState().resume).toEqual({ page: "build", scene: "solder", step: 3, cardIn: true });
+    s.enterPage("make", "ko");
+    s.setScroll("lab", 0, 0, false);
+    s.enterPage("hub", "ko");
+    expect(useGuideStore.getState().resume).toEqual({ page: "make", scene: "lab", step: 0, cardIn: false });
+  });
+
+  it.each(["opening", "next"])("offers no shortcut from %s", (scene) => {
+    const s = useGuideStore.getState();
+    s.enterPage("audio");
+    s.setScroll(scene, 0, 0);
+    s.enterPage("hub");
+    expect(useGuideStore.getState().resume).toBeNull();
   });
 
   it("carries on where it is when the same page comes back in the other language", () => {

@@ -4,7 +4,9 @@
 // single-pattern workflow: preset stepper, paste/clear, the AI variation
 // prompt with the colour model it asks for, and the code guide.
 
-import Editor, { type OnMount } from "@monaco-editor/react";
+import Editor, { loader, type Monaco, type OnMount } from "@monaco-editor/react";
+import { version } from "monaco-editor/package.json";
+import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 import { livePresets } from "@/lib/presets";
 import {
@@ -27,6 +29,25 @@ import dock from "../LabPanels.module.css";
 import CodeGuideModal from "./CodeGuideModal";
 
 const labPresets = livePresets.filter((preset) => preset.labOnly);
+
+// In the guide, let Next handle a failed script. Monaco's own loader leaves
+// a rejected promise behind on a network error, even with a catch on init().
+// Hand the editor the loaded instance so it skips the second script request.
+const vs = `https://cdn.jsdelivr.net/npm/monaco-editor@${version}/min/vs`;
+type Amd = {
+  config(options: { paths: { vs: string } }): void;
+  (modules: string[], ready: (module: Monaco | { m: Monaco }) => void, failed: () => void): void;
+};
+
+function prepareGuideEditor(ready: () => void, failed: () => void) {
+  const amd = (window as unknown as { require?: Amd }).require;
+  if (!amd?.config) return failed();
+  amd.config({ paths: { vs } });
+  amd(["vs/editor/editor.main"], (module) => {
+    loader.config({ monaco: "m" in module ? module.m : module });
+    ready();
+  }, failed);
+}
 
 // What the panel says when another kind of layer is selected. Keyed by type,
 // so a new layer type has to say where it is edited.
@@ -54,6 +75,7 @@ export default function CodePanel() {
   const [pasted, setPasted] = useResettingState(false, 1200);
   const [cleared, setCleared] = useResettingState(false, 1200);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [guideEditor, setGuideEditor] = useState<"pending" | "plain" | "ready">("pending");
 
   // Typing holds the @matrix line (holdMatrix below). The frame follows it
   // when focus leaves the editor, or the panel leaves the layer.
@@ -84,6 +106,11 @@ export default function CodePanel() {
   }
 
   const activeLabIndex = labPresets.findIndex((preset) => preset.code === layer.code);
+
+  // The Make guide opens the real Lab in a frame. Keep the code editable
+  // there even when the browser cannot reach Monaco's script on the CDN.
+  const inGuide = typeof window !== "undefined" && window.frameElement?.hasAttribute("data-guide-lab");
+  const edit = (value: string | undefined) => updateLayerCode(layer.id, value ?? "", { holdMatrix: true });
 
   const matrixLine = matchMatrixAnnotation(layer.code);
   const lineFrame = parseMatrixAnnotation(layer.code);
@@ -215,24 +242,49 @@ export default function CodePanel() {
       )}
 
       <div className={dock.panelBody}>
-        <Editor
-          height="100%"
-          defaultLanguage="javascript"
-          theme="vs-dark"
-          path={`layer-${layer.id}.js`}
-          value={layer.code}
-          onChange={(value) => updateLayerCode(layer.id, value ?? "", { holdMatrix: true })}
-          onMount={applyMatrixOnBlur}
-          options={{
-            minimap: { enabled: false },
-            fontSize: 14,
-            lineHeight: 22,
-            padding: { top: 8 },
-            scrollBeyondLastLine: false,
-            automaticLayout: true,
-            overviewRulerLanes: 0,
-          }}
-        />
+        {inGuide && guideEditor === "pending" && (
+          <Script
+            src={`${vs}/loader.js`}
+            onError={() => setGuideEditor("plain")}
+            onReady={() => prepareGuideEditor(
+              () => setGuideEditor((mode) => mode === "pending" ? "ready" : mode),
+              () => setGuideEditor("plain"),
+            )}
+          />
+        )}
+        {inGuide && guideEditor !== "ready" ? (
+          <textarea
+            key={layer.id}
+            className={local.guideCode}
+            aria-label="Pattern code"
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            value={layer.code}
+            onFocus={() => setGuideEditor("plain")}
+            onChange={(event) => edit(event.currentTarget.value)}
+            onBlur={() => applyMatrixLine(layer.id)}
+          />
+        ) : (
+          <Editor
+            height="100%"
+            defaultLanguage="javascript"
+            theme="vs-dark"
+            path={`layer-${layer.id}.js`}
+            value={layer.code}
+            onChange={edit}
+            onMount={applyMatrixOnBlur}
+            options={{
+              minimap: { enabled: false },
+              fontSize: 14,
+              lineHeight: 22,
+              padding: { top: 8 },
+              scrollBeyondLastLine: false,
+              automaticLayout: true,
+              overviewRulerLanes: 0,
+            }}
+          />
+        )}
       </div>
 
       {guideOpen && <CodeGuideModal onClose={() => setGuideOpen(false)} />}

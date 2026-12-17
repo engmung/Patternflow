@@ -389,7 +389,7 @@ export class DeskTutorial {
       }
       case "scroll":
         this.pointer.mode("scroll");
-        if (act && el) safe(() => el.scrollBy({ top: 240, behavior: env.reduced() ? "auto" : "smooth" }), undefined);
+        if (act && el) safe(() => el.scrollBy({ top: 240, behavior: env.reduced() ? "instant" : "smooth" }), undefined);
         await this.sleep(tok, 900);
         if (!tok.dead) this.pointer.mode(null);
         break;

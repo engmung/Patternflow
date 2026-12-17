@@ -5,8 +5,12 @@
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { loader } from "@monaco-editor/react";
+import Script from "next/script";
 import CodePanel from "./CodePanel";
 import { useLabStore } from "@/lib/lab/store";
+
+vi.mock("next/script", () => ({ default: vi.fn(() => null) }));
 
 // A textarea standing in for Monaco: typing is onChange, and leaving it is the
 // blur listener the panel registers in onMount.
@@ -18,6 +22,7 @@ vi.mock("@monaco-editor/react", async () => {
     onMount?: (editor: { onDidBlurEditorWidget: (listener: () => void) => void }) => void;
   };
   return {
+    loader: { config: vi.fn() },
     default: function Editor({ value, onChange, onMount }: Props) {
       const blur = useRef<(() => void) | null>(null);
       const mount = useRef(onMount);
@@ -50,6 +55,70 @@ beforeEach(() => {
 
 afterEach(() => {
   delete (navigator as { clipboard?: unknown }).clipboard;
+});
+
+describe("CodePanel on the Make guide's desk", () => {
+  beforeEach(() => {
+    const frame = document.createElement("iframe");
+    frame.setAttribute("data-guide-lab", "");
+    vi.stubGlobal("frameElement", frame);
+    vi.mocked(Script).mockClear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps the active layer editable if the script fails", async () => {
+    setClipboard({ readText: async () => "// from the guide" });
+    render(<CodePanel />);
+    const script = vi.mocked(Script).mock.calls[0][0];
+    expect(script.src).toMatch(/\/min\/vs\/loader\.js$/);
+    act(() => script.onError?.(new Event("error")));
+    const editor = screen.getByLabelText("Pattern code");
+    fireEvent.change(editor, { target: { value: "// @matrix 96x64\n" } });
+    expect(useLabStore.getState().matrix.width).toBe(128);
+    fireEvent.blur(editor);
+    expect(useLabStore.getState().matrix.width).toBe(96);
+    fireEvent.click(screen.getByText("Paste"));
+    await act(async () => {});
+    expect(editor).toHaveValue("// from the guide");
+    act(() => useLabStore.getState().addCodeLayer());
+    expect(screen.getByLabelText("Pattern code")).not.toHaveValue("// from the guide");
+  });
+
+  it("uses Monaco when its editor module arrives", () => {
+    const monaco = { editor: {} };
+    const amd = Object.assign((_: string[], done: (m: unknown) => void) => done({ m: monaco }), { config: vi.fn() });
+    vi.stubGlobal("require", amd);
+    render(<CodePanel />);
+    act(() => vi.mocked(Script).mock.calls[0][0].onReady?.());
+    expect(loader.config).toHaveBeenCalledWith({ monaco });
+    expect(screen.getByLabelText("Code")).toBeInTheDocument();
+  });
+
+  it("keeps the plain editor if only the loader arrives", () => {
+    const amd = Object.assign((_: string[], _done: unknown, fail: () => void) => fail(), { config: vi.fn() });
+    vi.stubGlobal("require", amd);
+    render(<CodePanel />);
+    const editor = screen.getByLabelText("Pattern code");
+    act(() => vi.mocked(Script).mock.calls[0][0].onReady?.());
+    expect(editor).toBeInTheDocument();
+    expect(screen.queryByLabelText("Code")).toBeNull();
+  });
+
+  it("leaves a reader's typing alone when Monaco arrives late", () => {
+    const amd = Object.assign((_: string[], done: (m: unknown) => void) => done({ editor: {} }), { config: vi.fn() });
+    vi.stubGlobal("require", amd);
+    render(<CodePanel />);
+    const ready = vi.mocked(Script).mock.calls[0][0].onReady;
+    const editor = screen.getByLabelText("Pattern code");
+    fireEvent.focus(editor);
+    fireEvent.change(editor, { target: { value: "// still typing" } });
+    act(() => ready?.());
+    expect(editor).toBeInTheDocument();
+    expect(editor).toHaveValue("// still typing");
+  });
 });
 
 describe("CodePanel copy prompt", () => {

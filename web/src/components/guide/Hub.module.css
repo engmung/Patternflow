@@ -1,7 +1,7 @@
 /* The hub (/guide, GuideHub): the guide's dark room with the device alone in
    the middle of it, and under it four ways in — a number, a name, one line
    — side by side in the order a reader goes through them. The page's own
-   words are in Guide.module.css (.page, .top, .report), and so is the stage,
+   words are in Guide.module.css (.page, .report), and so is the stage,
    which is the whole guide's (.stage, .hubGlow, .canvasBox: the device above
    the choices, its floor fading out behind them); the choices are here. */
 
@@ -60,10 +60,30 @@
 .inner .report {
   animation-delay: 620ms;
 }
-/* The page's one sentence, small: the names are the large type. */
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 24px;
+  min-height: 44px;
+  /* Room for the resident to stand on the rule below the text. */
+  margin-bottom: 18px;
+}
+.resume {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 550;
+  font-size: 14px;
+  color: var(--g-led);
+}
+.resume:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .title {
-  /* Room under it for the resident (ui/resident), who stands on the rule below: 18 px of figure, 8 of air. */
-  margin: 0 0 26px;
+  margin: 0;
   font-size: 17px;
   line-height: 1.4;
   font-weight: 500;
@@ -82,7 +102,10 @@
 .inner .report {
   grid-column: 2;
   grid-row: 1;
-  margin: 0 0 28px;
+  min-height: 44px;
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: var(--g-ink-2);
 }
 
 .guides {
@@ -175,13 +198,21 @@
   animation-delay: var(--at);
   transition: color 0.3s;
 }
-.arrow {
+.distance {
   grid-area: arrow;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--g-ink-2);
+  white-space: nowrap;
+  font: 500 13px/1.2 var(--g-num);
+}
+.arrow {
   font-size: 18px;
   line-height: 1;
   color: var(--g-led);
-  opacity: 0;
-  transform: translate3d(-14px, 0, 0);
+  opacity: 0.75;
+  transform: translate3d(-6px, 0, 0);
   transition:
     opacity 0.3s ease,
     transform 0.6s var(--g-out),
@@ -304,15 +335,11 @@
   .page {
     --hub-side: 20px;
   }
-  /* On a short phone the choices scroll up under the top bar; it keeps a dark ground to stay legible. */
-  .top {
-    background: linear-gradient(rgba(10, 9, 8, 0.94) 55%, rgba(10, 9, 8, 0));
-  }
   /* The device keeps what the choices leave above them, and never less than
      the stage frames it in (GuideCanvas freeArea: 36% of the height). */
   .hub {
-    padding-top: 38vh;
-    padding-bottom: 18px;
+    padding-top: 38svh;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
   }
   /* The floor ends above the choices here too. Wide, the canvas is masked
      (Guide.module.css [data-foot]); here the room's dark rises behind the
@@ -323,7 +350,7 @@
     content: "";
     position: absolute;
     z-index: -1;
-    inset: -48px calc(-1 * var(--hub-side)) -18px;
+    inset: -48px calc(-1 * var(--hub-side)) 0;
     pointer-events: none;
     background: linear-gradient(rgba(10, 9, 8, 0), rgba(10, 9, 8, 0.6) 30px, rgba(10, 9, 8, 0.9) 48px, var(--g-ground) 84px);
   }
@@ -362,13 +389,20 @@
   .inner {
     display: block;
   }
+  .start {
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 0;
+    margin: 0 0 12px var(--hub-gutter);
+  }
+  .start:has(.resume) {
+    margin-bottom: 2px;
+  }
   .title {
-    margin: 0 0 14px var(--hub-gutter);
     font-size: 15px;
   }
   .kicker {
-    display: block;
-    margin: 0 0 6px;
+    margin-right: 6px;
     font-size: 11px;
   }
   .guides {
@@ -387,15 +421,33 @@
   .name {
     margin-top: 0;
   }
-  .arrow {
+  .distance {
     align-self: center;
+    gap: 10px;
+  }
+  .arrow {
     font-size: 22px;
   }
   .situation {
     margin-top: 6px;
   }
   .inner .report {
-    margin: 14px 0 0 var(--hub-gutter);
+    margin: 0 0 0 var(--hub-gutter);
+  }
+}
+
+@media (max-width: 899px) and (max-height: 750px) and (orientation: portrait) {
+  .page {
+    --hub-side: 16px;
+    --hub-gutter: 32px;
+    --hub-name: clamp(28px, 5svh, 38px);
+  }
+  .go {
+    padding-block: 8px;
+  }
+  .situation {
+    margin-top: 3px;
+    font-size: 14px;
   }
 }
 
@@ -409,12 +461,25 @@
     padding-top: 36vh;
     padding-bottom: 12px;
   }
+  .start,
+  .inner .report {
+    margin-bottom: 0;
+  }
+  .distance {
+    gap: 3px;
+    font-size: clamp(10px, 2.1vw, 13px);
+  }
+  .start {
+    flex-wrap: nowrap;
+    column-gap: 12px;
+    margin-right: 12px;
+  }
   .title {
-    margin-bottom: 10px;
     font-size: 15px;
   }
-  .inner .report {
-    margin-bottom: 12px;
+  .resume {
+    font-size: 13px;
+    line-height: 1.4;
   }
   .go {
     padding: 10px 0 8px;
@@ -446,4 +511,9 @@
   .situation {
     animation: none;
   }
+}
+
+:global([data-guide-world][data-failed]) .hub {
+  padding-top: 82px;
+  align-items: center;
 }
