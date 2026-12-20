@@ -5,15 +5,8 @@ import styles from "./Compliance.module.css";
 // ─────────────────────────────────────────────────────────────────────────────
 // REGULATORY DOCUMENT — NOT A MARKETING PAGE.
 //
-// The printed safety information in every retail box carries the line:
-//
-//   "The full text of the EU declaration of conformity is available at the
-//    following internet address: https://patternflow.work/compliance"
-//
-// That is the simplified EU declaration of conformity permitted by Article
-// 10(9) + Annex VII of the Radio Equipment Directive (2014/53/EU): the URL
-// stands in for the full text on paper, so the URL resolving is itself part
-// of the legal requirement.
+// The printed safety leaflet points here. Keep the URL live while the EU
+// declaration is under revision.
 //
 // Consequences for anyone editing this file:
 //
@@ -40,7 +33,7 @@ import styles from "./Compliance.module.css";
 export const metadata: Metadata = {
   title: "Compliance / Patternflow",
   description:
-    "Regulatory and compliance information for Patternflow products: EU declaration of conformity, FCC radio module certification, WEEE disposal, and manufacturer details.",
+    "Regulatory information for Patternflow PF-01, including the status of the EU Declaration of Conformity.",
   alternates: { canonical: "/compliance" },
 };
 
@@ -48,12 +41,8 @@ export const metadata: Metadata = {
 // has to survive a build even if the rest of the app goes dynamic around it.
 export const dynamic = "force-static";
 
-const UPDATED = "2026-12-08";
+const UPDATED = "2026-12-20";
 const CONTACT = "contact@patternflow.work";
-
-// The signed declaration (issued 2026-12-08). To reissue, replace the PDF in
-// `web/public/compliance/` and bump UPDATED.
-const EU_DOC_PDF: string | null = "/compliance/patternflow-eu-doc-PF-01.pdf";
 
 const SPECS: readonly (readonly [string, string])[] = [
   ["Product name", "Patternflow"],
@@ -95,26 +84,10 @@ export default function CompliancePage() {
 
         <section>
           <h2>European Union</h2>
-          {/* Matches the signed declaration linked below. Keep the two in step. */}
-          <p>Patternflow is declared in conformity with:</p>
-          <ul>
-            <li>Directive 2014/53/EU (Radio Equipment Directive)</li>
-            <li>Directive 2011/65/EU as amended by (EU) 2015/863 (RoHS)</li>
-          </ul>
-
-          <h3>Documents</h3>
-          <ul className={styles.docs}>
-            <li className={styles.docRow}>
-              {EU_DOC_PDF ? (
-                <a href={EU_DOC_PDF}>EU Declaration of Conformity (PDF)</a>
-              ) : (
-                <>
-                  <span className={styles.docName}>EU Declaration of Conformity (PDF)</span>
-                  <span className={styles.docStatus}>Publication pending</span>
-                </>
-              )}
-            </li>
-          </ul>
+          <p>
+            The EU Declaration of Conformity for Patternflow is currently under revision
+            following a change in product configuration.
+          </p>
         </section>
 
         <section>
