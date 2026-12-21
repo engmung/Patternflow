@@ -165,6 +165,7 @@ const LIT_PHOTOS: Record<string, number[]> = {
   'angryrobot-usa': [0, 2],
   'philill-switzerland': [0, 1, 3],
   'zeddi-australia': [0],
+  'jackyli-china': [0, 2],
 };
 
 // The wall's photos that are wider than its 3 by 4 tiles, by how many tile
