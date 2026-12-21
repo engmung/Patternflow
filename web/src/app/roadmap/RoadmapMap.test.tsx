@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import RoadmapMap from './RoadmapMap';
 import { NODES } from './roadmap-data';
@@ -65,6 +65,56 @@ describe('Project map detail level', () => {
     expect(overview).toHaveAttribute('aria-pressed', 'false');
     expect(detailed).toHaveAttribute('aria-pressed', 'true');
     expect(nodeCount()).toBe(NODES.length);
+  });
+});
+
+describe('Project map layout', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // The second date is past the scale's last anchor, where every later date
+  // used to land on the same spot.
+  it.each(['2026-12-22', '2027-04-10'])(
+    'on %s keeps what is done left of the today line, what is planned right of it, and no box on another',
+    async (today) => {
+      vi.setSystemTime(`${today}T12:00:00+09:00`);
+      const map = await mount();
+      const wrong: string[] = [];
+      for (const lang of ['한글', 'ENG']) {
+        fireEvent.click(screen.getByRole('button', { name: lang }));
+        for (const level of [/^(개요|Overview)$/, /^(상세보기|Detailed)$/]) {
+          fireEvent.click(screen.getByRole('button', { name: level }));
+          const now = Number(map.querySelector('.nowLine')!.getAttribute('x1'));
+          const lanes = new Map<number, { name: string; left: number; right: number }[]>();
+          for (const node of map.querySelectorAll('g[role="button"]')) {
+            const name = node.getAttribute('aria-label')!;
+            const [left, y, w] = ['x', 'y', 'width'].map((a) => Number(node.querySelector('rect')!.getAttribute(a)));
+            const planned = /, (계획|planned)$/.test(name);
+            if (planned ? left <= now : left + w >= now) wrong.push(`${name} is on the wrong side of today`);
+            lanes.set(y, [...(lanes.get(y) ?? []), { name, left, right: left + w }]);
+          }
+          for (const lane of lanes.values()) {
+            lane.sort((a, b) => a.left - b.left);
+            lane.slice(1).forEach((n, i) => {
+              if (n.left < lane[i].right) wrong.push(`${lane[i].name} runs into ${n.name}`);
+            });
+          }
+        }
+      }
+      expect(wrong).toEqual([]);
+    },
+  );
+
+  it('carries the months on into the next year, and names that year once', async () => {
+    vi.setSystemTime('2027-03-25T12:00:00+09:00');
+    const map = await mount();
+    const months = [...map.querySelectorAll('.tickText')].map((el) => el.textContent);
+    expect(months.slice(0, 2)).toEqual(['1월', '2월']);
+    expect(months.slice(-4)).toEqual(['12월', '2027년 1월', '2월', '3월']);
   });
 });
 

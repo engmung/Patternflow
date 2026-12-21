@@ -23,6 +23,7 @@ All notable changes to Patternflow will be documented in this file, newest first
 
 ### Web
 
+- **The project map catches up with December.** `/roadmap` had stopped in the first week of September. It has what came after now, from the v3.9 board and the 3D guide to Ensemble, the end of the campaign and the shows in Seoul and San Francisco. The pattern marketplace and multi-agent generation are off the plan, and any-resolution became part of a bigger Patternflow. What is done always sits left of the today line and what is planned right of it, and the months carry on past December. Switching between Overview and Detailed keeps the date you were looking at in view.
 - **The site no longer links the shop.** Shop is gone from the nav and the phone menu, and from the links at the foot of the Inside panel.
 - **A layer stack's header composites without dividing.** On the S3 a float divide by 255 is a call into `__divsf3`, and the header made one for every layer on every pixel, three more in multiply and screen, and one in a code mask's test: seven call sites in `draw()`, none now. The quotients come from a 256-entry table the compiler works out, so the pixels are the ones the divide gave. Recolor happens where a layer writes a pixel, not in a second walk over its buffer.
 - **A stack's `NAME` keeps 39 characters.** It was cut at 24, and the firmware keeps 39. A show finds its pattern by the whole name, so a longer one was not found.

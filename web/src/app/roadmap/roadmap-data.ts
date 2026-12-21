@@ -1,10 +1,11 @@
 // Data for the project map. Node dates are real commit/release/journal dates for
 // shipped work; planned work is ordered by rough intention and rendered in a
-// single "future" region (no fake months). `level: 1` nodes show in the
-// overview; `level: 2` nodes only appear in the detailed view. `gate: true`
-// marks a node as part of the v3.0.0 build release — hardware + guides, the
-// things people physically build from. Software ships continuously and is
-// never gated.
+// single "future" region (no fake months): a planned node's `date` only puts
+// its lane's plans in order, and RoadmapMap draws every one of them right of
+// the today line. `level: 1` nodes show in the overview; `level: 2` nodes only
+// appear in the detailed view. `gate: true` marks a node as part of the v3.0.0
+// build release — hardware + guides, the things people physically build from.
+// Software ships continuously and is never gated.
 //
 // Sourcing rule: every claim here traces to CHANGELOG.md, a git commit, a
 // release note, or a journal entry. If a number or a cause can't be traced to
@@ -34,7 +35,7 @@ export type RoadmapEdge = { from: string; to: string; note: string };
 // second before the client resolves the real date), and todaySeoul() is the
 // live value. Both are Asia/Seoul, so the line moves at midnight KST rather
 // than at whatever midnight the visitor's machine happens to be in.
-export const NOW = '2026-09-03';
+export const NOW = '2026-12-22';
 
 export function todaySeoul(): string {
   // en-CA formats as YYYY-MM-DD.
@@ -200,6 +201,24 @@ export const NODES: RoadmapNode[] = [
       { label: 'BUILD_GUIDE.md §2', href: `${REPO}/blob/main/BUILD_GUIDE.md#2-power-input--use-the-screw-terminal` },
     ],
   },
+  {
+    id: 'pcb-v39',
+    lane: 'pcb',
+    date: '2026-09-04',
+    title: 'v3.9 board',
+    titleKo: 'v3.9 보드',
+    status: 'done',
+    level: 1,
+    detail:
+      'The USB-C receptacle that burned out on a v3.0 board is gone from the layout, and so are the two CC resistors beside it. J4, the screw terminal, is the only power input left, and no footprint has to be left empty on purpose any more. The outline and the mounting holes are the same as v3.0, so every v3 case fits and one build guide covers both. This is the board to order today.',
+    detailKo:
+      'v3.0에서 타버린 USB-C 리셉터클과 그 옆의 CC 저항 두 개를 보드에서 아예 뺐습니다. 전원 입력은 J4 스크류 터미널 하나만 남았고, 일부러 비워 둬야 하는 자리도 없어졌습니다. 외곽선과 장착 구멍은 v3.0과 똑같아서 v3 케이스가 모두 맞고 빌드 가이드도 하나로 씁니다. 지금 주문한다면 이 보드입니다.',
+    issues: [221],
+    links: [
+      { label: 'hardware/pcb', href: `${REPO}/tree/main/hardware/pcb` },
+      { label: 'bom_v3.9.csv', href: `${REPO}/blob/main/hardware/bom/bom_v3.9.csv` },
+    ],
+  },
 
   // Enclosure
   {
@@ -308,6 +327,23 @@ export const NODES: RoadmapNode[] = [
     detailKo:
       '글로벌 배송 중 고온에 의한 열변형을 방지하기 위해 3D 프린팅 소재를 PLA에서 내열성이 뛰어난 PETG로 전환했습니다. PCBWay 지원을 통해 크라우드 서플라이 리워드 완제품에 적용되었습니다.',
     links: [{ label: 'Journal (Right Before Launch)', href: 'https://patternflow.work/journal/right-before-launch' }],
+  },
+  {
+    id: 'case-remixes',
+    lane: 'case',
+    date: '2026-10-05',
+    title: 'Community cases',
+    titleKo: '커뮤니티 케이스',
+    status: 'done',
+    level: 1,
+    detail:
+      'SimonePDA\'s laser-cut case came first, on 5 October. Acrylic had been on hold here since May, and this one is cut in acrylic and in MDF. Besoiobiy\'s printed case, lettered down its side, followed three days later, and mbchars\' horizontal desktop case two days after that. jof\'s Patternflood, four P2 panels in a birch box, joined on 30 October. The Build page stands all five on a shelf in 3D, the official v3.9 case included, and each links to its own files.',
+    detailKo:
+      '10월 5일 SimonePDA의 레이저 커팅 케이스가 가장 먼저 들어왔습니다. 5월부터 보류해 둔 아크릴로 만들었고 MDF로도 잘랐습니다. 사흘 뒤에는 옆면에 이름을 새긴 Besoiobiy의 출력 케이스가, 그 이틀 뒤에는 책상에 가로로 세우는 mbchars의 케이스가 이어졌습니다. 10월 30일에는 P2 패널 네 장을 자작나무 상자에 넣은 jof의 Patternflood가 합류했습니다. 빌드 페이지의 3D 선반에 공식 케이스까지 다섯 개가 나란히 놓여 있고, 하나를 고르면 제작 파일로 이어집니다.',
+    links: [
+      { label: 'Pick a case on /build', href: 'https://patternflow.work/build' },
+      { label: 'hardware/case/remixes', href: `${REPO}/tree/main/hardware/case/remixes` },
+    ],
   },
 
   // Guides
@@ -419,6 +455,23 @@ export const NODES: RoadmapNode[] = [
     links: [
       { label: 'docs/panel-compatibility.md', href: `${REPO}/blob/main/docs/panel-compatibility.md` },
       { label: 'Issue #259', href: `${REPO}/issues/259` },
+    ],
+  },
+  {
+    id: 'guide-interactive',
+    lane: 'guides',
+    date: '2026-10-01',
+    title: 'Interactive 3D guide',
+    titleKo: '3D 인터랙티브 가이드',
+    status: 'done',
+    level: 1,
+    detail:
+      'One 3D Patternflow to turn around, followed from ordering the parts to a pattern of your own. Build goes from soldering to closing the case. Play teaches the four knobs on a panel that runs the real menus. Make sends a pattern from the community or Pattern Lab to the board, and Audio, added on 4 October, covers sound and MIDI. Every step has a "Stuck here?" link, which opens an issue that already says where you were. It is written in English and Korean, and since 15 December a phone shows it one step at a time.',
+    detailKo:
+      '3D 모델을 돌려 보며 부품 주문부터 내 패턴까지 따라가는 가이드입니다. 조립 편은 납땜에서 케이스를 닫는 데까지, 연주 편은 실제 메뉴가 도는 패널에서 노브 네 개를 익히는 과정입니다. 만들기 편에서는 커뮤니티나 패턴랩의 패턴을 보드로 보냅니다. 소리와 MIDI를 다루는 오디오 편은 10월 4일에 더했습니다. 막힌 단계에서 "여기서 막혔나요?"를 누르면 어디였는지 적힌 이슈가 바로 열립니다. 한국어와 영어로 썼고, 12월 15일부터 휴대폰에서는 한 단계씩 넘겨 봅니다.',
+    links: [
+      { label: 'Guide', href: 'https://patternflow.work/guide' },
+      { label: '한국어 가이드', href: 'https://patternflow.work/guide/ko' },
     ],
   },
 
@@ -640,17 +693,116 @@ export const NODES: RoadmapNode[] = [
     ],
   },
   {
-    id: 'fw-resolution',
+    id: 'fw-features-page',
     lane: 'firmware',
     date: '2026-09-15',
-    title: 'Any-resolution engine',
-    titleKo: '자유 해상도 엔진',
+    title: 'Feature catalogue',
+    titleKo: '기능 카탈로그',
+    status: 'done',
+    level: 2,
+    detail:
+      'Features and editions became two different things. /features has one row for everything the firmware can do, and a row opens to the build that carries it and, for most, a reel of it running. The edition shelf keeps only what is published, which is the core, Audio and Performance. The clock came off it, though the clock and the USB-MIDI build can still be tried from their own rows.',
+    detailKo:
+      '기능과 에디션을 따로 보여 주기 시작했습니다. /features에는 펌웨어가 하는 일이 한 줄에 하나씩 있고, 펼치면 어느 빌드에 들어 있는지 나옵니다. 대부분은 실제로 돌아가는 릴스도 붙어 있습니다. 에디션 선반에는 발행하는 코어, 오디오, 퍼포먼스만 남기고 시계는 내렸습니다. 시계와 USB-MIDI 빌드는 기능 페이지에 체험용 이미지가 있습니다.',
+    links: [
+      { label: 'Features', href: 'https://patternflow.work/features' },
+      { label: 'Editions', href: 'https://patternflow.work/editions' },
+    ],
+  },
+  {
+    id: 'fw-300hz',
+    lane: 'firmware',
+    date: '2026-09-19',
+    title: 'Exactly 300 Hz',
+    titleKo: '주사율 300Hz 고정',
+    status: 'done',
+    level: 2,
+    detail:
+      'Two releases in three days changed how the panel makes its light. v3.10.3 gave each bit plane exactly its binary share of time, and the purple and sky-blue fringes around bright edges went away. v3.10.4 then held the refresh at 300 Hz, the lowest rate that fits a whole number of times into both 1/50 and 1/60 of a second, so a phone films the panel without bands. It costs about 8% of the light. Shutters of 1/120 and faster still band.',
+    detailKo:
+      '사흘 사이 두 릴리스로 패널이 빛을 내는 방식을 고쳤습니다. v3.10.3에서는 비트 플레인마다 켜지는 시간을 정확한 2진 비율로 맞춰 밝은 가장자리에 끼던 보라색과 하늘색 테두리를 없앴습니다. v3.10.4에서는 주사율을 300Hz에 고정했습니다. 1/50초와 1/60초 노출에 모두 딱 떨어지는 가장 낮은 주사율이라 휴대폰으로 찍어도 줄무늬가 생기지 않습니다. 대신 밝기가 8%쯤 줄었습니다. 1/120초나 그보다 빠른 셔터에서는 여전히 줄이 보입니다.',
+    links: [{ label: 'Release v3.10.4', href: `${REPO}/releases/tag/v3.10.4` }],
+  },
+  {
+    id: 'fw-hotspot',
+    lane: 'firmware',
+    date: '2026-09-22',
+    title: 'Its own hotspot',
+    titleKo: '패널 자체 핫스팟',
+    status: 'done',
+    level: 2,
+    detail:
+      'Where the panel knows no Wi-Fi it raises its own, with a name like patternflow-a1b2. Join it from a phone and the whole console is at 192.168.4.1, including the page that saves the network of the place you are in. Shipped in v3.10.5 on 2 October.',
+    detailKo:
+      '아는 Wi-Fi가 없는 곳에서는 패널이 patternflow-a1b2 같은 이름으로 직접 Wi-Fi를 띄웁니다. 휴대폰으로 접속하면 192.168.4.1에서 콘솔이 그대로 열리고, 그 장소의 Wi-Fi를 저장하는 페이지도 거기 있습니다. 10월 2일 v3.10.5에 담아 내보냈습니다.',
+    links: [{ label: 'Release v3.10.5', href: `${REPO}/releases/tag/v3.10.5` }],
+  },
+  {
+    id: 'fw-v311',
+    lane: 'firmware',
+    date: '2026-10-04',
+    title: 'v3.11.0 · Audio v0.7.0',
+    titleKo: 'v3.11.0 · 오디오 v0.7.0',
+    status: 'done',
+    level: 1,
+    detail:
+      'The Basics pack was rebuilt and all 33 patterns got faster, from 47 frames a second to 77 across the pack. Modules are compiled another way now, so a community pattern gains too when it is built again, with nothing to edit. A pattern that has run once stays parked in memory and comes back in about 0.2 ms, where the heaviest used to take over four seconds to load again. v3.10.5, two days earlier, had taken 2.45 ms off every frame. The device console turned light in the same release, and the Audio edition\'s page now says which sound source has the knobs.',
+    detailKo:
+      '기본 팩을 다시 빌드해 패턴 33개가 모두 빨라졌습니다. 팩 전체로 보면 초당 47프레임에서 77프레임이 되었습니다. 모듈을 컴파일하는 방식이 바뀌어서, 커뮤니티 패턴도 코드를 고치지 않고 다시 빌드하면 빨라집니다. 한 번 돌린 패턴은 메모리에 남겨 두었다가 약 0.2ms 만에 이어서 재생합니다. 전에는 무거운 패턴을 다시 불러오는 데 4초가 넘게 걸리기도 했습니다. 이틀 앞선 v3.10.5에서는 모든 프레임에서 2.45ms를 줄였습니다. 같은 릴리스에서 기기 콘솔이 밝은 화면으로 바뀌었고, 오디오 에디션 페이지에는 지금 어떤 소리가 노브를 움직이는지 표시됩니다.',
+    links: [
+      { label: 'Release v3.11.0', href: `${REPO}/releases/tag/v3.11.0` },
+      { label: 'Audio guide', href: 'https://patternflow.work/guide/audio' },
+    ],
+  },
+  {
+    id: 'fw-v312',
+    lane: 'firmware',
+    date: '2026-10-27',
+    title: 'v3.12.0',
+    titleKo: 'v3.12.0',
+    status: 'done',
+    level: 2,
+    detail:
+      'On boards with a Macronix flash chip a format did not stick, and the pattern storage never opened. @didusee fixed it in PR #519 by having the firmware read those chips another way. The rest is for people who build against the device: the REST, OSC, MIDI, MQTT and audio WebSocket contracts each have a folder of test vectors, and a virtual panel replays them on a computer with no board attached.',
+    detailKo:
+      '매크로닉스 플래시가 달린 보드는 포맷을 해도 패턴 저장소가 열리지 않았습니다. @didusee가 PR #519에서 그 칩을 읽는 방식을 바꿔 해결했습니다. 나머지는 기기에 무언가를 연동하려는 사람들을 위한 작업입니다. REST, OSC, MIDI, MQTT, 오디오 WebSocket 규약마다 테스트 벡터를 두었고, 보드가 없어도 컴퓨터의 가상 패널에서 그대로 재생해 봅니다.',
+    issues: [424],
+    links: [
+      { label: 'Release v3.12.0', href: `${REPO}/releases/tag/v3.12.0` },
+      { label: 'PR #519', href: `${REPO}/pull/519` },
+    ],
+  },
+  {
+    id: 'fw-next',
+    lane: 'firmware',
+    date: '2027-01-15',
+    title: 'Next firmware release',
+    titleKo: '다음 펌웨어 릴리스',
+    status: 'planned',
+    level: 2,
+    detail:
+      'Merged already and waiting for a release. When a pattern takes longer than 8 ms to draw, the other core pushes its frame to the panel while the next one is being drawn, and on a test board eleven slow patterns came out 1.9 to 3.6 ms a frame quicker. On a build with the clock a pattern can read the time, which @didusee added in PR #540.',
+    detailKo:
+      '이미 합쳐 두고 릴리스만 남겨 두었습니다. 그리는 데 8ms 넘게 걸리는 패턴은 다른 코어가 화면 전송을 맡고, 그사이 다음 프레임을 그립니다. 시험한 보드에서 느린 패턴 열한 개가 프레임마다 1.9~3.6ms씩 빨라졌습니다. 시계가 들어간 빌드에서는 패턴이 현재 시각을 읽습니다. @didusee가 PR #540으로 더한 기능입니다.',
+    links: [{ label: 'CHANGELOG (Unreleased)', href: `${REPO}/blob/main/CHANGELOG.md` }],
+  },
+  {
+    id: 'fw-bigger',
+    lane: 'firmware',
+    date: '2027-03-01',
+    title: 'A bigger Patternflow',
+    titleKo: '더 큰 패턴플로우',
     status: 'planned',
     level: 1,
     detail:
-      'A pattern already declares the matrix it was composed for (// @matrix), and that travels through Pattern Lab, the community sandbox and the C++ conversion. The firmware is the part still pinned to one panel: the goal is a resolution-agnostic render path so the same pattern runs on 64x32, 128x64 or a commercial LED sign without being rewritten.',
+      'One board drives one 128x64 panel, and issue #271 sets out why it will not drive a wall. People keep asking for something bigger. jof\'s Patternflood already plays the same patterns on four panels, with a Raspberry Pi 5 and a Colorlight card in place of the board, and building one here is the first step. The software has two draft RFCs so far, one for choosing the panel size on the device and one for playing patterns straight from a Linux computer.',
     detailKo:
-      '패턴은 이미 자기가 어떤 매트릭스를 위해 만들어졌는지 선언하고(// @matrix), 그 정보는 패턴랩·커뮤니티 샌드박스·C++ 변환까지 그대로 따라갑니다. 아직 한 가지 패널에 묶여 있는 쪽은 펌웨어입니다. 같은 패턴을 다시 쓰지 않고 64x32, 128x64, 상용 전광판 어디서든 돌릴 수 있도록 해상도에 의존하지 않는 렌더 경로를 만드는 것이 목표입니다.',
+      '보드 한 장은 128x64 패널 한 장을 맡습니다. 보드 하나로 벽을 채우기 어려운 이유는 이슈 #271에 정리해 두었습니다. 그래도 크게 만들어 달라는 요청은 계속 들어옵니다. jof의 Patternflood는 보드 대신 라즈베리파이 5와 Colorlight 카드로 같은 패턴을 패널 네 장에 띄웁니다. 먼저 이 기기를 직접 만들어 보며 배울 생각입니다. 소프트웨어는 RFC 초안 두 개까지 나왔습니다. 하나는 기기에서 패널 크기를 고르는 방법이고, 다른 하나는 리눅스 컴퓨터에서 패턴을 바로 재생하는 방법입니다.',
+    issues: [271],
+    links: [
+      { label: 'RFC: any resolution', href: `${REPO}/blob/main/docs/rfc-any-resolution.md` },
+      { label: 'RFC: the Linux player', href: `${REPO}/blob/main/docs/rfc-linux-player.md` },
+    ],
   },
 
   // Pattern tools
@@ -744,10 +896,10 @@ export const NODES: RoadmapNode[] = [
     id: 'tools-gemini',
     lane: 'tools',
     date: '2026-06-24',
-    title: 'Gemini generation',
-    titleKo: 'Gemini AI 패턴 생성',
+    title: 'Gemini generation (until October)',
+    titleKo: 'Gemini AI 패턴 생성 (10월까지)',
     status: 'done',
-    level: 1,
+    level: 2,
     detail:
       'In-app AI pattern generation in Pattern Lab, bring-your-own Gemini key: describe a pattern in plain language and get running code back inside the tool, instead of copying a prompt out to a chat window and pasting the answer back.',
     detailKo:
@@ -826,17 +978,48 @@ export const NODES: RoadmapNode[] = [
     links: [{ label: 'Pattern Lab', href: 'https://patternflow.work/pattern-lab' }],
   },
   {
-    id: 'tools-multiagent',
+    id: 'tools-text-layers',
     lane: 'tools',
-    date: '2026-09-28',
-    title: 'Multi-agent generation',
-    titleKo: '멀티 에이전트 패턴 생성',
+    date: '2026-10-24',
+    title: 'Text layers',
+    titleKo: '텍스트 레이어',
+    status: 'done',
+    level: 2,
+    detail:
+      '+ Text adds a layer to type into, set in the site\'s pixel font or a font file of your own that never leaves the browser. Words blend and mask like any other layer, and they scroll or twinkle at the speed of a knob. The AI gallery and the Gemini key came out of the Lab the same day.',
+    detailKo:
+      '+ Text를 누르면 글자를 입력하는 레이어가 생깁니다. 사이트의 픽셀 폰트나 내 폰트 파일을 쓰며, 파일은 브라우저 밖으로 나가지 않습니다. 글자도 다른 레이어처럼 섞이고 마스크가 되고, 노브 속도에 맞춰 흐르거나 반짝입니다. 같은 날 AI 갤러리와 Gemini 키는 패턴랩에서 빠졌습니다.',
+    links: [{ label: 'Pattern Lab', href: 'https://patternflow.work/pattern-lab' }],
+  },
+  {
+    id: 'tools-ensemble',
+    lane: 'tools',
+    date: '2026-11-14',
+    title: 'Patternflow Ensemble',
+    titleKo: '패턴플로우 앙상블',
+    status: 'done',
+    level: 1,
+    detail:
+      'One ESP32-S3 becomes the hub for a room of Patternflows. Turn a knob on one and the others follow, together or as a wave, and a saved scene brings every pattern and knob back with one button or a MIDI note. It grew out of Anbu, where a second board ran the Wi-Fi for a single panel. It first ran eight of them on 14 November. Since 14 December it has a repository of its own, and a browser demo for anyone with no panels.',
+    detailKo:
+      'ESP32-S3 하나가 허브가 되어 한 공간의 패턴플로우를 묶습니다. 한 대의 노브를 돌리면 나머지가 한꺼번에, 또는 물결처럼 차례로 따라 움직입니다. 장면을 저장해 두면 버튼 하나나 MIDI 노트로 모든 패널의 패턴과 노브 위치가 돌아옵니다. 〈안부〉에서 패널 한 대의 Wi-Fi를 맡았던 보조 보드에서 출발했고, 11월 14일에 처음으로 여덟 대를 함께 돌렸습니다. 12월 14일부터는 저장소를 따로 두었습니다. 패널이 없어도 브라우저 데모로 해 볼 수 있습니다.',
+    links: [
+      { label: 'Open Ensemble', href: 'https://engmung.github.io/patternflow-ensemble/' },
+      { label: 'GitHub — patternflow-ensemble', href: 'https://github.com/engmung/patternflow-ensemble' },
+    ],
+  },
+  {
+    id: 'tools-next',
+    lane: 'tools',
+    date: '2027-02-01',
+    title: 'Pattern Lab and Ensemble, next',
+    titleKo: '패턴랩 · 앙상블 개선',
     status: 'planned',
     level: 1,
     detail:
-      'A multi-agent generation pipeline: generator, critic and refiner agents working in a loop, so the tool can push a pattern past the first plausible result on its own instead of handing every judgement call back to the person at the keyboard.',
+      'Pattern Lab has hardly changed since the text layers in October and is due a proper round of work. Ensemble\'s next upgrades are already being built, so the two go forward together.',
     detailKo:
-      '다중 에이전트 생성 파이프라인입니다. 생성기·비평기·교정기 에이전트가 루프를 돌며, 처음 그럴듯하게 나온 결과에서 멈추지 않고 도구가 스스로 더 밀어붙이도록 하는 것이 목표입니다. 판단을 매번 사람에게 되돌려주지 않아도 되게 하는 방향입니다.',
+      '패턴랩은 10월 텍스트 레이어 뒤로 크게 손대지 못했습니다. 이번에는 제대로 고칠 생각입니다. 앙상블은 이미 따로 업그레이드하고 있어서 둘을 함께 진행합니다.',
   },
 
   // Community & business
@@ -1082,31 +1265,193 @@ export const NODES: RoadmapNode[] = [
     links: [{ label: 'Crowd Supply page', href: 'https://www.crowdsupply.com/engmung/patternflow' }],
   },
   {
-    id: 'biz-campaign-success',
+    id: 'biz-first-sale',
     lane: 'community',
-    date: '2026-09-25',
-    title: 'Campaign funding & production',
-    titleKo: '펀딩 목표 달성 및 양산·물류 준비',
-    status: 'planned',
+    date: '2026-09-16',
+    title: 'First work sold',
+    titleKo: '첫 작품 판매',
+    status: 'done',
     level: 1,
     detail:
-      'Driving the Crowd Supply campaign past its funding goal, finalizing component sourcing, completing CE/FCC lab testing, and setting up global fulfillment logistics.',
+      'A Patternflow sold as a work, not a product: signed, with a certificate, for $500. It went in the post to San Francisco on 16 September, and in October it was on show there at USER EXPERIENCE, a pop-up gallery. The money built three more units, and all three were given away.',
     detailKo:
-      '크라우드 서플라이 펀딩 목표 금액 달성을 견인하고, 주요 부품 공급망 확정, CE/FCC 시험실 인증 마무리 및 글로벌 배송 물류 체계를 확립하는 단계입니다.',
+      '상품이 아니라 작품으로 판 첫 패턴플로우입니다. 서명을 하고 보증서를 붙여 500달러에 팔았고, 9월 16일 샌프란시스코로 부쳤습니다. 10월에는 그곳의 팝업 갤러리 USER EXPERIENCE에 전시되었습니다. 그 돈으로 세 대를 더 만들어 모두 나눠 주었습니다.',
+    links: [
+      { label: 'The first sale', href: 'https://patternflow.work/inside/seunghun-san-francisco' },
+      { label: 'Journal (a strange dream)', href: 'https://patternflow.work/journal/a-strange-dream' },
+    ],
+  },
+  {
+    id: 'biz-anbu',
+    lane: 'community',
+    date: '2026-10-03',
+    title: 'Anbu exhibition',
+    titleKo: '〈안부〉 전시',
+    status: 'done',
+    level: 1,
+    detail:
+      'A show by six visually impaired artists near Seoul Station. Patternflow was a corner of it where visitors played the works: one knob chose a piece, the other three played it as a pattern, and the sound followed the knobs. On the day it came down, one of the artists tried it with a helper beside them and enjoyed it far more than expected. The setup and the code are public.',
+    detailKo:
+      '시각장애인 작가 여섯 명이 서울역 근처 모두미술공간에서 연 전시입니다. 패턴플로우는 그 안에서 작품을 연주해 보는 자리를 맡았습니다. 노브 하나로 작품을 고르고 나머지 셋으로 패턴이 된 작품을 연주하면 소리가 함께 바뀝니다. 철거하던 날에는 작가 한 분이 조력자와 함께 노브를 돌려 보며 예상보다 훨씬 재미있어했습니다. 설치 방법과 코드는 모두 공개했습니다.',
+    links: [
+      { label: 'Played at Anbu', href: 'https://patternflow.work/inside/seunghun-anbu-seoul' },
+      { label: 'Setup and code', href: 'https://github.com/engmung/patternflow-exhibition-2026' },
+    ],
+  },
+  {
+    id: 'biz-outings',
+    lane: 'community',
+    date: '2026-10-04',
+    title: 'Hongdae and DDP',
+    titleKo: '홍대 레코드바 · DDP',
+    status: 'done',
+    level: 2,
+    detail:
+      'The day after Anbu opened, a unit with the microphone stood beside the turntables at a record bar in Hongdae and moved with the music, the first time the microphone was used outside home. On 16 October another ran on a table among the guests at the Seoul Design Week network party in DDP.',
+    detailKo:
+      '〈안부〉가 문을 연 다음 날, 홍대 레코드바의 턴테이블 옆에 마이크를 단 패턴플로우를 세워 두었습니다. 음악에 맞춰 움직이게 했는데, 마이크를 집 밖에서 써 본 건 이때가 처음입니다. 10월 16일에는 DDP에서 열린 서울디자인위크 네트워크 파티에 가져가 손님들 사이 테이블에 켜 두었습니다.',
+    links: [
+      { label: 'A record bar in Hongdae', href: 'https://patternflow.work/inside/seunghun-hongdae-seoul' },
+      { label: 'At Seoul Design Week', href: 'https://patternflow.work/inside/seunghun-ddp-seoul' },
+    ],
+  },
+  {
+    id: 'biz-campaign-success',
+    lane: 'community',
+    date: '2026-10-15',
+    title: 'Campaign ends at 233%',
+    titleKo: '펀딩 233%로 마감',
+    status: 'done',
+    level: 1,
+    detail:
+      'The Crowd Supply campaign ended on 15 October at 233% of its $10,000 goal, about $23,000. It had been stuck at 75% for days in September until Crowd Supply placed its own wholesale order and took it to 130% overnight.',
+    detailKo:
+      '크라우드 서플라이 펀딩이 10월 15일에 끝났습니다. 목표 1만 달러의 233%인 약 2만 3천 달러를 모았습니다. 9월에는 75%에서 며칠째 멈춰 있다가, 크라우드 서플라이가 도매 물량을 주문하면서 하룻밤 사이 130%로 뛰었습니다.',
     links: [{ label: 'Crowd Supply page', href: 'https://www.crowdsupply.com/engmung/patternflow' }],
   },
   {
-    id: 'biz-market',
+    id: 'community-patternflood',
     lane: 'community',
-    date: '2026-11-10',
-    title: 'Pattern marketplace',
-    titleKo: '패턴 마켓플레이스',
+    date: '2026-10-30',
+    title: 'Patternflood, 128x128',
+    titleKo: 'Patternflood 128x128',
+    status: 'done',
+    level: 2,
+    detail:
+      'jof, in San Francisco, joined four P2 panels into 128x128 pixels in a finger-jointed birch box, cut at Sequoia Fabrica, a community makerspace. A Raspberry Pi 5 and a Colorlight card stand in for the v3 board. It plays every Patternflow pattern and the community\'s, alongside its own.',
+    detailKo:
+      '샌프란시스코의 jof가 P2 패널 네 장을 이어 128x128 화면을 만들었습니다. 자작나무 상자는 커뮤니티 메이커스페이스 Sequoia Fabrica에서 레이저로 잘랐습니다. v3 보드 자리는 라즈베리파이 5와 Colorlight 카드가 대신합니다. 패턴플로우와 커뮤니티의 패턴이 모두 돌아가고, Patternflood만의 패턴도 따로 있습니다.',
+    links: [
+      { label: 'Patternflood', href: 'https://patternflow.work/inside/jof-patternflood-usa' },
+      { label: 'GitHub — jof/patternflood', href: 'https://github.com/jof/patternflood' },
+    ],
+  },
+  {
+    id: 'biz-workshop',
+    lane: 'community',
+    date: '2026-11-04',
+    title: 'First workshop',
+    titleKo: '첫 워크숍',
+    status: 'done',
+    level: 2,
+    detail:
+      'Five people, the maker included, sat around the sofas at the back of the Seoul Design Startup Center. Each made a pattern in about ten minutes and played it on a Patternflow. It went well enough for a second one.',
+    detailKo:
+      '서울디자인창업센터 안쪽 소파에 진행자까지 다섯 명이 모여 앉았습니다. 각자 10분쯤 들여 자기 패턴을 만들고 패턴플로우에 올려 연주했습니다. 반응이 좋아 두 번째 워크숍으로 이어졌습니다.',
+  },
+  {
+    id: 'biz-stages',
+    lane: 'community',
+    date: '2026-11-07',
+    title: 'On other stages',
+    titleKo: '다른 사람들의 무대',
+    status: 'done',
+    level: 2,
+    detail:
+      'saladman had a Patternflow on the Wokwi booth at Espressif\'s Devcon26 in Milan, showing the conference\'s name in light. In Moscow, Dmitry Lee\'O cues one over Wi-Fi from a monome norns in Figures, a live set that turns shapes into notes. RELE in Naples later hung one sideways on the wall for a party.',
+    detailKo:
+      '다른 사람들이 자기 자리에서 패턴플로우를 켜기 시작했습니다. 밀라노에서 열린 에스프레시프 Devcon26에서는 saladman이 Wokwi 부스에 한 대를 세우고 행사 이름을 띄웠습니다. 모스크바의 Dmitry Lee\'O는 도형이 음이 되는 라이브 세트 〈Figures〉에서 monome norns로 패턴플로우를 함께 움직입니다. 나폴리의 RELE는 얼마 뒤 파티장 벽에 한 대를 옆으로 눕혀 걸었습니다.',
+    links: [
+      { label: 'On show at Devcon26', href: 'https://patternflow.work/inside/saladman-italy' },
+      { label: 'Figures', href: 'https://patternflow.work/inside/dmitryleeo-russia' },
+      { label: 'RELE in Naples', href: 'https://patternflow.work/inside/rele-connect-italy' },
+    ],
+  },
+  {
+    id: 'biz-sdf',
+    lane: 'community',
+    date: '2026-11-26',
+    title: 'Seoul Design Festival',
+    titleKo: '서울디자인페스티벌',
+    status: 'done',
+    level: 1,
+    detail:
+      'Four days at COEX, 26 to 29 November, in half of a booth shared with TOSO. Eight Patternflows hung on the wall for visitors to play, and one press on a MIDI keyboard changed the patterns on all eight through Ensemble. The setup, the Live set and the pattern decks are online for anyone who wants to build it again.',
+    detailKo:
+      '11월 26일부터 29일까지 나흘 동안 코엑스에서 TOSO와 부스를 반씩 나눠 썼습니다. 벽에 건 패턴플로우 여덟 대를 관람객이 마음껏 돌려 보게 했고, 소개할 때는 MIDI 키보드의 버튼 하나로 여덟 대의 패턴을 한꺼번에 바꿨습니다. 설치 방법과 에이블톤 라이브 세트, 패턴 덱을 공개해 두어 누구나 다시 만들어 볼 수 있습니다.',
+    links: [
+      { label: 'At Seoul Design Festival', href: 'https://patternflow.work/inside/seunghun-sdf-seoul' },
+      { label: 'Setup, Live set and decks', href: 'https://github.com/engmung/patternflow-ensemble/tree/main/examples/seoul-design-festival' },
+      { label: 'Instagram (eight units)', href: 'https://www.instagram.com/p/DgTXBUSSGrv/' },
+    ],
+  },
+  {
+    id: 'biz-big-screen',
+    lane: 'community',
+    date: '2026-12-14',
+    title: 'Christmas on a big screen',
+    titleKo: '대형 스크린 크리스마스',
+    status: 'done',
+    level: 2,
+    detail:
+      'At the Seoul Design Startup Center\'s networking party the four knobs of one Patternflow played the tree on the big LED screen and the music in the room. Ensemble ran both from a laptop. The set is online, and raising the fourth knob brings in the sleigh bells.',
+    detailKo:
+      '서울디자인창업센터 네트워킹 파티에서 패턴플로우 한 대의 노브 네 개로 대형 LED 스크린의 크리스마스 트리와 음악을 함께 연주했습니다. 화면과 소리는 노트북에서 앙상블로 돌렸습니다. 같은 세트가 온라인에 있고, 네 번째 노브를 올리면 썰매 방울 소리가 들어옵니다.',
+    links: [
+      { label: 'Play Christmas Eve', href: 'https://engmung.github.io/patternflow-ensemble/#christmas' },
+      { label: 'At Seoul Design Startup Center', href: 'https://patternflow.work/inside/seunghun-sdsc-seoul' },
+    ],
+  },
+  {
+    id: 'biz-countries',
+    lane: 'community',
+    date: '2026-12-22',
+    title: 'Builds in 16 countries',
+    titleKo: '16개국의 빌드',
+    status: 'done',
+    level: 1,
+    detail:
+      'Jacky Li\'s modular build in Shenzhen went on the map on 22 December, and with it there are hand-built Patternflows in sixteen countries. The map only has the ones people told us about. LED panel orders through the build guide\'s affiliate links pointed to about 50 builders back in September.',
+    detailKo:
+      '12월 22일 선전에서 Jacky Li가 만든 모듈식 빌드가 지도에 올라가면서, 손으로 만든 패턴플로우가 있는 나라가 열여섯 곳이 되었습니다. 지도에는 소식을 보내 준 빌드만 있습니다. 빌드 가이드의 제휴 링크로 들어온 LED 패널 주문을 보면 9월에 이미 50명쯤 만든 것으로 보입니다.',
+    links: [{ label: 'Build map', href: 'https://patternflow.work/inside' }],
+  },
+  {
+    id: 'biz-production',
+    lane: 'community',
+    date: '2027-01-15',
+    title: 'Units for backers',
+    titleKo: '후원자 기기 제작',
     status: 'planned',
     level: 1,
     detail:
-      'A licensing rail rather than a shop. The paying side is commercial LED surfaces — shop signage, venue walls, installations — not device owners, who keep everything free. Patterns stay CC-BY-SA for anyone building one; a separate paid track lets creators license their work for commercial display, with the provenance and licence records the community already keeps as its foundation.',
+      'Making the Patternflows the campaign\'s backers ordered. The payout came through in mid-December, two months after the campaign ended, and parts are being ordered now.',
     detailKo:
-      '상점이 아니라 라이선싱 레일입니다. 돈을 내는 쪽은 상업용 LED 면 — 가게 간판, 공연장 벽, 설치 작업 — 이지, 기기 소유자가 아닙니다. 기기 소유자에게는 계속 무료입니다. 직접 만들어 쓰는 사람에게 패턴은 CC-BY-SA 그대로이고, 별도의 유료 트랙에서 창작자가 상업적 전시용으로 자기 작업을 라이선스할 수 있게 합니다. 커뮤니티가 이미 쌓고 있는 출처·라이선스 기록이 그 토대입니다.',
+      '펀딩에 참여한 분들께 보낼 패턴플로우를 만듭니다. 펀딩이 끝나고 두 달 만인 12월 중순에 정산금이 들어왔고, 지금 부품을 주문하고 있습니다.',
+    links: [{ label: 'Crowd Supply page', href: 'https://www.crowdsupply.com/engmung/patternflow' }],
+  },
+  {
+    id: 'biz-solder-workshop',
+    lane: 'community',
+    date: '2027-02-15',
+    title: 'Soldering workshop',
+    titleKo: '납땜부터 하는 워크숍',
+    status: 'planned',
+    level: 2,
+    detail:
+      'The workshops so far started from a finished Patternflow. The next kind starts from loose parts and a soldering iron, once the parts are in.',
+    detailKo:
+      '지금까지의 워크숍은 완성된 패턴플로우로 진행했습니다. 부품이 들어오면 납땜부터 시작해 직접 조립하는 워크숍을 열어 볼 생각입니다.',
   },
 
   // Media & Press
@@ -1323,6 +1668,20 @@ export const NODES: RoadmapNode[] = [
       '25년 역사의 중화권(중국/대만/홍콩) 1위 컴퓨터 음악/신스 전문 포털 Midifan(작성자: Wode)에 "开源灯光合成器与音乐控制器 Patternflow 开启众筹，也可以自己 DIY"가 게재되어, 아시아 중화권 최대 커뮤니티에 크라우드펀딩 런칭 및 DIY 오픈소스 프로젝트가 동시 소개되었습니다.',
     links: [{ label: 'Midifan Article', href: 'https://www.midifan.com/modulenews-detailview-60651.htm' }],
   },
+  {
+    id: 'media-film',
+    lane: 'media',
+    date: '2026-10-25',
+    title: 'The new film',
+    titleKo: '새 소개 영상',
+    status: 'done',
+    level: 1,
+    detail:
+      '"I made an LED instrument. Then strangers built their own." Two minutes, planned and produced by a professional this time, with footage builders sent in, and paid for with the KAMS support. It plays at the top of the home page, and a click opens it on YouTube.',
+    detailKo:
+      '제목은 "I made an LED instrument. Then strangers built their own."입니다. 이번에는 전문가가 기획과 제작을 맡았고, 직접 만든 사람들이 보내 준 영상이 함께 들어갔습니다. 비용은 예술경영지원센터 지원금으로 냈습니다. 홈페이지 맨 위에서 재생되고, 누르면 유튜브에서 열립니다.',
+    links: [{ label: 'YouTube', href: 'https://youtu.be/1tkV8-AgdpA' }],
+  },
 ];
 
 export const EDGES: RoadmapEdge[] = [
@@ -1332,13 +1691,14 @@ export const EDGES: RoadmapEdge[] = [
   { from: 'biz-cs-150', to: 'biz-launch', note: '150 subscribers unlocked launch prep' },
   { from: 'biz-sfac', to: 'biz-kams', note: '20:1 selection at KAMS superseded SFAC due to concurrent grant rules' },
   { from: 'biz-kams', to: 'biz-launch', note: 'pre-startup market validation for the launch' },
+  { from: 'biz-kams', to: 'media-film', note: 'the KAMS support paid for the film' },
   { from: 'fw-editions', to: 'biz-launch', note: 'audio and performance editions ready for backers' },
-  { from: 'biz-launch', to: 'biz-campaign-success', note: 'funding the campaign unlocks mass production' },
+  { from: 'biz-launch', to: 'biz-campaign-success', note: 'fifty days of campaign' },
   { from: 'biz-launch', to: 'media-mixmag', note: 'launch coverage across global music & synth media' },
   { from: 'biz-launch', to: 'media-synthtopia', note: 'synth enthusiasts discover Patternflow' },
   { from: 'biz-launch', to: 'media-amazona', note: 'European synth press pickup' },
   { from: 'fw-browser-build', to: 'community-discussions', note: 'build & flash in the browser makes sharing worth doing' },
-  { from: 'fw-modules', to: 'biz-market', note: 'a pattern installs in seconds — the precondition for licensing one' },
-  { from: 'fw-resolution', to: 'biz-market', note: 'any panel, any size' },
-  { from: 'tools-multiagent', to: 'biz-market', note: 'pattern quality at scale' },
+  { from: 'biz-anbu', to: 'tools-ensemble', note: 'the second board at Anbu became the hub' },
+  { from: 'tools-ensemble', to: 'biz-sdf', note: 'eight panels on one wall' },
+  { from: 'community-patternflood', to: 'fw-bigger', note: 'four panels, already working' },
 ];

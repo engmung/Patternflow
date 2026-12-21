@@ -4,7 +4,7 @@ import styles from './Roadmap.module.css';
 export const metadata = {
   title: 'Project map — Patternflow',
   description:
-    'Where Patternflow has been and where it is going: the full lineage from web-art experiment to the v3.0.0 build release, across PCB, enclosure, firmware, pattern tools, guides, and community.',
+    'Where Patternflow has been and where it is going: from a web-art experiment to an instrument people build at home, and the plans after that, across PCB, enclosure, firmware, pattern tools, guides and community.',
 };
 
 export default function RoadmapPage() {

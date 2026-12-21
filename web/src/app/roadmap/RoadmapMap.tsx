@@ -22,21 +22,23 @@ type LiveIssue = {
 
 type RoadmapApiData = { issues: LiveIssue[]; error?: string };
 
-// Density-calibrated time scale: compacts empty early months (Jan–Mar) & May–June
-// so nodes flow continuously without empty gaps, reserving room for dense April & July.
+// Density-calibrated time scale: the empty early months (Jan–Mar) stay compact
+// and July to November get the room their nodes need. December sets the pace
+// for every month after it, so the axis carries on into the next year.
 const ANCHORS: [number, number][] = [
-  [Date.UTC(2026, 0, 1), 0.02],
-  [Date.UTC(2026, 1, 1), 0.06],
-  [Date.UTC(2026, 2, 1), 0.10],
-  [Date.UTC(2026, 3, 1), 0.16],
-  [Date.UTC(2026, 4, 1), 0.35],
-  [Date.UTC(2026, 5, 1), 0.48],
-  [Date.UTC(2026, 6, 1), 0.62],
-  [Date.UTC(2026, 7, 1), 0.80],
-  [Date.UTC(2026, 8, 1), 0.87],
-  [Date.UTC(2026, 9, 1), 0.93],
-  [Date.UTC(2026, 10, 1), 0.97],
-  [Date.UTC(2026, 11, 1), 1.0],
+  [Date.UTC(2026, 0, 1), 0.020],
+  [Date.UTC(2026, 1, 1), 0.045],
+  [Date.UTC(2026, 2, 1), 0.070],
+  [Date.UTC(2026, 3, 1), 0.095],
+  [Date.UTC(2026, 4, 1), 0.145],
+  [Date.UTC(2026, 5, 1), 0.250],
+  [Date.UTC(2026, 6, 1), 0.335],
+  [Date.UTC(2026, 7, 1), 0.460],
+  [Date.UTC(2026, 8, 1), 0.625],
+  [Date.UTC(2026, 9, 1), 0.735],
+  [Date.UTC(2026, 10, 1), 0.810],
+  [Date.UTC(2026, 11, 1), 0.930],
+  [Date.UTC(2027, 0, 1), 1.000],
 ];
 
 const MONTHS: [string, string][] = [
@@ -59,15 +61,25 @@ const isoDay = (utc: number) => new Date(utc).toISOString().slice(0, 10);
 // A month gets a tick once the today line has moved far enough past it that the
 // label and the line don't sit on top of each other — so the current month
 // still gets labelled late in the month, but not on the 2nd.
-const TICK_CLEARANCE = 0.03;
+const TICK_CLEARANCE = 0.04;
 
-function ticksFor(today: string): { label: string; labelKo: string; utc: number }[] {
+type Tick = { label: string; labelKo: string; utc: number };
+
+function ticksFor(today: string): Tick[] {
   const nowT = dateToT(today);
-  return MONTHS.map(([label, labelKo], i) => ({
-    label,
-    labelKo,
-    utc: Date.UTC(2026, i, 1),
-  })).filter((tick) => nowT - dateToT(isoDay(tick.utc)) >= TICK_CLEARANCE);
+  const ticks: Tick[] = [];
+  for (let i = 0; ; i += 1) {
+    const utc = Date.UTC(2026, i, 1);
+    if (nowT - dateToT(isoDay(utc)) < TICK_CLEARANCE) return ticks;
+    const [label, labelKo] = MONTHS[i % 12];
+    // Every January after the first names its year.
+    const year = 2026 + i / 12;
+    ticks.push(
+      i > 0 && i % 12 === 0
+        ? { label: `${label} ${year}`, labelKo: `${year}년 ${labelKo}`, utc }
+        : { label, labelKo, utc },
+    );
+  }
 }
 
 // The today line reads the real Seoul date on the client and the NOW fallback
@@ -80,12 +92,12 @@ const serverToday = () => NOW;
 function dateToT(date: string): number {
   const ms = new Date(`${date}T00:00:00Z`).getTime();
   if (ms <= ANCHORS[0][0]) return ANCHORS[0][1];
-  for (let i = 1; i < ANCHORS.length; i += 1) {
-    const [aMs, aT] = ANCHORS[i - 1];
-    const [bMs, bT] = ANCHORS[i];
-    if (ms <= bMs) return aT + ((ms - aMs) / (bMs - aMs)) * (bT - aT);
-  }
-  return ANCHORS[ANCHORS.length - 1][1];
+  // A date past the last anchor stays on the last stretch, and so on its pace.
+  let i = 1;
+  while (i < ANCHORS.length - 1 && ms > ANCHORS[i][0]) i += 1;
+  const [aMs, aT] = ANCHORS[i - 1];
+  const [bMs, bT] = ANCHORS[i];
+  return aT + ((ms - aMs) / (bMs - aMs)) * (bT - aT);
 }
 
 const GUTTER = 170;
@@ -93,6 +105,8 @@ const RIGHT_PAD = 60;
 const TOP = 84;
 const LANE_H = 112;
 const NODE_H = 44;
+const NODE_GAP = 18;
+const NOW_CLEARANCE = 24;
 const HEIGHT = TOP + LANES.length * LANE_H + 120;
 const POPUP_W = 360;
 const MIN_ZOOM = 0.4;
@@ -126,21 +140,60 @@ const nodeWidth = (title: string) => {
 
 type PlacedNode = RoadmapNode & { x: number; y: number; w: number };
 
-// Responsive layout scaling width smoothly to viewport size while preventing overlap.
-function layoutNodes(detailed: boolean, lang: 'ko' | 'en', containerW: number): {
+// Puts a lane's boxes, already in date order, as near their dates as the order
+// and the gap between them allow. Boxes that would touch settle together as one
+// block around their dates, so a crowded week spreads both ways and does not
+// push everything after it to the right. The last box ends by `max`; the first
+// starts at `min` or later as long as the lane has room for that.
+function settle(row: PlacedNode[], dateX: number[], min: number, max: number) {
+  if (row.length === 0) return;
+  // Each center's distance from the first one, with the boxes packed.
+  const packed = [0];
+  for (let i = 1; i < row.length; i += 1) {
+    packed.push(packed[i - 1] + (row[i - 1].w + row[i].w) / 2 + NODE_GAP);
+  }
+  const blocks: { sum: number; count: number }[] = [];
+  for (let i = 0; i < row.length; i += 1) {
+    let block = { sum: dateX[i] - packed[i], count: 1 };
+    for (;;) {
+      const prev = blocks.at(-1);
+      if (!prev || prev.sum / prev.count <= block.sum / block.count) break;
+      blocks.pop();
+      block = { sum: prev.sum + block.sum, count: prev.count + block.count };
+    }
+    blocks.push(block);
+  }
+  const starts = blocks.flatMap(({ sum, count }) => new Array<number>(count).fill(sum / count));
+  const last = row.length - 1;
+  const lowest = min + row[0].w / 2;
+  const highest = max - row[last].w / 2 - packed[last];
+  row.forEach((n, i) => {
+    n.x = Math.min(highest, Math.max(lowest, starts[i])) + packed[i] - n.w / 2;
+  });
+}
+
+// The width the dates run over, which grows with the viewport.
+const innerWidth = (detailed: boolean, containerW: number) =>
+  Math.max(containerW * 1.35, detailed ? 6200 : 3400) - GUTTER - RIGHT_PAD;
+
+// Responsive layout scaling width smoothly to viewport size while preventing
+// overlap. The today line splits every lane: what is done ends left of it, and
+// what is planned starts right of it, whatever date orders the plans.
+function layoutNodes(detailed: boolean, lang: 'ko' | 'en', containerW: number, today: string): {
   nodes: PlacedNode[];
   width: number;
   innerW: number;
+  nowX: number;
 } {
-  const baseW = Math.max(containerW * 1.35, detailed ? 3400 : 2100);
-  const innerW = baseW - GUTTER - RIGHT_PAD;
+  const innerW = innerWidth(detailed, containerW);
+  const nowX = GUTTER + dateToT(today) * innerW;
   const visible = NODES.filter((n) => detailed || n.level === 1);
-  const placed: PlacedNode[] = visible.map((n) => {
-    const titleText = nodeTitle(n, lang);
-    const w = nodeWidth(titleText);
-    return { ...n, w, x: GUTTER + dateToT(n.date) * innerW - w / 2, y: laneY(n.lane) };
-  });
-  let maxRight = GUTTER + innerW + RIGHT_PAD;
+  const placed: PlacedNode[] = visible.map((n) => ({
+    ...n,
+    w: nodeWidth(nodeTitle(n, lang)),
+    x: 0,
+    y: laneY(n.lane),
+  }));
   for (const lane of LANES) {
     // Order by date, not by left edge: nodes are centered on their date, so a
     // wide box a couple of days later can start further left than a narrow one
@@ -149,19 +202,16 @@ function layoutNodes(detailed: boolean, lang: 'ko' | 'en', containerW: number): 
     const row = placed
       .filter((n) => n.lane === lane.id)
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-    for (let i = 1; i < row.length; i += 1) {
-      const prev = row[i - 1];
-      const current = row[i];
-      const minX = prev.x + prev.w + 18;
-      if (current.x < minX) {
-        current.x = minX;
-      }
-    }
-    for (const n of row) {
-      maxRight = Math.max(maxRight, n.x + n.w + RIGHT_PAD);
+    const done = row.filter((n) => n.status === 'done');
+    settle(done, done.map((n) => GUTTER + dateToT(n.date) * innerW), GUTTER, nowX - NOW_CLEARANCE);
+    let x = nowX + NOW_CLEARANCE;
+    for (const n of row.filter((p) => p.status === 'planned')) {
+      n.x = x;
+      x += n.w + NODE_GAP;
     }
   }
-  return { nodes: placed, width: maxRight, innerW };
+  const width = Math.max(GUTTER + innerW, ...placed.map((n) => n.x + n.w)) + RIGHT_PAD;
+  return { nodes: placed, width, innerW, nowX };
 }
 
 export default function RoadmapMap() {
@@ -211,14 +261,13 @@ export default function RoadmapMap() {
     };
   }, []);
 
-  const { nodes, width, innerW } = useMemo(
-    () => layoutNodes(detailed, lang, canvasSize.w),
-    [detailed, lang, canvasSize.w],
+  const { nodes, width, innerW, nowX } = useMemo(
+    () => layoutNodes(detailed, lang, canvasSize.w, today),
+    [detailed, lang, canvasSize.w, today],
   );
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
   const selected = selectedId ? byId.get(selectedId) ?? null : null;
 
-  const nowX = GUTTER + dateToT(today) * innerW;
   const ticks = useMemo(() => ticksFor(today), [today]);
 
   // Start with "today" around the right third of the viewport so both the
@@ -339,6 +388,16 @@ export default function RoadmapMap() {
     dragRef.current.active = false;
   };
 
+  // The two levels run the same dates over different widths, so the date in the
+  // middle of the view is kept there.
+  const showDetailed = (next: boolean) => {
+    if (next === detailed) return;
+    const middle = canvasSize.w / 2;
+    const t = ((middle - pan.x) / zoom - GUTTER) / innerW;
+    setDetailed(next);
+    setPan({ x: middle - (GUTTER + t * innerWidth(next, canvasSize.w)) * zoom, y: pan.y });
+  };
+
   const handleNodeClick = (id: string) => {
     if (dragRef.current.moved) return;
     setSelectedId((current) => (current === id ? null : id));
@@ -427,7 +486,7 @@ export default function RoadmapMap() {
               type="button"
               className={`${styles.toggleBtn} ${!detailed ? styles.toggleOn : ''}`}
               aria-pressed={!detailed}
-              onClick={() => setDetailed(false)}
+              onClick={() => showDetailed(false)}
             >
               {lang === 'ko' ? '개요' : 'Overview'}
             </button>
@@ -435,7 +494,7 @@ export default function RoadmapMap() {
               type="button"
               className={`${styles.toggleBtn} ${detailed ? styles.toggleOn : ''}`}
               aria-pressed={detailed}
-              onClick={() => setDetailed(true)}
+              onClick={() => showDetailed(true)}
             >
               {lang === 'ko' ? '상세보기' : 'Detailed'}
             </button>
@@ -492,7 +551,7 @@ export default function RoadmapMap() {
                   className={styles.gridLineHorizontal}
                   x1={-5000}
                   y1={y}
-                  x2={10000}
+                  x2={20000}
                   y2={y}
                 />
               );
@@ -512,7 +571,7 @@ export default function RoadmapMap() {
                 GUTTER + dateToT(isoDay(tick.utc)) * innerW;
               return (
                 <line
-                  key={`grid-line-${tick.label}`}
+                  key={`grid-line-${tick.utc}`}
                   className={styles.gridLineVertical}
                   x1={x}
                   y1={-2000}
@@ -658,7 +717,7 @@ export default function RoadmapMap() {
               const x =
                 GUTTER + dateToT(isoDay(tick.utc)) * innerW;
               return (
-                <text key={`tick-text-${tick.label}`} className={styles.tickText} x={x} y={stickyHeaderY} textAnchor="middle">
+                <text key={`tick-text-${tick.utc}`} className={styles.tickText} x={x} y={stickyHeaderY} textAnchor="middle">
                   {lang === 'ko' ? tick.labelKo : tick.label}
                 </text>
               );
