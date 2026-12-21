@@ -25,14 +25,10 @@ describe('InsidePanel', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Inside the work.');
   });
 
-  it('ends with the shop among the links to more of Patternflow', () => {
+  it('ends with the links to more of Patternflow, and the shop is not one of them', () => {
     render(<InsidePanel content={content} />);
     const more = screen.getByRole('navigation', { name: 'More from Patternflow' });
     const links = within(more).getAllByRole('link');
-    expect(links.map((a) => a.textContent)).toEqual(['Journal ↗', 'Project map ↗', 'Shop ↗']);
-    const shop = links[2];
-    expect(shop.getAttribute('href')).toBe('https://shop.patternflow.work');
-    expect(shop.getAttribute('target')).toBe('_blank');
-    expect(shop.getAttribute('rel')).toBe('noopener');
+    expect(links.map((a) => a.textContent)).toEqual(['Journal ↗', 'Project map ↗']);
   });
 });

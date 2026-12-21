@@ -4,8 +4,6 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { communityHref } from '@/lib/community/apiBase';
-import { captureEvent } from '@/lib/posthogEvents';
-import { SHOP_URL } from '@/lib/shop';
 import styles from './MobileHeader.module.css';
 
 // Mobile-only top header (<= 900px, CSS hides it on desktop where
@@ -81,11 +79,6 @@ export default function MobileHeader() {
   const close = () => {
     setOpen(false);
     triggerRef.current?.focus();
-  };
-
-  const shopClick = () => {
-    captureEvent('shop_clicked', { surface: 'mobile_menu', destination: 'shop' });
-    setOpen(false);
   };
 
   const onBrandClick = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -168,18 +161,6 @@ export default function MobileHeader() {
                         <span>Journal</span>
                         <span className={styles.glyph} aria-hidden="true">→</span>
                       </Link>
-                    </li>
-                    <li className={styles.item}>
-                      <a
-                        href={SHOP_URL}
-                        target="_blank"
-                        rel="noopener"
-                        className={styles.link}
-                        onClick={shopClick}
-                      >
-                        <span>Shop</span>
-                        <span className={styles.glyph} aria-hidden="true">↗</span>
-                      </a>
                     </li>
                   </ul>
 
