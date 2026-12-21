@@ -23,6 +23,7 @@ All notable changes to Patternflow will be documented in this file, newest first
 
 ### Web
 
+- **The site no longer links the shop.** Shop is gone from the nav and the phone menu, and from the links at the foot of the Inside panel.
 - **A layer stack's header composites without dividing.** On the S3 a float divide by 255 is a call into `__divsf3`, and the header made one for every layer on every pixel, three more in multiply and screen, and one in a code mask's test: seven call sites in `draw()`, none now. The quotients come from a 256-entry table the compiler works out, so the pixels are the ones the divide gave. Recolor happens where a layer writes a pixel, not in a second walk over its buffer.
 - **A stack's `NAME` keeps 39 characters.** It was cut at 24, and the firmware keeps 39. A show finds its pattern by the whole name, so a longer one was not found.
 - **The two C++ conversion prompts say the same thing.** The one for a single pattern and the one for a layer of a stack each had their own helper list and their own table of expensive math, and the layer's called `sqrtf` cheap. They read one file now, `web/src/lib/lab/cppRules.ts`. New in both: `fastSqrt`, `fastInvSqrt` and `fastSinCos`, float literals with their `f`, no division by a loop-invariant divisor in the pixel loop, clamping before a table index, and no `while` loop to wrap an angle. The single-pattern prompt also says to clear the canvas when the JavaScript leaves pixels unwritten: the preview starts each frame black and the firmware does not.

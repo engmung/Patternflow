@@ -19,13 +19,7 @@ vi.mock('next/link', () => ({
   },
 }));
 
-const capture = vi.fn();
-vi.mock('@/lib/posthogEvents', () => ({
-  captureEvent: (...args: unknown[]) => capture(...args),
-}));
-
 beforeEach(() => {
-  capture.mockClear();
   document.body.style.overflow = '';
 });
 
@@ -47,7 +41,6 @@ describe('MobileHeader', () => {
       '/guide',
       '/community',
       '/journal',
-      'https://shop.patternflow.work',
       'https://github.com/engmung/Patternflow',
       'https://discord.gg/Vr9QtsxeTk',
       'https://www.instagram.com/patternflow.work/',
@@ -67,14 +60,4 @@ describe('MobileHeader', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('tracks clicks on the Shop link inside the menu', () => {
-    render(<MobileHeader />);
-    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
-    const shop = screen.getByRole('link', { name: /Shop/ });
-    expect(shop.getAttribute('target')).toBe('_blank');
-    expect(shop.getAttribute('rel')).toBe('noopener');
-    fireEvent.click(shop);
-    expect(capture).toHaveBeenCalledWith('shop_clicked', { surface: 'mobile_menu', destination: 'shop' });
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
 });

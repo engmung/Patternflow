@@ -1,13 +1,12 @@
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 import HeroJournalLink from './HeroJournalLink';
 
 // The site's nav, top right of the hero on a desktop and the hero's first row
-// on a phone. The shop is on its own host and opens in a new tab, as Get One
-// does. It is an experiment, so it is drawn as the other words are: no box,
-// which is to say no class of its own.
+// on a phone. The shop was a word here from October to December 2026, and the
+// site no longer links it.
 
 vi.mock('next/link', () => ({
   default: ({
@@ -21,46 +20,18 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-const capture = vi.fn();
-vi.mock('@/lib/posthogEvents', () => ({
-  captureEvent: (...args: unknown[]) => capture(...args),
-}));
-
-beforeEach(() => capture.mockClear());
-
 const nav = () => screen.getByRole('navigation', { name: 'Patternflow pages' });
 
 describe('HeroJournalLink', () => {
-  it('links the shop in a new tab', () => {
-    render(<HeroJournalLink />);
-    const shop = within(nav()).getByRole('link', { name: 'Shop' });
-    expect(shop.getAttribute('href')).toBe('https://shop.patternflow.work');
-    expect(shop.getAttribute('target')).toBe('_blank');
-    expect(shop.getAttribute('rel')).toBe('noopener');
-  });
-
-  it('draws the shop as it draws the pages', () => {
-    render(<HeroJournalLink />);
-    const words = ['Guide', 'Journal', 'Community', 'Shop'].map((name) =>
-      within(nav()).getByRole('link', { name }),
-    );
-    expect(words.map((a) => a.className)).toEqual(['', '', '', '']);
-  });
-
-  it('puts the shop after the pages and before Instagram', () => {
+  it('lists the pages and then Instagram', () => {
     render(<HeroJournalLink />);
     const names = within(nav()).getAllByRole('link').map((a) => a.getAttribute('aria-label') ?? a.textContent);
-    expect(names).toEqual(['Guide', 'Journal', 'Community', 'Shop', 'Patternflow Instagram']);
+    expect(names).toEqual(['Guide', 'Journal', 'Community', 'Patternflow Instagram']);
   });
 
-  it('counts a click on the shop', () => {
-    render(<HeroJournalLink />);
-    fireEvent.click(within(nav()).getByRole('link', { name: 'Shop' }));
-    expect(capture).toHaveBeenCalledWith('shop_clicked', { surface: 'site_nav', destination: 'shop' });
-  });
-
-  it('sends the shop link from the server', () => {
+  it('sends no link to the shop', () => {
     const html = renderToString(<HeroJournalLink />);
-    expect(html).toContain('<a href="https://shop.patternflow.work" target="_blank" rel="noopener">Shop</a>');
+    expect(html).not.toContain('shop.patternflow.work');
+    expect(html).not.toContain('>Shop<');
   });
 });
