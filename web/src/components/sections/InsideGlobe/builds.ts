@@ -751,10 +751,6 @@ export const builds: Build[] = [
     date: '2026-12',
     description:
       '"This might be the most beautiful open-source project I’ve ever seen." The case is modular, its parts screwed together on heat-set inserts, around a mainboard redrawn to be more compact. "Aesthetics flows.❤️"',
-    links: [
-      { href: 'https://community.patternflow.work/community/p/cd10dece3a6a4eea', label: 'Nebula in the community' },
-      { href: 'https://community.patternflow.work/community/p/121dd2bfc616412f', label: 'Digital Rain in the community' },
-    ],
     images: [
       { src: '/builds/jackyli/nebula.jpg', alt: "Jacky Li's black Patternflow with red, grey, yellow and blue knobs, the Nebula pattern on the panel" },
       { src: '/builds/jackyli/board.jpg', alt: 'The compact mainboard before its parts go on, black with Patternflow Jbrew Mainboard printed across the top' },
