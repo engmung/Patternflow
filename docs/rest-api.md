@@ -542,8 +542,18 @@ The channel is the least loaded of 1/6/11 from a scan when the panel is alone.
 On the hotspot every DNS name resolves to the panel, so `patternflow.local` and any typed name land
 on the console; the phone's own "is there internet" probe fails, on purpose, within a second - the
 network says it has no internet, which is true, and the phone stays on it. A panel on its hotspot
-runs the radio AP-only: the station interface comes back for a rare retry when nobody is connected,
-and at once when `POST /api/wifi` brings credentials.
+runs the radio AP-only. The station interface comes back to look for a saved network, and each look
+takes the hotspot off the air for a second or two. For the first eleven minutes without a link there
+is one every 30 s. After that the panel looks every five minutes for the network it was last on, and
+30 s later for one of the others. A client that is on the hotspot without using it leaves it at that
+second pace. While somebody is using the hotspot the panel does not look, except once, 5 s after a link
+is lost with the hotspot already up. `POST /api/wifi` with credentials brings the station back at once.
+
+In use means that something came over the network in the last two minutes. A request to one of the
+panel's own addresses counts when a route answered it, so the plain-text `404` does not. Streamed sound
+counts, and so does an open RTP-MIDI session, whether anybody plays or not. A knob turned by hand does
+not. The first client to join an empty hotspot counts as well, because it is probably about to open the
+console. A request that is still being served counts for ten minutes at most.
 
 ## Shows (Sequences)
 

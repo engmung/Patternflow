@@ -10,9 +10,9 @@
 //        ...&knob=1..4          apply to one knob; absent = all four
 //   POST /api/midi?outMode=abs|rel  knobs out as a virtual 0..127 position
 //                               (default) or as 64±steps. Persisted.
-//   POST /api/midi?host=<ip>    the host to invite on boot and whenever no
-//                               session is up; empty string = wait to be
-//                               invited. Persisted.
+//   POST /api/midi?host=<ip>    the host to invite on boot and whenever it is
+//                               not on; empty string = wait to be invited.
+//                               Persisted.
 //
 // The mapping itself is fixed by docs/midi-spec.md and not a setting; what
 // varies from one DAW session to the next is how much parameter a wrist

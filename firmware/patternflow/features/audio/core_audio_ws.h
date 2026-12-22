@@ -61,6 +61,7 @@
 #include "../../src/webserver/WebServer.h"  // vendored: fixes the 5 s final-chunk stall (see src/webserver/VENDORED.md)
 #include <WebSocketsServer.h>
 #include "../../src/core_http.h"
+#include "../../src/core_wifi.h"
 #endif
 
 namespace PatternflowAudio {
@@ -185,6 +186,7 @@ inline void onEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
       break;
     }
     case WStype_TEXT:
+      PatternflowWifi::noteUse();
       parseMessage(payload, length);
       break;
     default:

@@ -95,11 +95,29 @@
 #ifndef PF_HOTSPOT_AUTO_AFTER_MS
 #define PF_HOTSPOT_AUTO_AFTER_MS 15000
 #endif
-// Station retries while the hotspot is up and empty: each one is a scan
-// with the AP off the air for a second or two, so they are rare. With
-// someone on the hotspot there are none (core_wifi.h).
+// How often the panel looks for its own network while the hotspot is up
+// (core_wifi.h). Each try is a scan of every channel, with the hotspot off
+// the air for a second or two. A router that reboots is back in a minute or
+// two, so with nobody on the hotspot there is a try every STA_SOON_MS for the
+// first STA_SOON_FOR_MS without a link. That is eleven minutes, so a router
+// that was off for ten is still found within one. After that the panel looks
+// for the network it was last on every STA_RETRY_MS, and for one of the others
+// STA_SOON_MS after it.
+//
+// While somebody is using the hotspot there is one try, 5 s after a link is
+// lost, and no other. A phone that has not used it for IDLE_MS is only
+// sitting on it, and the panel looks every STA_RETRY_MS in spite of it.
+#ifndef PF_HOTSPOT_STA_SOON_MS
+#define PF_HOTSPOT_STA_SOON_MS 30000
+#endif
+#ifndef PF_HOTSPOT_STA_SOON_FOR_MS
+#define PF_HOTSPOT_STA_SOON_FOR_MS 660000
+#endif
 #ifndef PF_HOTSPOT_STA_RETRY_MS
 #define PF_HOTSPOT_STA_RETRY_MS 300000
+#endif
+#ifndef PF_HOTSPOT_IDLE_MS
+#define PF_HOTSPOT_IDLE_MS 120000
 #endif
 #ifndef PF_HOTSPOT_MAX_CLIENTS
 #define PF_HOTSPOT_MAX_CLIENTS 4

@@ -49,6 +49,13 @@ name: Core knows no features
 #   breadcrumb x dump, with a module's code at an internal-RAM address and at
 #   the 0x43xxxxxx a PC carries for code in PSRAM.
 #
+#   check_wifi_return.py — how long after its router the panel is back, and how
+#   much of the time looking for it takes the hotspot off the air. The real
+#   core_wifi.h and core_hotspot.h run through router reboots and power cuts on
+#   a simulated clock, with a phone in a pocket and without one. Until December
+#   2026 a router that was gone for one minute cost the panel 4 to 19 more,
+#   depending on how many networks it had saved.
+#
 # The blit, thumbnail mailbox, network recovery and ELF bounds also run on a
 # host C++ compiler with ASan/UBSan. The four-composition Xtensa compile stays
 # local (`firmware/bundles/build.sh all`) and remains required for core edits.
@@ -110,6 +117,8 @@ jobs:
         run: python firmware/toolchain/check_thumbs.py --sanitize
       - name: Wi-Fi and name-service recovery
         run: python firmware/toolchain/check_network.py --sanitize
+      - name: The panel is back soon after its router, and the hotspot stays on the air
+        run: python firmware/toolchain/check_wifi_return.py --sanitize
       - name: Runtime admission, resident modules and frame-boundary lifecycle
         run: python firmware/toolchain/check_runtime.py --sanitize
       - name: Crash record tells this reset's dump from an older one

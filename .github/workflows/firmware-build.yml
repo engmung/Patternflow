@@ -80,6 +80,12 @@ jobs:
       - name: Internal RAM this composition has already spent
         run: python firmware/toolchain/check_footprint.py --only ${{ matrix.composition }}
 
+      # Here and not in firmware-checks.yml, because it runs the transport on
+      # the AppleMIDI library itself, and the build above has just fetched it.
+      - name: Computers leave and come back to RTP-MIDI
+        if: matrix.composition == 'audio'
+        run: python firmware/toolchain/check_midi_sessions.py --require --sanitize
+
       # The one check of the pattern SDK that needs the Xtensa compiler, so it
       # runs here, where the build above has just installed one, and once
       # rather than five times. abi/pf_libm.h puts inline code behind floorf,

@@ -20,8 +20,12 @@
 //    station does; every begin() behind it is idempotent.
 //  - A station retry is a scan with the AP off the air, and the IDF's own
 //    auto-reconnect re-issues one after every failure. Retries are the
-//    tick's business while the hotspot is up: slow with nobody on it, none
-//    with someone on it (PatternflowWifi::tick()).
+//    tick's business while the hotspot is up (PatternflowWifi::tick()): every
+//    30 s for the first eleven minutes without a link if nobody is on it, and
+//    otherwise every five minutes. While somebody is using the hotspot there is
+//    one, 5 s after a link is lost. Being on it is not using it. Until December
+//    2026 it was, and a phone that joined by itself kept the panel off its own
+//    network for as long as it stayed.
 //  - A phone treats a network without internet as suspect, and decides with
 //    a DNS lookup and an HTTP probe. Left unanswered, the lookup times out
 //    and the phone sits for twenty seconds before a browser on it does
@@ -65,9 +69,10 @@ inline bool dnsUp = false;
 inline uint32_t dnsRetryAtMs = 0;
 inline uint32_t reportAtMs = 0;
 inline int reportedClients = -1;
-// The last probe request heard: a phone scanning, which is a phone about
-// to join. Station probes (core_wifi.h) keep away from that moment.
-inline uint32_t lastProbeReqMs = 0;
+// Probe requests heard: phones scanning nearby. For the log line in tick()
+// and nothing else. On 2026-09-22 a station try waited until nobody had
+// scanned for two minutes. In a home or a venue somebody always has, so the
+// panel never tried, and that gate went the same day.
 inline uint32_t probeReqs = 0;
 inline bool eventsHooked = false;
 
@@ -112,7 +117,6 @@ inline uint32_t announcedJoinSeq = 0;
 inline void onWifiEvent(WiFiEvent_t e, WiFiEventInfo_t info) {
   switch (e) {
     case ARDUINO_EVENT_WIFI_AP_PROBEREQRECVED:
-      lastProbeReqMs = millis();
       probeReqs++;
       break;
     case ARDUINO_EVENT_WIFI_AP_STACONNECTED:
@@ -132,11 +136,22 @@ inline void onWifiEvent(WiFiEvent_t e, WiFiEventInfo_t info) {
       Serial.println("[HOTSPOT] client has an address");
       break;
     case ARDUINO_EVENT_WIFI_STA_DISCONNECTED: {
-      // Why a join failed, for the console and the LEDs. Our own
-      // disconnect() before every attempt reports ASSOC_LEAVE, which says
-      // nothing about the network being tried.
+      // Why a join failed, for the console and the LEDs, and for the tick that
+      // ends a try on it. Our own disconnect() before every attempt reports
+      // ASSOC_LEAVE, which says nothing about the network being tried.
       const uint8_t r = info.wifi_sta_disconnected.reason;
-      if (r != WIFI_REASON_ASSOC_LEAVE) PatternflowWifi::lastStaReason = r;
+      if (r == WIFI_REASON_ASSOC_LEAVE) break;
+      // The Arduino core follows up the first failure of a boot with a try of
+      // its own, auto-reconnect or not (WiFiGeneric.cpp, first_connect), and
+      // that try is under way by now. So the first is not the last word, except
+      // for a join somebody asked for: they are told why, and no try ends on it.
+      static bool first = true;
+      if (!first || PatternflowWifi::joinState == PatternflowWifi::JOIN_TRYING) PatternflowWifi::lastStaReason = r;
+      first = false;
+      // The Arduino core also leaves the status at WL_CONNECTED for this one
+      // reason, which a router gives when its Wi-Fi restarts. The panel then
+      // took itself for connected until its address ran out, two minutes later.
+      if (r == WIFI_REASON_AUTH_EXPIRE) WiFi._setStatus(WL_DISCONNECTED);
       break;
     }
     default: break;
@@ -232,14 +247,17 @@ inline void start() {
   if (up) return;
   channel = pickChannel();
   // The scan just cut short the station's attempt (pickChannel() disconnects
-  // it first). `always` starts at boot, under that first attempt, and with
-  // the hotspot up the station is otherwise retried only every five minutes:
-  // a panel with good credentials sat off its network until then (bench,
+  // it first). `always` starts at boot, under that first attempt, and the
+  // next one is the hotspot's to pace: when that was every five minutes, a
+  // panel with good credentials sat off its network until then (bench,
   // 2026-09-24: scan 5.7 s, station off at 15.6 s, back at 301 s). One
-  // attempt now, with the probe's window; if it fails, AP-only as before.
-  // `auto` starts only after the station has had its 15 s already.
-  if (mode == ALWAYS && !PatternflowWifi::isConnected() && PatternflowWifi::hasCredentials())
+  // attempt now, with the probe's window; if it fails, AP-only as before, and
+  // the next one is another network's. `auto` starts only after the station
+  // has had its 15 s already.
+  if (mode == ALWAYS && !PatternflowWifi::isConnected() && PatternflowWifi::hasCredentials()) {
     PatternflowWifi::requestReconnect();
+    PatternflowWifi::lastLinkTurn = false;
+  }
   WiFi.mode(WIFI_AP_STA);
   if (!WiFi.softAP(name(), pass, channel, /*hidden=*/0, PF_HOTSPOT_MAX_CLIENTS)) {
     Serial.println("[HOTSPOT] softAP() failed");
@@ -261,6 +279,7 @@ inline void start() {
   WiFi.setAutoReconnect(false);
   PatternflowWifi::hotspotUp = true;
   PatternflowWifi::hotspotClients = 0;
+  PatternflowWifi::hotspotInUse = false;
   PatternflowWifi::raiseLinkEdge();  // the console starts on this link too
   Serial.printf("[HOTSPOT] \"%s\" pass \"%s\" ch%d at %s (%s)\n", name(), pass, channel,
                 WiFi.softAPIP().toString().c_str(), modeName(mode));
@@ -276,6 +295,7 @@ inline void stop() {
   up = false;
   PatternflowWifi::hotspotUp = false;
   PatternflowWifi::hotspotClients = 0;
+  PatternflowWifi::hotspotInUse = false;
   Serial.println("[HOTSPOT] down");
 }
 
@@ -383,13 +403,43 @@ inline void announceJoin() {
   }
 }
 
+// ── Is anybody using it? ────────────────────────────────────────────────
+// While somebody is, the panel does not look for its own network
+// (PatternflowWifi::hotspotRetryMs()). A client alone does not say so: a
+// phone joins a network it knows by itself and may never leave the pocket.
+// What does is joining, and whatever comes in over the network after that
+// (PatternflowWifi::noteUse()), each for PF_HOTSPOT_IDLE_MS. Of several phones
+// only the first to join counts. The next may be one at the edge of the range
+// that joins every minute, and with another phone sitting there that would
+// never end.
+//
+// A request still being served does too, because a firmware image can take
+// longer than that. For ten minutes at most: a phone that walks away in the
+// middle of one leaves the server waiting for it for up to two hours.
+constexpr uint32_t REQUEST_OPEN_MAX_MS = 600000;
+inline bool inUse() {
+  // The stamp is read before the clock. The other way round, a stamp set by
+  // another task between the two would lie in the future, and that is 49 days
+  // ago in unsigned arithmetic.
+  const uint32_t usedAt = __atomic_load_n(&PatternflowWifi::lastUseMs, __ATOMIC_RELAXED);
+  const uint32_t now = millis();
+  return (uint32_t)(now - usedAt) < PF_HOTSPOT_IDLE_MS ||
+         (PatternflowHttp::requestOpen &&
+          (uint32_t)(now - PatternflowHttp::requestOpenMs) < REQUEST_OPEN_MAX_MS);
+}
+
 // ── Policy, on the network task ─────────────────────────────────────────
 inline void tick() {
   const uint32_t now = millis();
   announceJoin();
   const bool sta = PatternflowWifi::isConnected();
   if (sta) staLastUpMs = now;
-  if (up) PatternflowWifi::hotspotClients = WiFi.softAPgetStationNum();
+  if (up) {
+    const int clients = WiFi.softAPgetStationNum();
+    if (clients > 0 && PatternflowWifi::hotspotClients == 0) PatternflowWifi::noteUse();
+    PatternflowWifi::hotspotClients = clients;
+    PatternflowWifi::hotspotInUse = clients > 0 && inUse();
+  }
   bool want = false;
   switch (mode) {
     case OFF: want = false; break;

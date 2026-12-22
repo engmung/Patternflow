@@ -109,6 +109,14 @@ section fully before writing code.
   is never connected. Every core page waits on `linkUp()`; a feature that
   waits on the station instead is simply absent on the hotspot - which is how
   the audio, clock and MQTT pages went missing there before 2026-09-22.
+- **A connection of your own says when somebody uses it.** While somebody
+  uses the panel's hotspot the panel does not look for its own Wi-Fi, because
+  each look takes the hotspot off the air for a second or two. Being on it is
+  not using it. The panel notices HTTP requests by itself. A feature that
+  hears people over a WebSocket or UDP calls
+  `PatternflowWifi::noteUse()` when something of theirs arrives, as
+  [`audio/`](firmware/patternflow/features/audio/) and
+  [`midi/`](firmware/patternflow/features/midi/) do.
 - **Your HTTP handlers run on the network core, not the frame's.** Since
   3.9.1 the console's server is serviced by a task on Core 0 while `loop()`
   renders on Core 1. A handler that reads a word of state, or writes a value
