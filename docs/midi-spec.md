@@ -88,7 +88,7 @@ Unreleased 1.2 adds `rxDetail` to both `midi` in `/api/status` and the root of
 | `abs`, `rel` | Four accepted CC counters, one per knob, after channel/runtime filtering. Absolute and relative controllers are counted separately. |
 | `queueDropped`, `txQueueDropped` | Incoming/outgoing event queue overflow counts. The finite queues preserve accepted event order; they cannot guarantee delivery at unlimited rates. |
 | `packetGaps` | Positive RTP sequence gaps reported by the transport. Includes possible loss or reordering; it is not an exact count of lost CCs. |
-| `parseErrors`, `bufferOverflows` | Library parse and buffer-full reports. |
+| `parseErrors`, `bufferOverflows` | Packets that could not be read to the end, and the library's buffer-full reports. |
 | `pollMaxGapUs`, `pollMaxUs` | Maximum interval between transport slices and maximum slice wall time. Scheduling and socket calls can exceed the nominal slice budget. |
 | `queueMaxAgeUs` | Maximum time from a parsed event entering the queue to frame-side dispatch. Excludes time before parsing and panel presentation. |
 | `stackMin` | Minimum free bytes observed on the transport worker's 4,096-byte stack; zero before measurement. |
