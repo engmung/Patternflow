@@ -18,11 +18,12 @@ import type { Transport } from "../panel";
 const [PORT, NAME, CHANNEL] = [5004, "Patternflow", 1]; // PF_MIDI_RTP_PORT, PF_MIDI_SESSION_NAME, PF_MIDI_CHANNEL
 const [ABS, REL, NOTE] = [20, 24, 60]; // PF_MIDI_CC_ABS_BASE, PF_MIDI_CC_REL_BASE, PF_MIDI_NOTE_BASE
 const [PEERS, QUEUE] = [2, 128]; // two participants (line 28), and the receive queue, which a frame empties (96)
+const SILENT_MS = 125_000; // without a clock sync for this long one no longer counts, and its place is free to take (28)
 const FRAME_MS = 1000 / 60; // the frame panel.ts ticks DeviceSim at; handle() runs once a frame
 
 // DeviceSim keeps the pattern list private, since the guide picks by slug.
 type Inside = { patterns: SimPattern[] };
-type Peer = { name: string; data: { address: string; port: number } | null };
+type Peer = { name: string; data: { address: string; port: number } | null; syncedAt: number };
 type Counts = { rx: number; abs: number[]; rel: number[]; queueDropped: number };
 
 // A session packet is two 0xFF octets and a two-letter command (AppleMIDI). Its clock counts 100 µs.
@@ -88,8 +89,8 @@ async function pair(want: number): Promise<[dgram.Socket, dgram.Socket]> {
   }
 }
 
-const read = (peers: Map<number, Peer>, counts: Counts) => ({
-  peers: [...peers.values()].filter((p) => p.data).map((p) => p.name),
+const read = (peers: Map<number, Peer>, counts: Counts, now: number) => ({
+  peers: [...peers.values()].filter((p) => p.data && now - p.syncedAt < SILENT_MS).map((p) => p.name),
   ...{ ...counts, abs: [...counts.abs], rel: [...counts.rel] },
 });
 const sessions = new WeakMap<DeviceSim, { read(): ReturnType<typeof read>; send(message: number[]): void }>();
@@ -104,6 +105,7 @@ export default {
     bound.midi = control.address().port;
     onClose(async () => void (await Promise.all([control, data].map((s) => new Promise<void>((done) => s.close(() => done()))))));
     const [ssrc, peers] = [randomBytes(4).readUInt32BE(0), new Map<number, Peer>()];
+    let lent: [number, Peer] | null = null; // whose place somebody else needed: a clock sync takes one again (28)
     const inbox: (number[] | null)[] = []; // null: a participant left
     const counts: Counts = { rx: 0, abs: Array(KNOB_COUNT).fill(0), rel: Array(KNOB_COUNT).fill(0), queueDropped: 0 };
     const ticks = () => Math.round(clock.now() * 10); // the panel's clock in 100 µs
@@ -116,16 +118,31 @@ export default {
         const [token, them] = [b.readUInt32BE(8), b.readUInt32BE(12)];
         const peer = peers.get(them);
         if (command === "BY") {
+          if (lent?.[0] === them) lent = null;
           if (peers.delete(them) && peer?.data) inbox.push(null);
           return;
+        }
+        if (!onData && !peer && peers.size >= PEERS) {
+          const silent = [...peers].find(([, p]) => clock.now() - p.syncedAt >= SILENT_MS);
+          if (silent && peers.delete(silent[0]) && silent[1].data) {
+            lent = silent;
+            inbox.push(null);
+          }
         }
         // The data port takes only a participant the control port took.
         if (onData ? !peer : !peer && peers.size >= PEERS) return reply(answer("NO", token, ssrc));
         const end = b.indexOf(0, 16);
         if (onData) peer!.data = { address: from.address, port: from.port };
-        else if (!peer) peers.set(them, { name: b.toString("utf8", 16, end < 0 ? b.length : end), data: null });
+        else if (peer) peer.syncedAt = clock.now();
+        else peers.set(them, { name: b.toString("utf8", 16, end < 0 ? b.length : end), data: null, syncedAt: clock.now() });
         reply(answer("OK", token, ssrc));
-      } else if (command === "CK" && b.length >= 36 && b[8] === 0 && peers.has(b.readUInt32BE(4))) {
+      } else if (command === "CK" && b.length >= 36 && b[8] === 0) {
+        const them = b.readUInt32BE(4);
+        if (lent?.[0] === them && !peers.has(them) && peers.size < PEERS) peers.set(...lent);
+        const peer = peers.get(them);
+        if (!peer) return;
+        if (lent?.[0] === them) lent = null;
+        peer.syncedAt = clock.now();
         // The initiator's count 0, answered with count 1: its time back and the panel's beside it.
         const r = session("CK", 36);
         r.writeUInt32BE(ssrc, 4);
@@ -177,7 +194,7 @@ export default {
     let seq = randomBytes(2).readUInt16BE(0);
     sessions.set(sim, {
       /** The joined participants by name, and what came in: rx, abs and rel as status counts them (72, 87), queueDropped (88). */
-      read: () => read(peers, counts),
+      read: () => read(peers, counts, clock.now()),
       /** One message, its status and data, in an RTP-MIDI packet of its own to every joined participant. No journal. */
       send(message) {
         const b = Buffer.alloc(13);
