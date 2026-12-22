@@ -55,7 +55,8 @@ inline uint32_t joinAtMs = 0;   // when it was opened, then when it settled
 inline uint32_t joinSeq = 0;    // bumped on every outcome, so a watcher reports each once
 inline uint8_t joinReason = 0;  // the driver's reason behind a failure; 0 if none was heard
 // The reason of every station drop, from the event hook. Our own
-// disconnect() before each attempt (ASSOC_LEAVE) is filtered out there.
+// disconnect() before each attempt (ASSOC_LEAVE) is filtered out there, and so
+// is the first failure of a boot when nobody asked for that join.
 inline volatile uint8_t lastStaReason = 0;
 constexpr uint32_t JOIN_GIVE_UP_MS = 30000;
 
@@ -108,17 +109,38 @@ inline bool started = false;
 inline bool connectedNow = false;
 inline bool justConnectedEdge = false;
 // The hotspot (core_hotspot.h) keeps these current from the network task:
-// whether the panel's own AP is up, and how many clients are on it.
+// whether the panel's own AP is up, how many clients are on it, and whether
+// any of them is using it. A phone in a pocket is a client and not a user.
 inline bool hotspotUp = false;
 inline int hotspotClients = 0;
+inline bool hotspotInUse = false;
+// When somebody last used the panel over the network. Whatever serves them
+// says so: the console (core_http.h), and a feature with a connection of its
+// own. Not a knob turned by hand, and not a feature that plays the panel by
+// itself, since neither needs the hotspot. More than one task calls this: one
+// aligned word, stored whole.
+inline uint32_t lastUseMs = 0;
+inline void noteUse() {
+  __atomic_store_n(&lastUseMs, (uint32_t)millis(), __ATOMIC_RELAXED);
+}
 // While the hotspot is up and the station has no link, the radio runs
 // AP-only: a station interface that is merely present - scanning,
 // retrying, idle - drags the AP's throughput to a crawl on this driver
 // (2026-09-22: 13 KB pages cut at 5 KB after 20 s). The station comes
-// back for one attempt at a time: a rare retry with nobody on the
-// hotspot, or credentials from the console; if it fails, AP-only again.
+// back for one attempt at a time, and hotspotRetryMs() below says when. If
+// it fails, AP-only again as soon as the driver has said so. Credentials
+// from the console go at once and have 24 s.
+#ifndef PF_HOTSPOT_STA_SOON_MS
+#define PF_HOTSPOT_STA_SOON_MS 30000
+#endif
+#ifndef PF_HOTSPOT_STA_SOON_FOR_MS
+#define PF_HOTSPOT_STA_SOON_FOR_MS 660000
+#endif
 #ifndef PF_HOTSPOT_STA_RETRY_MS
 #define PF_HOTSPOT_STA_RETRY_MS 300000
+#endif
+#ifndef PF_HOTSPOT_IDLE_MS
+#define PF_HOTSPOT_IDLE_MS 120000
 #endif
 inline bool staProbing = false;
 inline uint32_t staProbeEndsMs = 0;
@@ -424,6 +446,8 @@ inline void applyCredentials(const String& ssid, const String& pass) {
   started = true;
 
   // Force a clean reconnect with the new creds (mirrors the retry path).
+  // tick() never sees this drop, and hotspotRetryMs() counts from it.
+  if (connectedNow) disconnectedAtMs = millis();
   connectedNow = false;
   __atomic_store_n(&justConnectedEdge, false, __ATOMIC_RELEASE);
   connectedAddress = 0;
@@ -449,11 +473,84 @@ inline void applyCredentials(const String& ssid, const String& pass) {
 
 inline bool hasStoredCredentials() { return credsFromNvs; }
 // Anything worth an attempt: saved networks, or built-in credentials that
-// are not the placeholder a secret-less checkout compiles with.
+// are not the placeholder a secret-less checkout compiles with. A network
+// that was the only one and has been forgotten is not.
 inline bool hasCredentials() {
-  return credsFromNvs || strcmp(PF_WIFI_SSID, "YOUR_WIFI_SSID") != 0;
+  return savedCountValue > 0 || strcmp(PF_WIFI_SSID, "YOUR_WIFI_SSID") != 0;
 }
 inline const String& currentSsid() { return activeSsid; }
+
+// ── Looking for the network from the hotspot ────────────────────────────
+//
+// While the hotspot is up and the station has no link, tick() asks these two
+// when the next try may go and which network it is for. Without the hotspot
+// it asks neither.
+//
+// Without it the walk is cheap, a slot every 5 s. Here the tries are far apart,
+// and with five networks saved the one that rebooted waited behind four that
+// are somewhere else. So every other try, the first included, is for the
+// network that last had the link, and the tries between go through the rest.
+
+// That network. Kept by name, because slots move under it: a network stored
+// from the console for the next place lands in slot 0 while the panel is still
+// on another one.
+inline String lastLinkSsid;
+// Whose turn it is, when its own last try went, and how far the rest are.
+inline bool lastLinkTurn = true;
+inline uint32_t lastLinkTriedMs = 0;
+inline int walkIdx = -1;
+
+// How long after the last try the next one may go; 0 is not at all. A try
+// takes the hotspot off the air for a second or two, so the answer is about who
+// is there to notice.
+inline uint32_t hotspotRetryMs(uint32_t now) {
+  // Nothing to look for: a fresh board. Its hotspot must not blink off while
+  // a new owner is looking for it in the phone's list.
+  if (!hasCredentials()) return 0;
+  // The link was lost with the hotspot already up, as in `always`. One try
+  // after the grace every drop gets, whoever is on the hotspot: a blip of one
+  // second used to keep the panel off its network for five minutes.
+  if (retryCurrentNetwork) return RETRY_INTERVAL_MS;
+  // Somebody is using it: none.
+  if (hotspotInUse) return 0;
+  // Nobody on it. A router that reboots is back in a minute or two, so the
+  // first eleven minutes get a try every 30 s. With no link since boot
+  // disconnectedAtMs is 0, and they count from boot.
+  if (hotspotClients == 0 && (uint32_t)(now - disconnectedAtMs) < PF_HOTSPOT_STA_SOON_FOR_MS)
+    return PF_HOTSPOT_STA_SOON_MS;
+  // After that every five minutes, and with a phone on it that nobody uses as
+  // well. Such a phone used to keep the panel off its network for as long as it
+  // was in the room. The five minutes are the last network's and count from its
+  // own last try. One of the rest goes 30 s after it, or as soon as it may.
+  if (savedCountValue < 2) return PF_HOTSPOT_STA_RETRY_MS;
+  const uint32_t since = lastBeginMs - lastLinkTriedMs;
+  if (!lastLinkTurn || since + PF_HOTSPOT_STA_SOON_MS >= PF_HOTSPOT_STA_RETRY_MS)
+    return PF_HOTSPOT_STA_SOON_MS;
+  return PF_HOTSPOT_STA_RETRY_MS - since;
+}
+
+// Which saved slot this try is for. No link this boot, or that network
+// forgotten since: the slot a boot starts with takes its place.
+inline void pickForHotspot() {
+  retryCurrentNetwork = false;
+  if (savedCountValue <= 0) return;
+  // Built-in credentials are in no slot and have their turn all the same. One
+  // network stored beside them never takes it.
+  int home = credsFromNvs ? getBootIndex() : -1;
+  for (int i = 0; i < savedCountValue; i++) {
+    if (savedSsids[i] == lastLinkSsid) { home = i; break; }
+  }
+  if (lastLinkTurn || savedCountValue == 1) {
+    attemptIdx = home;
+    lastLinkTriedMs = lastBeginMs;
+  } else {
+    do { walkIdx = (walkIdx + 1) % savedCountValue; } while (walkIdx == home);
+    attemptIdx = walkIdx;
+  }
+  lastLinkTurn = !lastLinkTurn;
+  activeSsid = attemptIdx < 0 ? String(PF_WIFI_SSID) : savedSsids[attemptIdx];
+  activePass = attemptIdx < 0 ? String(PF_WIFI_PASS) : savedPasses[attemptIdx];
+}
 
 // The HTTP reply gets time to leave before the network owner drops its link.
 // Reuses credentials in RAM; no NVS write or provisioning round trip.
@@ -470,6 +567,7 @@ inline void tick() {
     reconnectRequested = false;
     if (hotspotUp) {
       // AP-only while alone: the station has to exist before it can reconnect.
+      lastStaReason = 0;  // an old failure must not end this attempt (below)
       stationOn();
       staProbing = true;
       staProbeEndsMs = now + 3 * STA_PROBE_MS;
@@ -495,6 +593,9 @@ inline void tick() {
       }
       if (disconnects) lastReconnectMs = now - disconnectedAtMs;
       retryCurrentNetwork = false;
+      lastLinkSsid = activeSsid;
+      lastLinkTurn = true;
+      walkIdx = -1;
       __atomic_store_n(&justConnectedEdge, true, __ATOMIC_RELEASE);
       Serial.printf("[WiFi] connected — IP %s\n",
                     WiFi.localIP().toString().c_str());
@@ -528,28 +629,36 @@ inline void tick() {
 
   if (joinState == JOIN_TRYING && (uint32_t)(now - joinAtMs) >= JOIN_GIVE_UP_MS) failJoin(now);
 
-  // A retry is a scan of every channel, one or two seconds with the hotspot
-  // off the air. Someone on the hotspot: no retries at all (credentials
-  // arriving through the console still connect at once, applyCredentials()
-  // does not pass here). Nobody on it: rarely. No hotspot: as before.
+  // No hotspot: every RETRY_INTERVAL_MS, and the walk below goes to the next
+  // slot each time. With the hotspot up a retry is a scan with the hotspot
+  // off the air, so hotspotRetryMs() and pickForHotspot() decide. Credentials
+  // from the console connect at once either way: applyCredentials() does not
+  // pass here.
   uint32_t interval = RETRY_INTERVAL_MS;
   if (hotspotUp) {
     if (staProbing) {
-      // One attempt is in flight; give it its window, then stand down.
-      if ((int32_t)(now - staProbeEndsMs) >= 0) {
+      // One attempt is in flight. It is over with its window, or as soon as
+      // the driver has said no. Auto-reconnect is off while the hotspot is up
+      // (core_hotspot.h, start()), so nothing more is coming, and the station
+      // interface left idle only slows the hotspot. The one failure that the
+      // Arduino core follows up by itself does not get here (onWifiEvent()).
+      // A join someone asked for keeps its whole window.
+      const bool refused = lastStaReason != 0 && joinState != JOIN_TRYING;
+      if (refused || (int32_t)(now - staProbeEndsMs) >= 0) {
         if (joinState == JOIN_TRYING) failJoin(now);  // before stationOff() resets the status
         stationOff();
         Serial.println("[WiFi] station probe found nothing - hotspot alone");
       }
       return;
     }
-    if (hotspotClients > 0) return;
-    interval = PF_HOTSPOT_STA_RETRY_MS;
+    interval = hotspotRetryMs(now);
+    if (interval == 0) return;
   }
   if (now - lastBeginMs >= interval) {
     lastBeginMs = now;
     retryAttempts++;
     if (hotspotUp) {
+      lastStaReason = 0;  // whatever ends this attempt is about this attempt
       stationOn();
       staProbing = true;
       staProbeEndsMs = now + STA_PROBE_MS;
@@ -560,8 +669,10 @@ inline void tick() {
     // an absent one reports NO_SSID_AVAIL quickly, so cycling finds whichever
     // is in range. Deliberately no WiFi.scanNetworks() here: a scan allocates
     // internal RAM, and on this board that is the resource the web console is
-    // already short of (see /status).
-    if (retryCurrentNetwork) {
+    // already short of (see /status). From the hotspot the order is another.
+    if (hotspotUp) {
+      pickForHotspot();
+    } else if (retryCurrentNetwork) {
       retryCurrentNetwork = false;  // one explicit retry of the working SSID
     } else if (savedCountValue > 1) {
       attemptIdx = (attemptIdx + 1) % savedCountValue;
@@ -651,6 +762,8 @@ inline bool linkUp() { return false; }
 inline void raiseLinkEdge() {}
 inline bool hotspotUp = false;
 inline int hotspotClients = 0;
+inline bool hotspotInUse = false;
+inline void noteUse() {}
 inline void stationOn() {}
 inline void stationOff() {}
 inline bool consumeJustConnected() { return false; }

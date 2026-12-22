@@ -129,8 +129,8 @@ inline void handleAdd() {
   // connect=1 asks to move immediately, for someone who really means it.
   bool now = server().hasArg("connect") && server().arg("connect") == "1";
   // On the hotspot with no station link there is nothing to lose by trying
-  // it at once - and a network only stored would sit untried until the
-  // phone left, since retries wait while someone is on the hotspot.
+  // it at once - and a network only stored would sit untried for as long as
+  // the phone is in use, since the panel looks for none meanwhile.
   if (!now && PatternflowWifi::hotspotUp && !PatternflowWifi::isConnected()) now = true;
   if (!PatternflowWifi::addNetwork(ssid, pass)) {
     sendJson(400, "{\"ok\":false,\"error\":\"could not store network\"}");

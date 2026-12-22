@@ -25,6 +25,7 @@
 #include "config.h"
 #include "webserver/WebServer.h"  // vendored: fixes the 5 s final-chunk stall
 #include "core_send.h"
+#include "core_wifi.h"
 #include "theme_index.h"
 
 namespace PatternflowHttp {
@@ -33,7 +34,31 @@ namespace PatternflowHttp {
 // module's own alias; nothing else should have to know about it.
 constexpr uint16_t HTTP_PORT = 80;
 
-inline WebServer httpServer(HTTP_PORT);
+// ── Is anybody using the console? ───────────────────────────────────────
+// The hotspot asks, to tell a person from a phone that only sits on it
+// (core_hotspot.h, inUse()). That phone is not silent. Its system looks for
+// the internet every so often and gets the 404 below, and its apps ask for
+// "/" of any site, since the hotspot's DNS answers every name with the panel.
+// So a request counts when a route of ours took it and its Host can only be
+// the panel. All three belong to the task that serves HTTP.
+inline bool requestOpen = false;    // one is being read or answered right now
+inline uint32_t requestOpenMs = 0;  // and has been since then
+inline bool requestMissed = false;  // no route of ours took it
+
+// Asked about every request, and takes none. The constructor puts it at the
+// head of the server's list, which matters: the first handler to say yes ends
+// the search, and the home page registers "/" before begin() has run.
+struct RequestWatch : RequestHandler {
+  bool canHandle(HTTPMethod, String) override {
+    requestOpen = true;
+    requestOpenMs = millis();
+    return false;
+  }
+};
+struct ConsoleServer : WebServer {
+  ConsoleServer() : WebServer(HTTP_PORT) { addHandler(new RequestWatch); }
+};
+inline ConsoleServer httpServer;
 inline WebServer& server() { return httpServer; }
 
 inline bool started = false;
@@ -71,6 +96,7 @@ inline void registerChrome() {
   // to reach asks for its icon here too.
   httpServer.on("/favicon.ico", []() { PFSend::noContent(httpServer); });
   httpServer.onNotFound([]() {
+    requestMissed = true;
     httpServer.sendHeader("Cache-Control", PFSend::CC_NO_STORE);
     httpServer.send(404, "text/plain", "Not found");
   });
@@ -95,7 +121,16 @@ inline void begin() {
 }
 
 inline void handle() {
-  if (started) httpServer.handleClient();
+  if (!started) return;
+  requestMissed = false;
+  httpServer.handleClient();  // one request at most
+  // The Host is read here and not in the watch, which is asked before the
+  // server has read a single header.
+  if (requestOpen && !requestMissed &&
+      PFSend::hostCacheable(httpServer.hostHeader().c_str())) {
+    PatternflowWifi::noteUse();
+  }
+  requestOpen = false;
 }
 
 // What a handler answers when PFLoopSync::run() came back false: the request
