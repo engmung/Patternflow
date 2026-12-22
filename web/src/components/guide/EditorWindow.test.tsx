@@ -35,7 +35,7 @@ const tick = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
 
 function openEditor() {
   const lane = vi.spyOn(getSim(), "setLane").mockImplementation(() => {});
-  const { container } = render(<EditorWindow lang="en" step={3} />);
+  const { container } = render(<EditorWindow lang="en" />);
   const mini = container.querySelector("iframe")!;
   const opener = screen.getByRole("button", { name: /Open/ });
   fireEvent.click(opener);
@@ -46,7 +46,7 @@ function openEditor() {
 
 describe("the mapping editor", () => {
   it("waits for the new frame when the card comes back and ignores a late report from the previous frame", () => {
-    const { container } = render(<EditorWindow lang="en" step={3} />);
+    const { container } = render(<EditorWindow lang="en" />);
     const mini = container.querySelector("iframe")!;
     const source = mini.contentWindow;
     send(mini, { outputs: [0.3, null, null, null] });
@@ -68,7 +68,7 @@ describe("the mapping editor", () => {
 
   it("waits for four valid outputs from this editor and distinguishes mute from zero", () => {
     const lane = vi.spyOn(getSim(), "setLane").mockImplementation(() => {});
-    const { container } = render(<EditorWindow lang="ko" step={3} />);
+    const { container } = render(<EditorWindow lang="ko" />);
     const mini = container.querySelector("iframe")!;
     const values = { outputs: [null, 0, 0.427, 1] };
     send(mini, values, "https://other.example");

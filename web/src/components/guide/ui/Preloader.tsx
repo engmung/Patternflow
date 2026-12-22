@@ -21,10 +21,11 @@ import css from "./Preloader.module.css";
 // is ready its figures roll up the rest of the way, a row of LEDs at a time,
 // and at 100 it goes out row by row as the device comes up where it stood.
 //
-// It covers the stage, not the page. The words are in the HTML and arrive
-// with the first paint, as they always did; the counter stands where the
-// device will (Preloader.module.css places it per page), under the story and
-// over the canvas, which it keeps out until the count is done
+// It is on the hub; a guide says in the stage's own frame that the parts are
+// on their way (ui/GuideShell). It covers the stage, not the page. The words
+// are in the HTML and arrive with the first paint, as they always did; the
+// counter stands where the device will, under the hub's words and over the
+// canvas, which it keeps out until the count is done
 // (`[data-cover]` on the world, Guide.module.css). It used to be a cover over
 // everything, and on a slow line the page's words — there at half a second —
 // waited fourteen for a 3D model.
@@ -129,7 +130,7 @@ export default function Preloader() {
   const [off, setOff] = useState(false);
   const waiting = useSyncExternalStore(stageLoad.subscribe, () => !stageLoad.get().ready && !stageLoad.get().failed, () => true);
   const lang = useGuideStore((s) => s.lang);
-  // On the hub the device stands above the choices, wherever they start (GuideHub measures it).
+  // The device stands above the choices, wherever they start (GuideHub measures it).
   const hubTop = useGuideStore((s) => s.hubTop);
   const cover = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);

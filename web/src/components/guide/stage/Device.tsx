@@ -135,7 +135,7 @@ function formatReadout(value: number, span: number) {
  * How much faster than its own pace the back cover and the DevKit move.
  * They keep their pace only on the way out in chapter one's first two steps,
  * which are about taking them out; putting them back ("Back in. Power on.")
- * is quicker, and anything else — scrolling back up, a jump from the chapter
+ * is quicker, and anything else — going back, a jump from the chapter
  * list — is a scene change and gets it done quickly. In the Build guide the
  * DevKit going onto its pins is all its step shows ("Seat the DevKit, power
  * off."), so there it keeps its own pace too. The Audio guide's microphone
@@ -389,7 +389,7 @@ export default function Device({ reducedMotion }: { reducedMotion: boolean }) {
   const tagPortal = useMemo(() => ({ current: canvas.parentElement ?? canvas }), [canvas]);
   const surface = useThree((st) => (st.events.connected as HTMLElement | null | undefined) ?? st.gl.domElement);
 
-  // Only the four discs over the knobs take a touch away from scrolling.
+  // Only the four discs over the knobs take a touch away from the page.
   // Keep each one over its hit disc as the camera moves (below).
   const zones = useMemo(
     () =>
@@ -830,11 +830,10 @@ export default function Device({ reducedMotion }: { reducedMotion: boolean }) {
       const backFloor = sh.esp > DEVKIT_LIFT_END ? 1 : sh.esp > 0 ? SLIDER_OFF : 0;
 
       // "Everything runs on one small board.": the cover comes off for the
-      // reader — once the camera has come round behind the case and the
-      // step's card is on screen (store.ts cardIn) — not during the camera's
-      // swing, under the chapter's title, where half of it was missed.
-      // The Audio guide's "lift the ESP32 out" waits the same way: the camera
-      // is behind the case already (the step before it), so it is the card.
+      // reader — once the camera has come round behind the case and the step
+      // itself is open (store.ts cardIn), not during the camera's swing or
+      // beside the chapter's list of steps, where half of it was missed.
+      // The Audio guide's "lift the ESP32 out" waits the same way.
       let holdCover = false;
       if (sh.back === 0 && ((sceneId === "flash" && step === 0 && page === "play") || micLiftStep(page, sceneId, step))) {
         const behind = tmp.pos.copy(state.camera.position).sub(VIEWS.back.target).normalize().dot(VIEWS.back.dir);
@@ -855,7 +854,7 @@ export default function Device({ reducedMotion }: { reducedMotion: boolean }) {
       // The Build guide's "Seat the DevKit, power off.": the DevKit going
       // round the case and onto its pins is the step, so it waits in the
       // reader's hands until the camera has come round behind the case and
-      // the card is on screen (it used to be home before the view arrived,
+      // the step is open (it used to be home before the view arrived,
       // and nothing moved for the rest of the step). On a direct link,
       // wait for the case and sockets to load as well.
       let holdKit = false;

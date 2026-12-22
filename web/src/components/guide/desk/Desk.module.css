@@ -1,14 +1,11 @@
 /* The make page's desk (DeskStage.tsx): app windows in the space left of the
-   story, and the guiding pointer over them. Browser chrome in the guide's
+   words, and the guiding pointer over them. Browser chrome in the guide's
    colours, as ConsoleWindow draws it; the windows' own content brings its
    own look (the real Pattern Lab, the practice apps).
 
-   The desk's query — (min-width: 1340px) and (min-height: 640px),
-   (min-width: 1280px) and (min-height: 660px), (min-width: 1180px) and
-   (min-height: 700px) — is written out here, in
-   Guide.module.css (with its opposite) and in query.ts: change them all
-   together. --desk-col (the story's column) is set on the page by
-   Guide.module.css under the same query. */
+   The desk's query is written out here, in build/BuildGuide.module.css (the
+   page's columns), in Guide.module.css and in query.ts: change them all
+   together. */
 
 .desk {
   --d-ink: #efe9dd;
@@ -37,12 +34,10 @@
     0 70px 120px -30px rgba(0, 0, 0, 0.8);
   --d-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
-  position: fixed;
+  grid-area: view;
+  position: relative;
   z-index: 1;
-  left: 20px;
-  top: 72px;
-  bottom: 20px;
-  right: calc(var(--desk-col, 380px) + 56px);
+  margin: 14px 16px;
   /* The desk comes up as the device stands back (the stage is the whole
      guide's and stays; its fade on this page is Guide.module.css's). */
   animation: deskUp 1s var(--d-ease) backwards;
@@ -56,6 +51,15 @@
 @media (prefers-reduced-motion: reduce) {
   .desk {
     animation: none;
+  }
+}
+/* No chapters under it on the opening, nor in a laptop's window. */
+[data-opening="true"] > .desk {
+  grid-row: 2 / -1;
+}
+@media (max-height: 750px) {
+  .desk {
+    grid-row: 2 / -1;
   }
 }
 
@@ -440,7 +444,7 @@
   border: 1px solid rgba(239, 233, 221, 0.16);
   border-radius: 11px;
   /* The pointer's own voice: dark glass, a line of the accent down its near
-     edge (the same line the cue in the card has), lit from above. */
+     edge (the same line the step's cue has), lit from above. */
   background:
     linear-gradient(var(--d-led), var(--d-led)) 0 50% / 2px calc(100% - 12px) no-repeat,
     rgba(18, 16, 14, 0.94);
@@ -534,25 +538,30 @@
   }
 }
 
-/* ── the card's cue line (DeskCue) ───────────────────────────────────────── */
+/* ── the step's cue line (DeskCue) ───────────────────────────────────────── */
 
 .cue {
   display: none;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
-  margin: 14px 0 2px;
-  padding: 9px 10px 9px 13px;
+  gap: 8px 12px;
+  margin-top: 20px;
+  padding: 10px 10px 10px 16px;
   border: 1px solid var(--g-hair-2, rgba(239, 233, 221, 0.18));
-  border-radius: 12px;
+  border-radius: 8px;
   /* The same accent line as the pointer's bubble: the two are one voice. */
   background:
     linear-gradient(var(--g-led, #ff6a3d), var(--g-led, #ff6a3d)) 0 50% / 2px calc(100% - 16px) no-repeat,
     rgb(var(--g-led-rgb, 255 106 61) / 0.06);
 }
-@media (min-width: 1340px) and (min-height: 640px), (min-width: 1280px) and (min-height: 660px), (min-width: 1180px) and (min-height: 700px) {
+@media (min-width: 1180px) and (min-height: 640px) {
   .cue {
     display: flex;
+  }
+}
+@media (scripting: none) {
+  .cue {
+    display: none;
   }
 }
 .cueDot {
@@ -573,64 +582,40 @@
 .cueText {
   flex: 1 1 140px;
   min-width: 0;
-  font-size: 13.5px;
+  font-size: 16px;
   line-height: 1.4;
   color: var(--g-ink, #efe9dd);
 }
-.cueAgain {
+.cueAgain,
+.cueJump:focus-visible {
   display: inline-flex;
-  flex: none;
   align-items: center;
-  gap: 6px;
-  padding: 6px 11px;
-  border: 1px solid var(--g-hair-2, rgba(239, 233, 221, 0.18));
-  border-radius: 999px;
-  background: transparent;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #45433f;
+  border-radius: 8px;
   color: var(--g-ink-2, rgba(239, 233, 221, 0.78));
-  font: 500 12px/1 var(--pf-sans, system-ui, sans-serif);
-  cursor: pointer;
-  transition:
-    color 0.2s,
-    border-color 0.2s,
-    background 0.2s;
+  font-size: 15px;
+  font-weight: 520;
 }
 .cueAgain svg {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
 }
-.cueAgain:hover,
-.cueAgain:focus-visible {
+.cueAgain:hover {
   border-color: var(--g-led, #ff6a3d);
-  color: var(--g-ink, #efe9dd);
-  background: rgb(var(--g-led-rgb, 255 106 61) / 0.1);
-}
-.cueAgain:focus-visible,
-.cueJump:focus-visible {
-  outline: 2px solid var(--g-led, #ff6a3d);
-  outline-offset: 2px;
+  color: #ff936c;
+  background: var(--g-led-wash, rgb(var(--g-led-rgb, 255 106 61) / 0.1));
 }
 /* For the keyboard only: out of sight until it has focus. */
-.cueJump {
+.cueJump:not(:focus-visible) {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-  padding: 6px 11px;
-  border: 1px solid var(--g-led, #ff6a3d);
-  border-radius: 999px;
-  background: var(--g-led-wash, rgb(var(--g-led-rgb, 255 106 61) / 0.1));
-  color: var(--g-ink, #efe9dd);
-  font: 500 12px/1 var(--pf-sans, system-ui, sans-serif);
-  cursor: pointer;
-}
-.cueJump:focus-visible {
-  position: static;
-  width: auto;
-  height: auto;
-  overflow: visible;
-  clip-path: none;
 }
 @keyframes cueBlink {
   0%,

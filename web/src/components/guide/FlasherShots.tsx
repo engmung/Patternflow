@@ -12,7 +12,10 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useGuideStore, type GuideLang } from "./store";
+import { unbroken } from "./ui/GuideShell";
+import zoom from "./ui/ShotZoom.module.css";
 import styles from "./FlasherShots.module.css";
+import guide from "./Guide.module.css";
 
 export type FlasherSet = "install" | "wifi" | "dashboard";
 
@@ -226,7 +229,7 @@ const UI = {
   ko: { label: "ESP Web Tools 화면 순서", step: "화면", sets: "플래셔 화면 고르기" },
 } as const;
 
-// A viewer can hold more than one sequence (the Wi-Fi card: the usual way,
+// A viewer can hold more than one sequence (the Wi-Fi step: the usual way,
 // after RST, then the lucky one, straight after the install), picked with a
 // pair of tabs above the frame.
 const SET_LABEL: Record<FlasherSet, Record<GuideLang, string>> = {
@@ -237,10 +240,6 @@ const SET_LABEL: Record<FlasherSet, Record<GuideLang, string>> = {
 
 // Space around the dialog inside the frame, in the dialog's CSS px.
 const PAD = 14;
-const MAX_VH = 33;
-// On a phone the card sits under the stage and has to leave it room: the
-// screens are pictures, the captions under them carry the words.
-const MAX_VH_NARROW = 27;
 
 function subscribeReducedMotion(cb: () => void) {
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -260,7 +259,7 @@ export default function FlasherShots({
   lang: GuideLang;
   /**
    * Hold the first screen until the DevKit on stage is held up in front of
-   * the reader: arriving from far away (scrolling back up), it is still on
+   * the reader: arriving from another step, it is still on
    * its way, and the screens would run ahead of the board they are about.
    */
   waitForKit?: boolean;
@@ -341,9 +340,10 @@ export default function FlasherShots({
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
   }, []);
 
-  // The frame is sized for the largest screen of the set, and every screen
-  // is drawn at the same scale, so a small dialog looks small — as it does.
-  // Across every sequence, so switching tabs doesn't resize the card.
+  // The frame is as tall as the largest screen of the set, and every screen
+  // is drawn at the same scale (FlasherShots.module.css), so a small dialog
+  // looks small, as it does. Across every sequence, so switching tabs
+  // doesn't resize the frame.
   const unitW = Math.max(...every.map((s) => s.w)) + PAD * 2;
   const unitH = Math.max(...every.map((s) => s.h)) + PAD * 2;
   const on = shots[active];
@@ -361,12 +361,12 @@ export default function FlasherShots({
       onBlur={onBlur}
     >
       {sets.length > 1 && (
-        <div className={styles.sets} role="group" aria-label={ui.sets}>
+        <div className={guide.tour} role="group" aria-label={ui.sets}>
           {sets.map((k, i) => (
             <button
               key={k}
               type="button"
-              className={styles.setTab}
+              className={guide.tourTab}
               aria-pressed={k === current}
               onClick={() => {
                 setWhich(i);
@@ -378,18 +378,7 @@ export default function FlasherShots({
           ))}
         </div>
       )}
-      <div
-        className={styles.frame}
-        // On a wide screen, never taller than MAX_VH of it: the tall Wi-Fi
-        // form would push its card past the viewport (FlasherShots.module.css).
-        style={
-          {
-            aspectRatio: `${unitW} / ${unitH}`,
-            "--cap": `${((unitW / unitH) * MAX_VH).toFixed(2)}vh`,
-            "--cap-narrow": `${((unitW / unitH) * MAX_VH_NARROW).toFixed(2)}vh`,
-          } as React.CSSProperties
-        }
-      >
+      <div className={styles.frame} style={{ "--w": unitW, "--h": unitH } as React.CSSProperties}>
         {every.map((s) => (
           // eslint-disable-next-line @next/next/no-img-element -- a real capture of the flasher's dialog, shown as is
           <img
@@ -403,18 +392,18 @@ export default function FlasherShots({
             draggable={false}
             className={styles.shot}
             data-on={s.src === onSrc ? "1" : "0"}
-            style={{ width: `${(s.w / unitW) * 100}%` }}
+            style={{ "--shot": s.w } as React.CSSProperties}
           />
         ))}
       </div>
 
-      <figcaption className={styles.caption}>
+      <figcaption>
         <div className={styles.dots} role="group" aria-label={ui.label}>
           {shots.map((s, i) => (
             <button
               key={`${current}:${s.src}`}
               type="button"
-              className={styles.dot}
+              className={zoom.dot}
               data-on={i === active ? "1" : "0"}
               data-done={i < active ? "1" : "0"}
               aria-label={`${ui.step} ${i + 1}: ${s.title}`}
@@ -424,9 +413,6 @@ export default function FlasherShots({
               <span>{i + 1}</span>
             </button>
           ))}
-          <span className={styles.count} aria-hidden="true">
-            {active + 1} / {n}
-          </span>
         </div>
         {/* Every caption of every sequence in one grid cell: the block is as
             tall as the longest, whichever tab and screen is up. */}
@@ -436,8 +422,8 @@ export default function FlasherShots({
               const on = k === current && i === active;
               return (
                 <p key={`${k}:${s.src}`} className={styles.text} data-on={on ? "1" : "0"} aria-hidden={on ? undefined : true}>
-                  <b>{s.title}</b>
-                  <span>{s[lang]}</span>
+                  <b>{unbroken(s.title)}</b>
+                  <span>{unbroken(s[lang])}</span>
                 </p>
               );
             }),

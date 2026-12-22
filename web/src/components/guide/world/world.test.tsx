@@ -33,7 +33,6 @@ function freshStore() {
     buildLive: false,
     cut: 0,
     scene: "opening",
-    progress: 0,
     step: 0,
     cardIn: true,
     handsOn: false,
@@ -53,7 +52,7 @@ describe("which page the stage plays", () => {
   it("starts another page's script from its top", () => {
     const s = useGuideStore.getState();
     s.enterPage("play", "en");
-    s.setScroll("knobs", 0.4, 3);
+    s.setPlace("knobs", 3);
     s.setHandsOn(true);
     s.enterPage("build", "en");
     expect(useGuideStore.getState()).toMatchObject({ page: "build", scene: "opening", step: 0, handsOn: false });
@@ -62,12 +61,12 @@ describe("which page the stage plays", () => {
   it("remembers a step on return to the hub, even when the hub changes language", () => {
     const s = useGuideStore.getState();
     s.enterPage("build", "en");
-    s.setScroll("solder", 1, 3);
+    s.setPlace("solder", 3);
     s.enterPage("hub", "en");
     s.enterPage("hub", "ko");
     expect(useGuideStore.getState().resume).toEqual({ page: "build", scene: "solder", step: 3, cardIn: true });
     s.enterPage("make", "ko");
-    s.setScroll("lab", 0, 0, false);
+    s.setPlace("lab", 0, false);
     s.enterPage("hub", "ko");
     expect(useGuideStore.getState().resume).toEqual({ page: "make", scene: "lab", step: 0, cardIn: false });
   });
@@ -75,7 +74,7 @@ describe("which page the stage plays", () => {
   it.each(["opening", "next"])("offers no shortcut from %s", (scene) => {
     const s = useGuideStore.getState();
     s.enterPage("audio");
-    s.setScroll(scene, 0, 0);
+    s.setPlace(scene, 0);
     s.enterPage("hub");
     expect(useGuideStore.getState().resume).toBeNull();
   });
@@ -83,7 +82,7 @@ describe("which page the stage plays", () => {
   it("carries on where it is when the same page comes back in the other language", () => {
     const s = useGuideStore.getState();
     s.enterPage("play", "en");
-    s.setScroll("knobs", 0.4, 3);
+    s.setPlace("knobs", 3);
     s.leaveFor("play");
     s.enterPage("play", "ko");
     expect(useGuideStore.getState()).toMatchObject({ page: "play", lang: "ko", scene: "knobs", step: 3, leaving: null });
@@ -286,7 +285,7 @@ describe("the device coming apart", () => {
     buildClock.t = -1;
   });
 
-  it("stays apart when Build is chosen, through the guide's opening, until the reader scrolls into the build", () => {
+  it("stays apart when Build is chosen, through the guide's opening, until the reader begins the build", () => {
     // Pointing at Build took the device apart; choosing it must not put it
     // back together (it did: Build opened on a whole, dark device).
     const s = useGuideStore.getState();
@@ -300,10 +299,10 @@ describe("the device coming apart", () => {
     buildClock.t = 0.5;
     expect(explodeWanted()).toBe(true);
     // Into the first chapter: the camera is the bench's (the parts go where they hang: Explode).
-    s.setScroll("gather", 0, 0);
+    s.setPlace("gather", 0);
     expect(explodeWanted()).toBe(false);
     // Back up at the top, and at the top of Build opened cold.
-    s.setScroll("opening", 0, 0);
+    s.setPlace("opening", 0);
     expect(explodeWanted()).toBe(true);
     buildClock.t = -1;
     expect(explodeWanted()).toBe(true);

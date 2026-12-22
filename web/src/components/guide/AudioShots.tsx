@@ -21,10 +21,10 @@
 //                pins the leads land on, at the photo's own pixels) and the
 //                journal's photo of the wired module seated in a board
 //
-// The crops are tight on purpose: the cards these stand in are full, and a
-// crop keeps the capture's own words at a size that can be read. If a page
-// changes, re-shoot it rather than editing the image: the sizes and rings
-// below (GEO) are what the capture script prints.
+// The crops are tight on purpose: a crop keeps the capture's own words at a
+// size that can be read. If a page changes, re-shoot it rather than editing
+// the image: the sizes and rings below (GEO) are what the capture script
+// prints.
 //
 // A set with more than one frame is stepped the way FlasherShots is: on its
 // own only while its step is on stage (useGuideStore: page "audio", the
@@ -36,6 +36,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AudioShotSet } from "./copy";
 import { useGuideStore, type GuideLang } from "./store";
+import { unbroken } from "./ui/GuideShell";
 import ShotZoom from "./ui/ShotZoom";
 import zoom from "./ui/ShotZoom.module.css";
 import styles from "./AudioShots.module.css";
@@ -93,8 +94,8 @@ type Shot = {
 /**
  * How a set is drawn. "crop" is a piece of a page: it fills the frame from
  * the top, and the frame takes the page's own ground, so a shorter crop reads
- * as more of the same page. "window" is a whole window at the card's width,
- * a rim of dark desktop round it. "photo" fills its frame.
+ * as more of the same page. "window" is a whole window with a rim of dark
+ * desktop round it. "photo" fills its frame.
  */
 type Look = "crop" | "window" | "photo";
 
@@ -108,28 +109,6 @@ type ShotSet = {
   beside?: "caption";
   /** What stands between the picture and its caption: the lead table. */
   under?: "leads";
-  /**
-   * A photo that takes the card's whole width and hangs from its foot. On a
-   * screen with no room for all of it the frame keeps this many of the
-   * capture's rows, counted from the foot, and what goes is the top: `short`
-   * on a wide screen under 900 px tall (and fewer still where `rest` leaves
-   * fewer), `narrow` on a phone.
-   */
-  foot?: { short: number; narrow: number };
-  /** More of the screen's height than its look allows (LOOKS), for a set whose card has the room. */
-  vh?: number;
-  /**
-   * For a set whose card holds under the header while its block passes
-   * (scenes/audio.ts dwell; Guide.module.css stops it 72 px down): what the
-   * rest of a short wide screen comes to, in px. The header, the card's
-   * words in English at their short-screen size, the set's own caption (and
-   * table) and a margin. The frame may take what that leaves of the screen
-   * where it is more than its look's share (a `foot` photo takes just that),
-   * so the card's foot stays on screen and the picture is as large as that
-   * allows. Measured, not derived: if the step's copy grows by a paragraph,
-   * measure again.
-   */
-  rest?: number;
   /** What the set is, for a screen reader. */
   label: Record<GuideLang, string>;
   shots: Shot[];
@@ -220,18 +199,13 @@ const SETS: Record<AudioShotSet, ShotSet> = {
       },
     ],
   },
-  // mic · 3 — the wiring photo at the card's width, the five-lead table under
-  // it. This is the picture a reader solders by, so it is drawn as large as
-  // the card allows and hangs from its foot, where the leads land: all of it
-  // (the breakout's row of pads, the leads, the pins) where the screen has the
-  // room; from under the breakout (the capture's last 655 rows) on a shorter
-  // one; the pin rows alone (its last 400) on a phone.
+  // mic · 3 — the wiring photo, all of it (the breakout's row of pads, the
+  // leads, the pins), and the five-lead table under it. This is the picture a
+  // reader solders by.
   micWiring: {
     scene: "mic",
     look: "photo",
     under: "leads",
-    foot: { short: 655, narrow: 360 },
-    rest: 570,
     label: { en: "The five leads, from the microphone to the ESP32", ko: "마이크에서 ESP32로 가는 선 다섯 가닥" },
     shots: [
       {
@@ -270,9 +244,6 @@ const SETS: Record<AudioShotSet, ShotSet> = {
     scene: "mic",
     look: "crop",
     ground: CREAM,
-    // The step's words are few and the crop is tall (the header's two rows of
-    // pages are in it): on a short laptop screen it would be the smallest.
-    vh: 36,
     label: { en: "The console's Audio page: the Microphone switch", ko: "콘솔 Audio 페이지의 Microphone 스위치" },
     shots: [
       {
@@ -343,7 +314,6 @@ const SETS: Record<AudioShotSet, ShotSet> = {
   rtpmidi: {
     scene: "midi",
     look: "window",
-    rest: 598,
     label: { en: "rtpMIDI, screen by screen", ko: "rtpMIDI 화면 순서" },
     shots: [
       {
@@ -481,20 +451,8 @@ const BASE = "/guide/audio/";
 const STEP_MS = 3600;
 const LAST_HOLD_MS = 1200;
 
-// Per look: the space around a shot inside the frame (the capture's CSS px),
-// and how much of the screen's height the frame may take, wide and narrow —
-// on a phone the card sits under the stage and has to leave it room. `short`
-// is what a wide screen under 880 px tall leaves of `vh`.
-//
-// A window is a whole program's worth of small type, so it gets the card's
-// width: 31vh is what lets rtpMIDI's 612 px reach it on a 900 px screen, and
-// the thin rim (pad) is all the desktop it stands on. On a short screen its
-// card is the page's fullest, and the frame stays as tall as it was at 27vh.
-const LOOKS: Record<Look, { pad: number; vh: number; vhNarrow: number; short: number }> = {
-  crop: { pad: 0, vh: 30, vhNarrow: 27, short: 0.86 },
-  window: { pad: 3, vh: 31, vhNarrow: 27, short: 0.75 },
-  photo: { pad: 0, vh: 32, vhNarrow: 30, short: 0.86 },
-};
+/** A window stands on a rim of dark desktop, this wide in the capture's CSS px. */
+const RIM = 3;
 
 function subscribeReducedMotion(cb: () => void) {
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -549,7 +507,6 @@ export default function AudioShots({ set, lang, step }: { set: AudioShotSet; lan
   const { shots, scene } = def;
   const n = shots.length;
   const ui = UI[lang];
-  const look = LOOKS[def.look];
 
   const rootRef = useRef<HTMLElement>(null);
   const [index, setIndex] = useState(0);
@@ -603,12 +560,9 @@ export default function AudioShots({ set, lang, step }: { set: AudioShotSet; lan
 
   // The frame is sized for the largest frame of the set, and every frame is
   // drawn at the same scale: a short crop stays short, as it is on the page.
-  const unitW = Math.max(...shots.map((s) => GEO[s.file].w)) + look.pad * 2;
-  const unitH = Math.max(...shots.map((s) => GEO[s.file].h)) + look.pad * 2;
-  // A short wide screen: the look's share of its height, or what the rest of
-  // a held card leaves of it (`rest`), whichever is more.
-  const shortShare = `${((unitW / unitH) * (def.vh ?? look.vh) * look.short).toFixed(2)}vh`;
-  const capShort = def.rest ? `max(${shortShare}, calc((100vh - ${def.rest}px) * ${(unitW / unitH).toFixed(4)}))` : shortShare;
+  const rim = def.look === "window" ? RIM * 2 : 0;
+  const unitW = Math.max(...shots.map((s) => GEO[s.file].w)) + rim;
+  const unitH = Math.max(...shots.map((s) => GEO[s.file].h)) + rim;
 
   return (
     <figure
@@ -618,30 +572,13 @@ export default function AudioShots({ set, lang, step }: { set: AudioShotSet; lan
       data-audio-shots={set}
       data-look={def.look}
       data-beside={def.beside}
-      data-foot={def.foot ? "" : undefined}
       data-reduced={reduced ? "1" : "0"}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
       onBlur={onBlur}
     >
-      <div
-        className={styles.frame}
-        // Its shape, and never taller than a share of the screen: the sheet
-        // picks between these (AudioShots.module.css).
-        style={
-          {
-            "--ar": `${unitW} / ${unitH}`,
-            "--ar-short": def.foot && `${unitW} / ${def.foot.short}`,
-            "--ar-narrow": def.foot && `${unitW} / ${def.foot.narrow}`,
-            "--cap": `${((unitW / unitH) * (def.vh ?? look.vh)).toFixed(2)}vh`,
-            "--cap-short": capShort,
-            "--rest": def.rest && `${def.rest}px`,
-            "--cap-narrow": `${((unitW / unitH) * look.vhNarrow).toFixed(2)}vh`,
-            "--ground": def.ground,
-          } as React.CSSProperties
-        }
-      >
+      <div className={styles.frame} style={{ aspectRatio: `${unitW} / ${unitH}`, "--ground": def.ground } as React.CSSProperties}>
         {shots.map((s, i) => {
           const geo: Geo = GEO[s.file];
           const on = i === active;
@@ -719,7 +656,7 @@ export default function AudioShots({ set, lang, step }: { set: AudioShotSet; lan
           {shots.map((s, i) => (
             <p key={s.file} className={styles.text} data-on={i === active ? "1" : "0"} aria-hidden={i === active ? undefined : true}>
               {n === 1 && s.title && <b>{s.title}</b>}
-              <span>{s[lang]}</span>
+              <span>{unbroken(s[lang])}</span>
             </p>
           ))}
         </div>

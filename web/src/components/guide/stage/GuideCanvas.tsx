@@ -35,17 +35,17 @@ import { playMenuOpen } from "../ui/playPad";
 import { beatIndex, beatStill } from "./build/beats";
 import { buildView, detailFor } from "./build/details";
 import { subscribeTouch } from "./build/touchState";
-import { awayFraming, hubFraming, type Framing, type Free } from "../world/framing";
+import { awayFraming, hubFraming, type Framing } from "../world/framing";
 
-// The stage: one canvas behind the whole guide. It is mounted once, above
-// the pages (world/GuideWorld, from app/guide/layout.tsx), and stays up while
-// the reader goes between the hub, Build and Play, in either language: the
+// The stage: one canvas for the whole guide. It is mounted once, above the
+// pages (world/GuideWorld, from app/guide/layout.tsx), and stays up while the
+// reader goes between the hub, Build, Play and Audio, in either language: the
 // board, the camera and the loaded models carry over, and what changes from
 // page to page — the script (store.page), the framing (world/framing.ts) —
-// is eased into. It never scrolls; the page scrolls over it and the Director
-// below turns the scroll position into what the device does and where the
-// camera stands. On Make, which has a desk instead, the device stands far
-// back, the canvas fades (Guide.module.css) and the frame loop rests.
+// is eased into. The Director below turns the step the reader is on into what
+// the device does and where the camera stands. On Make, which has a desk
+// instead, the device stands far back, the canvas fades (Guide.module.css)
+// and the frame loop rests.
 
 // The Build guide's bench, plates and assembly (build/BuildStage): loaded
 // only on that page, after the device, which it takes over and adds to.
@@ -129,8 +129,8 @@ function Director() {
 //
 // How far away it stands is worked out, not written down: each view names
 // what must be on screen (views.ts), and the rig finds the distance at which
-// that fits the part of the screen the copy leaves free — left of the card
-// on a wide screen, above it on a narrow one — at this screen's aspect.
+// that fits the canvas: the frame beside the words on a wide screen and
+// above them on a narrow one, or the hub's room over its choices.
 //
 // And it leans toward the reader's hand: a few degrees round its subject to
 // the side the mouse is on (hand.ts), so the device is a thing standing in
@@ -155,15 +155,6 @@ const DEVICE_BOX = new THREE.Box3(new THREE.Vector3(-1.3, -1.7, -0.3), new THREE
  * .guide-knob-tag) and tags.ts stacks them 4 apart.
  */
 const PILL_ROW = 30;
-
-// On a wide screen the story leaves the left of the window free.
-function freeArea(scene: string, step: number, w: number, h: number): Free {
-  const art = document.querySelector<HTMLElement>(`[data-scene="${scene}"] [data-step="${step}"]`);
-  if (!art) return { l: 24, r: w * 0.6, t: 64, b: h - 32 };
-  const card = art.children.length === 1 ? (art.firstElementChild as HTMLElement) : art;
-  const cardLeft = art.getBoundingClientRect().left + (card === art ? 0 : card.offsetLeft - art.offsetLeft);
-  return { l: 24, r: THREE.MathUtils.clamp(cardLeft - 32, w * 0.35, w - 24), t: 64, b: h - 32 };
-}
 
 type FitTmp = { f: THREE.Vector3; r: THREE.Vector3; u: THREE.Vector3; p: THREE.Vector3; cam: THREE.Vector3 };
 
@@ -258,14 +249,14 @@ function CameraRig({ reducedMotion, mic }: { reducedMotion: boolean; mic: RefObj
   );
 
   useFrame((state, rawDt) => {
-    const { scene, step, narrow, handsOn, page, lang, hubTop } = useGuideStore.getState();
+    const { scene, step, cardIn, narrow, handsOn, page, lang, hubTop } = useGuideStore.getState();
     const dt = Math.min(rawDt, page === "build" ? 0.1 : 1 / 20);
     const s = stepOf(scene, step);
     // The hub, with Build pointed at: the device is coming apart (Explode),
     // and the camera goes round to where its layers show.
     const apart = explodeWanted();
-    // A DevKit view before the DevKit is out from behind the case (scrolling
-    // back up into chapter one, say) would stare at empty air while the back
+    // A DevKit view before the DevKit is out from behind the case (coming
+    // back to chapter one, say) would stare at empty air while the back
     // cover comes off; it watches from behind, as the chapter's first step
     // does, and follows the DevKit round once it clears the case's side.
     const devkitView = s.view === "esp" || s.view === "espMic" || s.view === "espPorts" || s.view === "espButtons";
@@ -281,7 +272,9 @@ function CameraRig({ reducedMotion, mic }: { reducedMotion: boolean; mic: RefObj
     const beat = beatIndex(s.build);
     const phase = buildClock.t - beat;
     const detail = useGuideStore.getState().buildDetail;
-    const framed = buildView(s, narrow, phase, detail);
+    // Close on the pocket is for the DevKit coming out of it. On the
+    // chapter's own page it is still shut: the whole back.
+    const framed = s.view === "back" && !cardIn ? "backShut" : buildView(s, narrow, phase, detail);
     const shot = page === "play" ? playView(framed, playMenuOpen()) : framed;
     const watchBack = !reducedMotion && ((devkitView && !kitState.out) || reassembling);
     const view = apart ? HUB_VIEWS.exploded : VIEWS[watchBack ? "back" : shot];
@@ -290,9 +283,9 @@ function CameraRig({ reducedMotion, mic }: { reducedMotion: boolean; mic: RefObj
     const w = size.width;
     const h = size.height;
 
-    // What the page leaves free (world/framing.ts): measured when the page,
-    // the step or the screen changes, and now and then in case the card grew
-    // (fonts, images). The hub's is above its choices; Make has no device,
+    // What the page leaves free (world/framing.ts): worked out when the page,
+    // the step or the canvas changes, and now and then in case the hub's
+    // choices moved. The hub's is above its choices; Make has no device,
     // and it stands far back there.
     const key = `${page}.${lang}.${scene}.${step}.${w}x${h}.${narrow ? 1 : 0}.${hubTop}`;
     if (key !== c.freeKey || ++c.freeAge > 45) {
@@ -303,13 +296,13 @@ function CameraRig({ reducedMotion, mic }: { reducedMotion: boolean; mic: RefObj
         c.framing = { free: { l: 4, r: w - 4, t: top, b: h - 4 }, scale: 0.65 };
       } else if (page === "hub") c.framing = hubFraming(w, h, hubTop, narrow);
       else if (page === "make") c.framing = awayFraming(w, h);
-      else if (narrow) {
-        // The canvas stops at the card. Reserve room above the knobs for
-        // K2 and, with the editor's live values, another row for K1.
+      else {
+        // Room above the knobs for K2's name and, with the editor's live
+        // values, another row for K1's.
         const rows = s.lanes ? 2 : s.labels || s.focus != null ? 1 : 0;
         const top = Math.min(h * 0.35, 4 + rows * PILL_ROW);
         c.framing = { free: { l: 6, r: w - 6, t: top, b: h - 6 }, scale: 0.65 };
-      } else c.framing = { free: freeArea(scene, step, w, h), scale: 1 };
+      }
       if (s.view === "espMic") c.framing.free = micFrame(c.framing.free);
       c.freeKey = key;
       c.freeAge = 0;
@@ -406,9 +399,8 @@ function CameraRig({ reducedMotion, mic }: { reducedMotion: boolean; mic: RefObj
     stageFocus.target.copy(c.target);
     stageFocus.r = c.r;
 
-    // Composition: the copy takes the right side on a wide screen and the
-    // bottom on a narrow one, so the target moves to the middle of what it
-    // leaves free — which is where the fit above assumed it would be.
+    // Composition: the target moves to the middle of what is free, which is
+    // where the fit above assumed it would be.
     const wantX = w / 2 - (free.l + free.r) / 2;
     const wantY = h / 2 - (free.t + free.b) / 2;
     c.offset.x = smoothDamp(c.offset.x, wantX, c.ox, 0.5, dt);
@@ -477,7 +469,7 @@ function Warmup() {
 // moved. three draws it on every render of the scene: the casters into a
 // map 512 to 2048 across, followed by an 8 or 16 sample blur over
 // the whole map, both ways (VSM), while most of the time the reader is
-// reading a card and nothing on the stage moves but the camera, which the
+// reading a step and nothing on the stage moves but the camera, which the
 // map does not depend on. Before each frame's first render it takes down
 // what the map does depend on (every mesh three would draw into it, VSM
 // counting what receives a shadow too: where it is, its geometry, its

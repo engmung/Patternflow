@@ -7,12 +7,12 @@ import { LAB_COPY } from "./copy/lab";
 import type { GuideLang, GuidePageId, GuideScreen } from "./store";
 
 // The guide: a hub and four guides. The hub (/guide, GuideHub) is where the
-// reader picks one by where they are; each guide is one scroll over a stage:
-// an opening, its chapters, and an end. GuideExperience renders whichever it
-// is given from here — the opening, the chapter list and the rail, the
-// chapters, the end — and the stage plays that guide's script (scenes.ts
-// scenesOf). A chapter's id is its scene's id, its anchor (#knobs) and its
-// steps' anchors (#knobs-1). Each guide numbers its own chapters from 01.
+// reader picks one by where they are; each guide is a screen read a step at a
+// time beside a stage: an opening, its chapters, and an end. Build has its
+// own component (build/BuildGuide), GuideExperience renders the other three
+// from here, and the stage plays the guide's script (scenes.ts scenesOf). A
+// chapter's id is its scene's id, its anchor (#knobs) and its steps' anchors
+// (#knobs-1). Each guide numbers its own chapters from 01.
 //
 //   build  /guide/build  soldering a Patternflow from bare parts (copy/build.ts)
 //   play   /guide/play   01 Flash · 02 Knobs · 03 Patterns · 04 Console
@@ -22,9 +22,9 @@ import type { GuideLang, GuidePageId, GuideScreen } from "./store";
 //
 // Audio's chapters carry no number: one comes first (the edition every
 // section needs) and the other three are in no order, so the page shows no
-// 01… anywhere — not in a chapter's head, the rail, the opening's list or a
-// "Stuck here?" issue. On the hub it is the fourth guide, numbered like the
-// others.
+// 01… anywhere — not over a step, in the opening's list, in the map or in a
+// "Stuck here?" issue — and counts a step within its chapter. On the hub it
+// is the fourth guide, numbered like the others.
 //
 // Korean is the same page under /ko. The copy/script check is checks.ts:
 // this file holds words only, so the hub can read the chapter lists without
@@ -33,13 +33,12 @@ import type { GuideLang, GuidePageId, GuideScreen } from "./store";
 export type PageChapter = {
   /** The scene id: data-scene, #anchor, and the script's scene. */
   id: string;
-  /** Its name on the rail and in the opening's list ("Flash"). */
+  /** Its name in the opening's list, along the foot of a wide window and over its steps ("Flash"). */
   label: string;
   copy: SceneCopy;
   /**
    * The Audio guide: the chapter every other one needs done first (the
-   * edition). The opening lists it by itself, over the rest, and the rail
-   * sets it apart from them with a hairline.
+   * edition). The opening lists it by itself, over the rest.
    */
   first?: boolean;
 };
@@ -177,10 +176,10 @@ export function linkWay(href: string): LinkWay {
 }
 
 /**
- * Where the reader is on a guide, as an anchor: "#flash-3" for a step whose
- * card is on screen, "#flash" for a chapter's title, "#next" for the end, and
- * nothing at the opening. A link to the same guide in the other language
- * carries it (world/GuideLink), so switching language keeps the place.
+ * Where the reader is on a guide, as an anchor: "#flash-3" for a step and
+ * "#flash" for its chapter's own page. The end is "#next". The opening has
+ * none. A link to the same guide in the other language carries it
+ * (world/GuideLink), so switching language keeps the place.
  */
 export function placeAnchor(scene: string, step: number, cardIn: boolean): string {
   if (scene === "opening") return "";

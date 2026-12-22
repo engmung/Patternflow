@@ -31,7 +31,7 @@ describe("build stage", () => {
       expect(explodeWanted()).toBe(false);
       setBuildApart(true);
       expect(explodeWanted()).toBe(true);
-      guide.setScroll("gather", 0, 0);
+      guide.setPlace("gather", 0);
       expect(explodeWanted()).toBe(false);
       guide.enterPage("play");
       expect(explodeWanted()).toBe(false);

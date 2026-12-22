@@ -1,44 +1,25 @@
-/* The Lab's real screens inside a guide card (LabShots.tsx). The Lab is a
-   light, cream workspace; the frame around a crop stands in for the rest of
-   the app, dimmed, so a crop reads as a piece of a window and not as a hole
-   in the card. Tokens come from .page in Guide.module.css; the fallbacks keep
-   it legible anywhere else. Shaped after FlasherShots.module.css. */
+/* The Lab's real screens in a step (LabShots.tsx). The Lab is a light, cream
+   workspace; the frame around a crop stands in for the rest of the app,
+   dimmed, so a crop reads as a piece of a window. Tokens come from .world in
+   Guide.module.css; the fallbacks keep it legible anywhere else. Shaped after
+   FlasherShots.module.css. */
 
 .shots {
-  margin: 18px 0 4px;
-  padding: 0;
+  margin-top: 20px;
 }
 
+/* A third larger than on the Lab's own page, where the column and the reader
+   (BuildGuide.module.css .reading) have the room. */
 .frame {
   position: relative;
-  width: 100%;
+  aspect-ratio: var(--w) / var(--h);
+  width: min(100%, 1.35px * var(--w), 90cqh * var(--w) / var(--h));
   margin: 0 auto;
-  border-radius: 14px;
+  border-radius: 12px;
   border: 1px solid var(--g-hair, rgba(239, 233, 221, 0.1));
-  background:
-    radial-gradient(120% 100% at 50% 40%, rgba(239, 233, 221, 0.07), rgba(239, 233, 221, 0.025) 75%),
-    #171614;
+  background: radial-gradient(120% 100% at 50% 40%, #2a2825, #201f1c 75%);
   overflow: hidden;
   isolation: isolate;
-}
-
-/* On a wide screen the frame may take a little of the card's padding — the
-   screens are small type — and is never taller than MAX_VH of the viewport. */
-@media (min-width: 900px) {
-  .shots {
-    margin-inline: -10px;
-  }
-  .frame {
-    width: min(100%, var(--cap, 100%));
-  }
-  .caption {
-    padding-inline: 10px;
-  }
-}
-@media (max-width: 899px) {
-  .frame {
-    width: min(100%, var(--cap-narrow, 100%));
-  }
 }
 
 .shot {
@@ -110,20 +91,9 @@
   }
 }
 
-.caption {
-  margin-top: 4px;
-}
-
 .dots {
   display: flex;
-  align-items: center;
-  margin-inline-start: -6px;
-}
-.count {
-  margin-left: auto;
-  font: 500 11px/1 var(--pf-mono, ui-monospace, monospace);
-  letter-spacing: 0.06em;
-  color: var(--g-ink-3, rgba(239, 233, 221, 0.52));
+  margin: 4px 0 0 -6px;
 }
 
 /* Every caption sits in the same grid cell, so the block is as tall as the
@@ -132,11 +102,14 @@
   display: grid;
   margin-top: 4px;
 }
+.frame + figcaption > .texts:first-child {
+  margin-top: 12px;
+}
 .text {
   text-wrap: pretty;
   grid-area: 1 / 1;
   margin: 0;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.5;
   color: var(--g-ink-2, rgba(239, 233, 221, 0.78));
   opacity: 0;
@@ -160,10 +133,9 @@
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 899px) {
+@media (min-width: 900px) {
   .text {
-    font-size: 12.5px;
-    line-height: 1.45;
+    font-size: 16px;
   }
 }
 

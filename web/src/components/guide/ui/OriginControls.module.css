@@ -7,8 +7,8 @@
   pointer-events: auto;
 }
 .pad legend {
-  padding: 0 0 6px;
-  font-size: 14px;
+  padding: 0 0 7px;
+  font-size: 15px;
   line-height: 1.4;
   color: var(--g-ink-2);
 }
@@ -28,8 +28,8 @@
   border: 1px solid #47443f;
   background: #22211e;
   padding: 5px 12px 0;
-  min-height: 52px;
-  font-size: 14px;
+  min-height: 54px;
+  font-size: 15px;
   line-height: 1.4;
   font-weight: 550;
   color: var(--g-ink);

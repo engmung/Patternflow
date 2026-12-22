@@ -6,22 +6,20 @@ import { addHue, clearHues, dominantHue, hueHistogram, oneColour } from "../stag
 import { getSim, useGuideStore } from "../store";
 import { panelSignal } from "./panelSignal";
 
-// The page answers the instrument.
+// The hub answers the instrument.
 //
-// The LED panel is the only light in the guide's room, and the page is in
-// that room: its accent — the kicker's dot, the numerals, the lit edge of the
-// card being read, the chapter rail's marker, a link's underline — takes the
-// colour of the pattern playing on the panel. Turn K1 on Origin and the page
-// turns with it.
+// The LED panel is the only light in the hub's room, and the page is in that
+// room: its accent — the glow behind the device, the numerals, the guide
+// being pointed at, a link's underline — takes the colour of the pattern
+// playing on the panel. (A guide's screen keeps the LED orange: its buttons
+// and its warnings are always the one colour.)
 //
 // One thing is written (Guide.module.css .world has its default):
 //
 //   --g-led-rgb: "255 106 61"      the accent, as three numbers
 //   --g-lit: 0..1                   how lit the panel is at all
 //
-// and the sheet makes the rest from them (--g-led, --g-led-wash, every glow;
-// the light on a card's edge is as strong as the panel is lit: with the
-// power off, on the Build guide, the edge is only a marker).
+// and the sheet makes the rest from them (--g-led, --g-led-wash, every glow).
 // The colour is eased here and written only when it has moved far enough to
 // see, and only on what is on screen (see "the loop", below), so a pattern
 // that holds its colour costs the page nothing and one that does not costs
@@ -32,8 +30,7 @@ import { panelSignal } from "./panelSignal";
 // takes the dark ink of a button on top of it, and the chroma is held under
 // what the hue can carry without shouting. A white or grey pattern has no hue
 // to give: the accent pales toward the LED orange it started from. A dark
-// panel — off, asleep, the Build guide before the power goes in — gives the
-// orange back, and so does Make, where the device has left the room.
+// panel gives the orange back.
 //
 // The knob tags on the stage do not follow: they answer to the orange dots on
 // the knobs' rings, which are the device's own and stay orange
@@ -41,7 +38,7 @@ import { panelSignal } from "./panelSignal";
 
 export type Rgb = [number, number, number];
 
-/** The LED orange the guide starts from, and comes back to when the panel is dark. */
+/** The LED orange the guides keep, and the hub comes back to when the panel is dark. */
 export const LED_ORANGE: Rgb = [255, 106, 61];
 
 // ── OKLab ───────────────────────────────────────────────────────────────────
@@ -250,12 +247,10 @@ export function accentFor(frame: Uint8ClampedArray): Rgb {
 //
 // Where it is written matters more than how often. A custom property set on
 // the world would make the browser work out the style of every element of
-// the page again, each time (7–9 ms on a guide's page: a dropped frame, a
-// few times a second, for as long as a pattern keeps changing colour). So
-// the colour is written only where it can be seen: the stage's glow, the top
-// bar, and the page's blocks that are on screen or about to be — the card
-// being read, a chapter's title — a hundred elements or so. A block that
-// comes onto the screen is given the colour as it does.
+// the page again, each time: a dropped frame, a few times a second, for as
+// long as a pattern keeps changing colour. So the colour is written only
+// where it can be seen: the stage's glow, the top bar, and the hub's words
+// while they are on screen or about to be.
 
 /** How fast the page's colour follows the panel's: the time to cover 63% of the way, seconds. */
 const FOLLOW_S = 0.45;
@@ -309,30 +304,23 @@ function tick(t: number) {
   // Never negative: a frame's time is taken when the frame begins, and the
   // loop can be started (lastTick = now) by a page mounted a moment after
   // that. A negative step made the limit below divide by a distance of zero,
-  // and the accent was "NaN NaN NaN" from then on — on Make, most visits:
-  // every lit thing on the page fell back to the ink's cream.
+  // and the accent was "NaN NaN NaN" from then on: every lit thing on the
+  // page fell back to the ink's cream.
   const dt = Math.max(0, Math.min(0.25, (t - lastTick) / 1000));
   lastTick = t;
   if (t - lastRead >= READ_MS) {
     lastRead = t;
     const s = useGuideStore.getState();
-    // The device has left the room on Make, and has not arrived before a page says so.
-    const here = s.entered && s.page !== "make" && s.leaving !== "make";
+    // The device has not arrived before the page says so, and it leaves with the words on the way to Make.
+    const here = s.entered && s.leaving !== "make";
     const light = !here ? NONE : panelSignal.live ? panelSignal : readPanel(getSim().frame, panel, panelHues);
     // While the pattern list is open (K4 held: the board's "select" screen)
     // the panel shows a pattern a moment and then the next, each its own
     // colour. The page does not chase them: it keeps the colour it had, and
     // takes the chosen pattern's when the list closes.
-    const snap = here ? getSim().snapshot() : null;
-    const browsing = snap?.mode === "select";
-    // Nor while sound has the knobs (the Audio guide's editor step): a lane
-    // on K1 swings Origin's hue with every beat, and the page's accent with
-    // it. The page keeps its colour; the knobs' own values come back when the
-    // lanes let go, and the panel's colour with them.
-    const driven = Boolean(snap && (snap.lanes.some(Boolean) || snap.laneHeld.some(Boolean)));
-    if (!browsing && !driven) want = accentLab(light);
-    // On Make the light is the desk's windows, and they are always on.
-    wantLit = here ? light.lit : s.entered ? 1 : 0;
+    const browsing = here && getSim().snapshot().mode === "select";
+    if (!browsing) want = accentLab(light);
+    wantLit = light.lit;
   }
   const still = reducedMotion();
   const k = still ? 1 : 1 - Math.exp(-dt / FOLLOW_S);
@@ -362,10 +350,10 @@ export function accentNow(): Rgb {
 }
 
 /**
- * The page follows the panel while a page of the guide is mounted: `root` is
- * the page (GuideHub's, GuideExperience's). One loop and one colour for the
- * whole guide: it carries on across a move between two pages (the next page
- * takes it over before the last lets go), so the colour never starts over.
+ * The hub follows the panel while it is mounted: `root` is its page. One loop
+ * and one colour: it carries on into the hub in the other language (the next
+ * page takes it over before the last lets go), so the colour never starts
+ * over.
  */
 export function usePanelTint(root: RefObject<HTMLElement | null>) {
   useEffect(() => {

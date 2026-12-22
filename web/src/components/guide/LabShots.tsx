@@ -1,6 +1,6 @@
 "use client";
 
-// Make · 02 Pattern Lab — the Lab's own screens inside a step's card, one after
+// Make · 02 Pattern Lab — the Lab's own screens inside a step, one after
 // another the way FlasherShots shows the flasher's dialog, with a ring on the
 // control each one is about and the Lab's own words quoted under it.
 //
@@ -18,6 +18,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useGuideStore, type GuideLang } from "./store";
+import { unbroken } from "./ui/GuideShell";
 import ShotZoom from "./ui/ShotZoom";
 import zoom from "./ui/ShotZoom.module.css";
 import styles from "./LabShots.module.css";
@@ -335,10 +336,6 @@ const STEP_MS = 3400;
 const LAST_HOLD_MS = 1400;
 // Space around the screens inside the frame, in the screens' CSS px.
 const PAD = 12;
-// Never taller than this share of the viewport: the card has to fit on
-// screen with its text (desktop), or under the stage (phone).
-const MAX_VH = 30;
-const MAX_VH_NARROW = 25;
 
 const UI = {
   en: { label: "Pattern Lab, screen by screen", step: "Screen" },
@@ -438,13 +435,7 @@ export default function LabShots({ lang, step }: { lang: GuideLang; step: number
     >
       <div
         className={styles.frame}
-        style={
-          {
-            aspectRatio: `${unitW} / ${unitH}`,
-            "--cap": `${((unitW / unitH) * MAX_VH).toFixed(2)}vh`,
-            "--cap-narrow": `${((unitW / unitH) * MAX_VH_NARROW).toFixed(2)}vh`,
-          } as React.CSSProperties
-        }
+        style={{ "--w": unitW, "--h": unitH } as React.CSSProperties}
       >
         {images.map((g) => (
           // eslint-disable-next-line @next/next/no-img-element -- a real capture of the lab, shown as is
@@ -470,7 +461,7 @@ export default function LabShots({ lang, step }: { lang: GuideLang; step: number
           index={active} count={n} select={select} />
       </div>
 
-      <figcaption className={styles.caption}>
+      <figcaption>
         {n > 1 && (
           <div className={styles.dots} role="group" aria-label={ui.label}>
             {ids.map((id, i) => (
@@ -487,9 +478,6 @@ export default function LabShots({ lang, step }: { lang: GuideLang; step: number
                 <span>{i + 1}</span>
               </button>
             ))}
-            <span className={styles.count} aria-hidden="true">
-              {active + 1} / {n}
-            </span>
           </div>
         )}
         {/* Every caption of the step in one grid cell: the block is as tall
@@ -500,7 +488,7 @@ export default function LabShots({ lang, step }: { lang: GuideLang; step: number
             return (
               <p key={id} className={styles.text} data-on={on ? "1" : "0"} aria-hidden={on ? undefined : true}>
                 <b>{WORDS[id].title}</b>
-                <span>{WORDS[id][lang]}</span>
+                <span>{unbroken(WORDS[id][lang])}</span>
               </p>
             );
           })}

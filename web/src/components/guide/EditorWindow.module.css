@@ -2,7 +2,7 @@
    colours, around the extension's own editor page. The shell follows
    ConsoleWindow.module.css (desktop half) and is a copy on purpose — that
    sheet is Play's. Tokens are local because the lifted window is portalled to
-   <body>, outside the guide's .page where --g-* live. */
+   <body>, outside the guide's .world where --g-* live. */
 
 .root,
 .layer {
@@ -19,14 +19,19 @@
 }
 
 .root {
-  margin: 18px 0 4px;
+  margin-top: 20px;
 }
 
 .caption {
-  margin-top: 10px;
-  font-size: 12.5px;
-  line-height: 1.45;
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.5;
   color: var(--ew-ink-2);
+}
+@media (min-width: 900px) {
+  .caption {
+    font-size: 16px;
+  }
 }
 
 /* ── the miniature: one button, the whole window ── */
@@ -82,14 +87,6 @@
   transform-origin: 0 0;
   pointer-events: none;
 }
-/* A phone, or a short screen: the card and the board both have to fit, so the
-   miniature shows the editor down to its plot. Lifted, it shows all of it. */
-@media (max-width: 899px), (max-height: 879px) {
-  .opener .mini {
-    aspect-ratio: 760 / 400 !important;
-  }
-}
-
 /* ── tab strip, toolbar, page ── */
 
 .window {
@@ -123,8 +120,8 @@
   font-family: var(--pf-sans, system-ui, sans-serif);
   display: flex;
   align-items: flex-end;
-  height: 28px;
-  padding: 0 8px 0 10px;
+  height: 36px;
+  padding: 0 8px 0 12px;
   background: var(--ew-chrome-2);
 }
 .lights {
@@ -144,12 +141,12 @@
   align-items: center;
   gap: 7px;
   min-width: 0;
-  max-width: 220px;
-  height: 22px;
+  max-width: 260px;
+  height: 28px;
   padding: 0 14px 0 10px;
   border-radius: 7px 7px 0 0;
   background: var(--ew-chrome);
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ew-ink-2);
 }
 /* The extension's mark: the square LED of its own source bar. */
@@ -178,9 +175,9 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center;
   gap: 12px;
-  height: 30px;
-  padding: 0 10px;
-  font: 11px/1.2 var(--pf-mono, ui-monospace, monospace);
+  height: 40px;
+  padding: 0 12px;
+  font: 13px/1.2 var(--pf-mono, ui-monospace, monospace);
   font-variant-numeric: tabular-nums;
   color: var(--ew-ink);
 }
@@ -212,25 +209,23 @@
 .openChip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 18px;
-  padding: 0 7px 0 8px;
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px 0 10px;
   border: 1px solid var(--ew-hair-2);
-  border-radius: 999px;
-  font-family: var(--pf-mono, ui-monospace, monospace);
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 550;
   white-space: nowrap;
-  color: var(--ew-ink-2);
+  color: var(--ew-ink);
   transition:
     color 0.2s,
     border-color 0.2s,
     background 0.2s;
 }
 .openChip svg {
-  width: 10px;
-  height: 10px;
+  width: 13px;
+  height: 13px;
 }
 .opener:hover .openChip,
 .opener:focus-visible .openChip {
@@ -318,11 +313,6 @@
 .big .favicon {
   width: 8px;
   height: 8px;
-}
-.big .outputs {
-  height: 40px;
-  padding: 0 12px;
-  font-size: 12px;
 }
 .viewport {
   position: relative;

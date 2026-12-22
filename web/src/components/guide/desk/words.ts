@@ -1,7 +1,7 @@
 import type { GuideLang } from "../store";
 
-// The desk's own few words: its window chrome, the card's cue line under a
-// step with a tutorial (DeskCue), and the Lab window's notices. What the
+// The desk's own few words: its window chrome, the cue line under a step
+// with a tutorial (DeskCue), and the Lab window's notices. What the
 // pointer says at each beat is the tutorial's (tutorials/*.ts `say`).
 
 export type DeskWords = {

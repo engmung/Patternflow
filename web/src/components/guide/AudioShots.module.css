@@ -1,24 +1,19 @@
-/* The Audio guide's captures and photos inside a guide card (AudioShots.tsx).
-   Three looks. A "crop" is a piece of a page — the console, the extension's
-   popup, Live's settings — and its frame takes that page's own ground, so a
-   crop that stops short reads as more of the same page and not as a hole in
-   the card. A "window" (rtpMIDI) is a whole window with a rim of dark
-   desktop round it, at the card's width. A "photo" fills its frame. Tokens
-   come from .page in Guide.module.css; the fallbacks keep it legible
-   anywhere else.
-   Shaped after FlasherShots, LabShots and CommunityShots. */
+/* The Audio guide's captures and photos in a step (AudioShots.tsx). Three
+   looks. A "crop" is a piece of a page — the console, the extension's popup,
+   Live's settings — and its frame takes that page's own ground, so a crop
+   that stops short reads as more of the same page. A "window" (rtpMIDI) is a
+   whole window with a rim of dark desktop round it. A "photo" fills its
+   frame. Tokens come from .world in Guide.module.css; the fallbacks keep it
+   legible anywhere else. Shaped after FlasherShots, LabShots and
+   CommunityShots. */
 
 .shots {
-  margin: 18px 0 4px;
-  padding: 0;
+  margin-top: 20px;
 }
 
+/* Its shape is the set's largest frame (AudioShots.tsx). */
 .frame {
   position: relative;
-  width: 100%;
-  /* Its shape is the set's largest frame (--ar: AudioShots.tsx). */
-  aspect-ratio: var(--ar);
-  margin: 0 auto;
   border-radius: 12px;
   border: 1px solid var(--g-hair-2, rgba(239, 233, 221, 0.18));
   background: var(--ground, #0b0b0c);
@@ -33,38 +28,6 @@
   background:
     radial-gradient(120% 100% at 50% 40%, rgba(239, 233, 221, 0.075), rgba(239, 233, 221, 0.03) 75%),
     #171614;
-}
-
-/* On a wide screen the frame may take a little of the card's padding — the
-   screens are small type — and is never taller than its share of the
-   viewport (--cap: AudioShots.tsx LOOKS). */
-@media (min-width: 900px) {
-  .shots {
-    margin-inline: -10px;
-  }
-  .frame {
-    width: min(100%, var(--cap, 100%));
-  }
-  .caption {
-    padding-inline: 10px;
-  }
-}
-@media (max-width: 899px) {
-  /* On a short phone let the card scroll while the picture stays legible. */
-  .frame {
-    width: min(100%, max(280px, var(--cap-narrow, 100%)));
-  }
-}
-/* A laptop's short screen (under 880 px of page): everything in the card
-   sets closer (Guide.module.css), and the frame draws a little smaller
-   (--cap-short: AudioShots.tsx LOOKS). */
-@media (min-width: 900px) and (max-height: 879px) {
-  .shots {
-    margin-top: 12px;
-  }
-  .frame {
-    width: min(100%, var(--cap-short, 100%));
-  }
 }
 
 /* One frame of the set: the image and, over it, the ring. Every frame is
@@ -164,11 +127,12 @@
 
 .caption {
   margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.5;
 }
 
 /* A set of more than one frame: its dots, and beside them the words of the
-   frame that is up — one row, so the caption costs the card as little
-   height as it can. */
+   frame that is up. */
 .shots .caption:has(.bar) {
   margin-top: 4px;
 }
@@ -194,8 +158,6 @@
 .head {
   grid-area: 1 / 1;
   overflow-wrap: anywhere;
-  font-size: 13px;
-  line-height: 1.5;
   font-weight: 600;
   color: var(--g-ink, #efe9dd);
   opacity: 0;
@@ -221,8 +183,6 @@
   text-wrap: pretty;
   grid-area: 1 / 1;
   margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
   color: var(--g-ink-2, rgba(239, 233, 221, 0.78));
   opacity: 0;
   visibility: hidden;
@@ -248,59 +208,11 @@
 .shots[data-beside] {
   display: grid;
   align-items: center;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   column-gap: 16px;
 }
-.shots[data-beside="caption"] {
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
-}
-.shots[data-beside="caption"] .caption {
+.shots[data-beside] .caption {
   margin-top: 0;
-  padding-inline: 0;
-}
-@media (min-width: 900px) {
-  .shots[data-beside] {
-    padding-inline: 0 10px;
-  }
-}
-/* A card at its full width has the room to give the photo the larger half:
-   the caption still sets in lines long enough to read (a narrower card's,
-   or a phone's, would break inside "USB-C"). */
-@media (min-width: 1100px) {
-  .shots[data-beside="caption"] {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  }
-}
-
-/* ── mic · 3: the photo a reader solders by ───────────────────────────────
-   It takes the card's whole width, at any size, and hangs from its foot:
-   the pins the leads land on. Where the screen has the room the frame is
-   the whole capture, the breakout's row of pads at its top. Where it has
-   not, the frame is shorter and what goes is the top of the picture, never
-   its scale: the silkscreen by the pins is what has to be read. */
-.shots[data-foot] .frame {
-  width: 100%;
-}
-.shots[data-foot] .shot img {
-  object-position: 50% 100%;
-}
-/* A wide screen under 900 px tall, or one whose card is narrower than its
-   full 440 px (the words run to more lines): from under the breakout down
-   (--ar-short), and less of the leads still as the screen gets shorter.
-   The card holds under the header while its block passes (Guide.module.css,
-   Audio's dwell cards), so the frame may take what the rest of the card
-   leaves of the screen (--rest: AudioShots.tsx). */
-@media (min-width: 900px) and (max-height: 899px), (min-width: 900px) and (max-width: 1099px) {
-  .shots[data-foot] .frame {
-    aspect-ratio: var(--ar-short);
-    max-height: max(150px, calc(100vh - var(--rest, 570px)));
-  }
-}
-/* A phone: the rows of pins and the leads' ends (--ar-narrow). The card is
-   already most of the screen. */
-@media (max-width: 899px) {
-  .shots[data-foot] .frame {
-    aspect-ratio: var(--ar-narrow);
-  }
 }
 
 /* The leads under it, pad to pin: the pads across the top, in the order
@@ -310,10 +222,10 @@
    places. */
 .leads {
   width: 100%;
-  margin-top: 10px;
+  margin-top: 14px;
   border-collapse: collapse;
   font-family: var(--pf-sans, system-ui, sans-serif);
-  font-size: 14px;
+  font-size: 17px;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -331,7 +243,7 @@
   padding-right: 12px;
   text-align: left;
   white-space: nowrap;
-  font-size: 11.5px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--g-ink-3, rgba(239, 233, 221, 0.52));
 }
@@ -342,7 +254,7 @@
 }
 .leads tbody th,
 .leads tbody td {
-  padding-top: 24px;
+  padding-top: 26px;
 }
 .leads tbody td {
   position: relative;
@@ -354,7 +266,7 @@
   top: 9px;
   left: 0;
   right: 0;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1;
   font-weight: 400;
   color: var(--g-ink-3, rgba(239, 233, 221, 0.52));
@@ -372,15 +284,6 @@
   border-top: 0;
   border-radius: 0 0 3px 3px;
 }
-/* On a wide screen the frame takes a little of the card's padding; the
-   table keeps to the column the caption and the card's words are in. */
-@media (min-width: 900px) {
-  .leads {
-    width: calc(100% - 20px);
-    margin-inline: 10px;
-  }
-}
-
 .srOnly {
   position: absolute;
   width: 1px;
@@ -391,20 +294,9 @@
   white-space: nowrap;
 }
 
-/* The short laptop screen again, after the rules it tightens. */
-@media (min-width: 900px) and (max-height: 879px) {
+@media (min-width: 900px) {
   .caption {
-    margin-top: 9px;
-  }
-}
-@media (max-width: 899px) {
-  .caption {
-    margin-top: 10px;
-  }
-  .text,
-  .head {
-    font-size: 12.5px;
-    line-height: 1.45;
+    font-size: 16px;
   }
 }
 

@@ -23,7 +23,7 @@ import { NO_POINTER, pillSize, placeTag, screenY, type TagSide } from "./tags";
 // pressed in order for download mode, data running up the cable while it
 // flashes, RST pressed once more before the Wi-Fi and the Wi-Fi leaving the
 // antenna, and — once it is back in the device — its hotspot, when the
-// chapter's last card says the panel is a network itself. Mounted inside
+// chapter's last step says the panel is a network itself. Mounted inside
 // the DevKit's own group, so everything here is in its canonical frame
 // (parts.ts): metres, +Y antenna, +Z toward the reader, USB-C ports at the
 // −Y end.
@@ -319,7 +319,7 @@ export default function KitFx({ boot, rst, reducedMotion }: Props) {
       powerHeld.current = false;
       if (s.power) sim.setMode(s.mode && s.mode !== "off" ? s.mode : "run");
     }
-    // The DevKit's radio: on the network, or — the chapter's last card,
+    // The DevKit's radio: on the network, or — the chapter's last step,
     // "Still no Wi-Fi?" — its own hotspot, which hold K2 then names
     // (scenes.ts Step.hotspot). Said every frame, so no step keeps it.
     sim.setHotspot(Boolean(s.hotspot));
@@ -375,10 +375,10 @@ export default function KitFx({ boot, rst, reducedMotion }: Props) {
     }
 
     // ── rings, buttons, tags ───────────────────────────────────────────────
-    // The Wi-Fi step: RST first, as its card says — named and pressed while
-    // the card's flasher screens are at the first of the usual way
+    // The Wi-Fi step: RST first, as its words say — named and pressed while
+    // the step's flasher screens are at the first of the usual way
     // ("Usually: after RST", Connect to Wi-Fi), or while none of them is on
-    // screen and the card's words are what is being read. Never under the
+    // screen and the step's words are what is being read. Never under the
     // Wi-Fi form, or the setup straight after an install: pressed there,
     // RST would abort it.
     const fl = useGuideStore.getState().flasher;
@@ -396,7 +396,7 @@ export default function KitFx({ boot, rst, reducedMotion }: Props) {
     fade(rings.usb, tagsOn.has("usb") && c > 1 ? pulse : 0);
 
     // BOOT held, RST tapped, BOOT released — the same loop, off the same
-    // clock, as the chips in the card (timing.ts).
+    // clock, as the chips in the step (timing.ts).
     let bootDown = false;
     let rstDown = false;
     if (!still && s.bootSeq) {

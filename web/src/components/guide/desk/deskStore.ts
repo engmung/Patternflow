@@ -2,7 +2,7 @@ import { create } from "zustand";
 import type { DeskWin } from "./types";
 
 // The desk's shared state: what the pointer's tutorial is doing (for the
-// step card's cue line, DeskCue), the reader's own choice of window in
+// step's cue line, DeskCue), the reader's own choice of window in
 // front, and the two ways a practice window talks to the tutorial — a handle
 // it registers (registerDeskApp) and a named signal it raises (deskSignal).
 
@@ -65,7 +65,7 @@ export const useDeskStore = create<DeskState>((set, get) => ({
   },
 }));
 
-// ── the card ⇄ the desk ─────────────────────────────────────────────────────
+// ── the step ⇄ the desk ─────────────────────────────────────────────────────
 
 let focuser: (() => void) | null = null;
 
@@ -74,7 +74,7 @@ export function setDeskFocuser(fn: (() => void) | null) {
   focuser = fn;
 }
 
-/** Put keyboard focus where the pointer is working: its window, on its control when that can take focus (the card's "Go to the window"). */
+/** Put keyboard focus where the pointer is working: its window, on its control when that can take focus (the step's "Go to the window"). */
 export function focusDesk() {
   focuser?.();
 }

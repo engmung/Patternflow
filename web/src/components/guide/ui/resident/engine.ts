@@ -105,7 +105,7 @@ export class Resident {
     if (!this.placed || this.still) return this.place(x);
     if (x === this.target) return;
     this.target = x;
-    // Any trip takes about as long: a step along the rail is a scurry, the hub's width a dash.
+    // Any trip takes about as long: a short way is a scurry, the hub's width a dash.
     this.vmax = clamp(Math.abs(x - this.x) / 0.55, 150, 1400);
     this.going = 0;
     this.wake();

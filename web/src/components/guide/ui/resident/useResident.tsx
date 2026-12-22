@@ -6,7 +6,7 @@ import { Resident, type ResidentSetup } from "./engine";
 import { COLS, ROWS, framePath } from "./sprite";
 
 // The figure's element and its engine, for whoever gives it a line to stand
-// on (HubResident, RailResident). The engine is made when the figure mounts;
+// on (HubResident). The engine is made when the figure mounts;
 // the one thing wired here is its glance — which side of it the mouse is on,
 // worked out on the pointer's own events and nowhere else.
 
@@ -68,21 +68,18 @@ export function Figure({
   path,
   engine,
   scale,
-  place,
 }: {
   el: RefObject<HTMLSpanElement | null>;
   path: RefObject<SVGPathElement | null>;
   engine: RefObject<Resident | null>;
   scale: number;
-  place: "hub" | "rail";
 }) {
   return (
     <span
       ref={el}
-      className={`${css.resident} ${place === "hub" ? css.onHub : css.onRail}`}
+      className={css.resident}
       style={{ "--px": `${scale}px` } as CSSProperties}
       aria-hidden="true"
-      data-resident={place}
       onClick={() => engine.current?.hop()}
     >
       <svg viewBox={`0 0 ${COLS} ${ROWS}`} shapeRendering="crispEdges" focusable="false">

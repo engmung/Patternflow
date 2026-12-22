@@ -61,23 +61,10 @@ describe("desk script", () => {
     }
   });
 
-  it("writes the desk's query out the same in the CSS (query.ts), and its opposite covers the rest", () => {
+  it("writes the desk's query out the same in the CSS (query.ts)", () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
-    const guide = readFileSync(path.join(here, "../Guide.module.css"), "utf8");
-    const desk = readFileSync(path.join(here, "Desk.module.css"), "utf8");
-    expect(guide).toContain(`@media ${DESK_QUERY} {`);
-    expect(desk).toContain(`@media ${DESK_QUERY} {`);
-    // The opposite, tier by tier: every (min-width A) and (min-height B) of the query has its (max-width < A) and (max-height < B).
-    const tiers = [...DESK_QUERY.matchAll(/\(min-width: (\d+)px\) and \(min-height: (\d+)px\)/g)].map((m) => [Number(m[1]), Number(m[2])]);
-    expect(tiers.length).toBeGreaterThan(0);
-    const opposite = guide.match(/@media (\(max-width: [\d.]+px\), \(max-height[^{]+)\{/)?.[1] ?? "";
-    const minW = Math.min(...tiers.map((t) => t[0]));
-    const minH = Math.min(...tiers.map((t) => t[1]));
-    expect(opposite).toContain(`(max-width: ${minW - 0.02}px)`);
-    expect(opposite).toContain(`(max-height: ${minH - 0.02}px)`);
-    const sorted = [...tiers].sort((a, b) => b[0] - a[0]);
-    for (let i = 0; i < sorted.length - 1; i++) {
-      expect(opposite).toContain(`(max-width: ${sorted[i][0] - 0.02}px) and (max-height: ${sorted[i + 1][1] - 0.02}px)`);
+    for (const sheet of ["../Guide.module.css", "../build/BuildGuide.module.css", "Desk.module.css"]) {
+      expect(readFileSync(path.join(here, sheet), "utf8"), sheet).toContain(`@media ${DESK_QUERY} {`);
     }
   });
 });

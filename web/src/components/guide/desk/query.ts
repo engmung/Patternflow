@@ -4,21 +4,16 @@ import { useSyncExternalStore } from "react";
 
 /**
  * Where the desk is up: wide enough that Pattern Lab, laid out at 1024 CSS px
- * and scaled into the space left of the cards, stays readable (≈0.8× at
- * 1180), and tall enough for its window and for the tallest step card to fit
- * on screen beside it. The card column narrows with the window (27vw, at
- * least 330 px), so a narrower window has taller cards and needs more
- * height: 640 px from 1340 px wide (a 1366 × 768 laptop's window keeps the
- * desk; the longest card is about 560 px there), 660 from 1280 (about 630),
- * 700 from 1180. Below it the make page has no desk, and the cards show their
- * screenshots instead (CommunityShots, LabShots).
+ * and scaled into the space left of the words, stays readable (about 0.76x at
+ * 1180, where the words take 370 px), and tall enough for its window to show
+ * the preview and the layers under it. A 1366 x 768 laptop's window has it.
+ * Below that Make has no desk, and its steps show their screenshots instead
+ * (CommunityShots, LabShots).
  *
- * The same query is written out in Guide.module.css (twice: it and its
- * opposite) and Desk.module.css (CSS can't import it): change them all
- * together.
+ * The same query is written out in Guide.module.css, Desk.module.css and
+ * build/BuildGuide.module.css (CSS can't import it): change them together.
  */
-export const DESK_QUERY =
-  "(min-width: 1340px) and (min-height: 640px), (min-width: 1280px) and (min-height: 660px), (min-width: 1180px) and (min-height: 700px)";
+export const DESK_QUERY = "(min-width: 1180px) and (min-height: 640px)";
 
 function subscribe(onChange: () => void) {
   const mq = window.matchMedia(DESK_QUERY);

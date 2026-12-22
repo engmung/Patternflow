@@ -58,17 +58,19 @@ export type StepCopy = {
   body: string[];
   /** The maker, aside. */
   note?: string;
-  /** A caution worth its own line. */
+  /** A caution, read before the step is done. */
   warn?: string;
+  /** What to try when the step didn't work, read after it. */
+  fix?: string;
   extra?: Extra;
 };
 
 export type SceneCopy = {
   /**
    * "01": the chapter's place in its guide. The Audio guide's sections have
-   * none — they are in no order — and wherever the number would stand (the
-   * chapter's head, the rail, the opening's list, a "Stuck here?" issue)
-   * there is nothing.
+   * none — they are in no order — and wherever the number would stand (over
+   * a step, the opening's list, the map, a "Stuck here?" issue) there is
+   * nothing.
    */
   num?: string;
   title: string;
@@ -87,8 +89,7 @@ export type OpeningCopy = {
   kicker: string;
   title: string;
   lede: string;
-  scroll: string;
-  /** The chapters' names, in order: the opening's list and the rail. */
+  /** The chapters' names, in order. */
   chapters: string[];
   /**
    * The Audio guide: the list in two groups, each under its label — the one
@@ -104,12 +105,8 @@ export type OpeningCopy = {
 export type ClosingCopy = {
   title: string;
   lede: string;
-  /**
-   * The guides still to come. A group with `to` is a guide that exists: the
-   * whole group links to that page. `later` sets a group as a list of names,
-   * three across.
-   */
-  groups: { label: string; items: string[]; to?: GuidePageId; later?: boolean }[];
+  /** Where to go from here. A group with `to` is a guide, and links to it; one without is still to come. */
+  groups: { label: string; items: string[]; to?: GuidePageId }[];
   until: string;
   links: { label: string; href: string }[];
   /** The end's "Stuck somewhere else?" issue: its title and where (default: ui.report's). */
@@ -133,11 +130,11 @@ export type GuideCopy = {
     noteBy: string;
     /** The WIP chip's tooltip, beside the brand. */
     wip: string;
-    /** The chapter rail at the top, for assistive tech. */
+    /** The list of chapters, for assistive tech. */
     chapters: string;
     /** The "Stuck here?" links (report.ts). */
     report: { step: string; hint: string; general: string; generalTitle: string; generalWhere: string };
-    /** On a Build card: play the step's motion on the stage again. */
+    /** On a Build step: play its motion on the stage again. */
     replay: string;
     flashUnsupported: string;
     openDecks: string;
@@ -163,8 +160,7 @@ const en: GuideCopy = {
   opening: {
     kicker: "The guide · Play",
     title: "Try the four knobs.",
-    lede: "Turn K1 at the top right to change the colour of Origin. You can play here while you set up your own board and install patterns.",
-    scroll: "Scroll",
+    lede: "Turn K1 at the top right to change the colour of Origin. Keep playing here while you set up your own board and install patterns.",
     chapters: ["Flash", "Knobs", "Patterns", "Console"],
     back: { label: "All guides", to: "hub" },
   },
@@ -177,39 +173,39 @@ const en: GuideCopy = {
         kicker: "The ESP32",
         title: "Lift out the ESP32-S3.",
         body: [
-          "Slide the back cover off sideways. Gently lift the ESP32-S3 straight up out of the sockets on the board inside. This little module runs Patternflow.",
+          "Slide the back cover off sideways, then gently lift the ESP32-S3 straight up out of the sockets on the board inside. This little module runs Patternflow.",
         ],
         note: "Built it yourself and haven't seated it yet? Even better. Skip ahead.",
       },
       {
         kicker: "Hold it like this",
-        title: "Antenna up, ports toward you.",
-        body: ["Hold the module with both USB-C ports at the bottom. Use this view to tell left from right in the next step."],
+        title: "Point the antenna up, ports toward you.",
+        body: ["Hold the module with both USB-C ports at the bottom, so left and right match the next step."],
       },
       {
         kicker: "The left port",
         title: "Use the left port marked USB.",
         body: [
-          "Connect it to your computer with a USB-C data cable.",
+          "Connect the left port to your computer with a USB-C data cable.",
           "The right port (UART) is for Arduino IDE. The browser can flash through it, but the Wi-Fi step won't appear.",
         ],
-        warn: "Nothing shows up at all? It's almost always a charge-only cable. Try another one first.",
+        fix: "Nothing shows up at all? It's almost always a charge-only cable. Try another one first.",
       },
       {
         kicker: "Download mode",
         title: "Hold BOOT, tap RST, let go.",
         body: [
-          "Do this before you press anything on this page for the first flash. Keep BOOT down while you press and release RST. Release BOOT. The board is ready for the firmware.",
+          "For the first flash, press the buttons on the board before anything on this page. Keep BOOT down while you press and release RST, then let go of BOOT and the board is ready for the firmware.",
         ],
-        warn: "Flashing in download mode erases installed patterns and saved Wi-Fi. The flasher treats every board as new. That's fine for a first build. If Patternflow is already running, update over Wi-Fi from Update in its console.",
+        warn: "Flashing in download mode erases installed patterns and saved Wi-Fi, because the flasher treats every board as new. That's fine for a first build, but if Patternflow is already running, update over Wi-Fi from Update in its console.",
         extra: "bootSeq",
       },
       {
         kicker: "Flash",
         title: "Flash Patternflow.",
         body: [
-          "In desktop Chrome or Edge, press Flash Patternflow. Choose USB JTAG/serial debug unit and follow the dialog. The screens below the button show each step. It takes about two minutes.",
-          "No port in the list? Hold BOOT and tap RST again. Release BOOT and press Flash Patternflow again.",
+          "In desktop Chrome or Edge, press Flash Patternflow, choose USB JTAG/serial debug unit and follow the dialog. It takes about two minutes, and the screens below the button show each step.",
+          "No port in the list? Hold BOOT, tap RST, release BOOT, then press Flash Patternflow again.",
         ],
         extra: "flashButton",
       },
@@ -221,14 +217,14 @@ const en: GuideCopy = {
           "To set it up over USB now: if no Wi-Fi prompt appeared, that's normal. Close the dialog, press RST once, click Flash Patternflow again and pick the same port to open the Patternflow menu. If it still doesn't show up, just skip ahead.",
           "Choose Connect to Wi-Fi, enter your 2.4 GHz network name (case-sensitive) and password, then press Connect.",
         ],
-        warn: "2.4 GHz only. The ESP32 can't see 5 GHz networks. If the menu still doesn't appear or you prefer the hotspot, go straight to Power and connect with K2 instead.",
+        fix: "2.4 GHz only. The ESP32 can't see 5 GHz networks. If the menu still doesn't appear or you prefer the hotspot, go straight to Power and connect with K2 instead.",
         extra: "wifiShots",
       },
       {
         kicker: "Power",
         title: "Seat the ESP32 and power up.",
         body: [
-          "Unplug the USB cable. Match the ESP32 to the outline printed on the board and press it into the sockets. Slide the back cover on.",
+          "Unplug the USB cable. Match the ESP32 to the outline printed on the board, press it into the sockets and slide the back cover on.",
           "Connect the power cable from J4 to your power bank. Power goes in through J4 only, never through the ESP32's USB ports.",
         ],
         note: "A red, squarish pattern comes on. That's Origin: the first pattern I ever made.",
@@ -242,7 +238,7 @@ const en: GuideCopy = {
           "Join that network on your phone or laptop (password: patternflow) and open http://192.168.4.1/. Stay connected even if your phone says there's no internet.",
           "On Wi-Fi, pick your 2.4 GHz network from the list, enter its password and press Save. The panel shows JOINED and its new address, or tells you why it couldn't connect.",
         ],
-        warn: "No status on K2 or no network in the list? The hotspot takes about 15 seconds to appear after power-on. Refresh the list or switch Wi-Fi off and on, and match the name on K2 exactly.",
+        fix: "No status on K2 or no network in the list? The hotspot takes about 15 seconds to appear after power-on. Refresh the list or switch Wi-Fi off and on, and match the name on K2 exactly.",
       },
     ],
   },
@@ -253,51 +249,51 @@ const en: GuideCopy = {
     steps: [
       {
         kicker: "The numbers",
-        title: "They start at the top right.",
-        body: ["K1 top right, K2 top left, K3 bottom right, K4 bottom left. Not the order you'd guess."],
+        title: "Find K1 at the top right.",
+        body: ["K1 is top right, K2 top left, K3 bottom right and K4 bottom left."],
         note: "Why the top right? Think about how it was built. I didn't plan it — and never got round to changing it.",
       },
       {
         kicker: "Turn",
         title: "Turn K1 to change the colour.",
         body: [
-          "Slide K1 or drag the orange dot around the knob. Watch the name and value. Tap the knob to press it or hold for one second to open its screen.",
-          "The controls vary by pattern. On Origin, K2 sets speed. K3 changes the tiling and K4 the wave frequency.",
+          "Move the K1 slider or drag the orange dot around the knob, and its name and value appear. Tap the knob to press it, or hold it for one second to open its screen.",
+          "The controls vary by pattern. On Origin, K2 sets the speed, K3 the tiling and K4 the wave frequency.",
         ],
       },
       {
         kicker: "Press",
         title: "Tap K1 to return to red.",
         body: [
-          "Each pattern decides what a tap does. On Origin it resets just that knob. K1 returns to red. K2 sets the speed to 0 and stops the motion. K3 goes back to the first tiling and K4 to the lowest frequency.",
+          "Each pattern decides what a tap does. On Origin it resets only the knob you tap: K1 to red, K2 to speed 0 (the motion stops), K3 to the first tiling and K4 to the lowest frequency.",
         ],
       },
       {
-        kicker: "Hold K1",
-        title: "Set the brightness.",
+        kicker: "Brightness",
+        title: "Hold K1 to set the brightness.",
         body: [
-          "Hold any knob for one second to open its device screen. For brightness, hold K1 and then turn it. Press K1 or wait five seconds to return.",
+          "After one second the brightness screen opens. Turn K1 to set it, then press K1 or wait five seconds to return to the pattern.",
         ],
       },
       {
-        kicker: "Hold K2",
-        title: "Find the board's IP address.",
+        kicker: "IP address",
+        title: "Hold K2 to find the IP address.",
         body: [
-          "Hold K2 to see the Wi-Fi status and IP address on two lines. Use that address to open the console on your phone.",
-          "Turn K1 here to put the panel to sleep. Turn any knob to wake it.",
+          "The Wi-Fi status and IP address appear on two lines. Use that address to open the console on your phone.",
+          "On this screen, turn K1 to put the panel to sleep, then turn any knob to wake it.",
         ],
       },
       {
-        kicker: "Hold K3",
-        title: "See the knob numbers.",
-        body: ["Hold K3 to show all four numbers on the panel. Turn a knob and its number lights up in orange."],
+        kicker: "Knob numbers",
+        title: "Hold K3 to see the knob numbers.",
+        body: ["The panel shows all four numbers. Turn a knob and its number lights up in orange."],
       },
       {
-        kicker: "Hold K4",
-        title: "Choose a pattern.",
+        kicker: "Pattern list",
+        title: "Hold K4 to choose a pattern.",
         body: [
-          "Hold K4 to open the list. Turn it three clicks per pattern. Stop to load the pattern and hold K4 again to close the list.",
-          "1 / 1 means there's only one pattern. Let's add more.",
+          "In the list, turn K4 three clicks per pattern. Stop to load the pattern and hold K4 again to close the list.",
+          "1 / 1 means there's only one pattern. The next chapter adds more.",
         ],
       },
     ],
@@ -305,11 +301,11 @@ const en: GuideCopy = {
   patterns: {
     num: "03",
     title: "More patterns",
-    lede: "Patterns are small files you send over Wi-Fi. You don't need a USB cable or another firmware flash.",
+    lede: "Patterns are small files you send over Wi-Fi, with no USB cable and no reflashing.",
     steps: [
       {
-        kicker: "1 / 1",
-        title: "A new board has one pattern.",
+        kicker: "Origin",
+        title: "A new board starts with Origin.",
         body: [
           "Origin is built into the firmware, so a board can always boot into something. Everything else lives on the board's storage and installs in seconds.",
         ],
@@ -318,7 +314,7 @@ const en: GuideCopy = {
         kicker: "Basics",
         title: "Open the Basics deck.",
         body: [
-          "A deck is a set of patterns. Open the community decks below and find Basics. It has 33 patterns for a new board. No account needed.",
+          "A deck is a set of patterns. Open the community decks below and find Basics: 33 patterns for a new board, no account needed.",
           "For a single pattern, open its page and press Send to my Patternflow. You can also make and share your own deck.",
         ],
         extra: "deckFan",
@@ -327,17 +323,17 @@ const en: GuideCopy = {
         kicker: "Install",
         title: "Install the Basics deck.",
         body: [
-          "On the Basics card, press Install to my board. Your browser opens the board's page and sends the pack over Wi-Fi. The board stays off the internet.",
+          "On the Basics card, press Install to my board. Your browser opens the board's page and sends the deck over Wi-Fi, so the board stays off the internet.",
           "The first time, press Format storage and confirm. The files install one at a time in under a minute.",
         ],
-        warn: "Android can't open patternflow.local. Hold K2 and type the IP address into Device address on the card first.",
+        warn: "Android can't open patternflow.local, so hold K2 and type the IP address it shows into Device address on the Basics card first.",
         extra: "installFlow",
       },
       {
-        kicker: "1 / 34",
+        kicker: "Browse",
         title: "Hold K4 to see all 34.",
         body: [
-          "You now have Origin and the 33 patterns in Basics. Turn K4 to browse. Stop to play a pattern and hold K4 to close the list.",
+          "You now have Origin and the 33 patterns in Basics. Turn K4 to browse, stop to play a pattern and hold K4 again to close the list.",
         ],
         note: "Some of these are the very first ones — a little old-fashioned. I like them anyway.",
       },
@@ -349,11 +345,11 @@ const en: GuideCopy = {
     lede: "Open the board's own web page to change any of its settings.",
     steps: [
       {
-        kicker: "patternflow.local",
+        kicker: "On a computer",
         title: "Open patternflow.local.",
         body: [
-          "On a computer on the same Wi-Fi, open patternflow.local in a browser. You'll see the current pattern and four knob sliders. You can set brightness or put the panel to sleep here. Other settings have their own pages.",
-          "Try the console below. Use the arrows by Now playing or move a slider and watch the panel respond.",
+          "On a computer on the same Wi-Fi, type the address into a browser to see the current pattern and four knob sliders. Set the brightness or put the panel to sleep here; other settings have their own pages.",
+          "In the console below, use the arrows by Now playing or move a slider and watch the panel respond.",
         ],
         extra: "consoleDesktop",
       },
@@ -361,13 +357,13 @@ const en: GuideCopy = {
         kicker: "On a phone",
         title: "Enter the IP address from K2.",
         body: [
-          "Phones, especially Android phones, often can't find patternflow.local. Hold K2 and enter the IP address it shows in your browser. On Windows, http://patternflow/ works too.",
+          "Phones, especially Android phones, often can't find patternflow.local, so hold K2 and type the IP address it shows into your browser. On Windows, http://patternflow/ works too.",
           "Try the same console here at phone size.",
         ],
         extra: "consolePhone",
       },
       {
-        kicker: "Inside",
+        kicker: "Settings",
         title: "Try the console tabs.",
         body: [
           "On Patterns, install or delete patterns and download a copy. Wi-Fi stores up to five networks and tries the most recent first unless you choose one.",
@@ -379,13 +375,13 @@ const en: GuideCopy = {
   },
   next: {
     title: "Make your own pattern.",
-    lede: "That's the first hour. In Make, find a pattern in the community or start your own in Pattern Lab.",
+    lede: "Move on to the Make guide to find a pattern in the community or start your own in Pattern Lab.",
     groups: [
-      { label: "The next guide", items: ["Community · patterns and decks", "Pattern Lab · layers, Graphic Export and Director"], to: "make" },
+      { label: "Next guide", items: ["Community · patterns and decks", "Pattern Lab · layers, Graphic Export and Director"], to: "make" },
       { label: "The Audio guide", items: ["A browser tab, the microphone, MIDI & your DAW"], to: "audio" },
-      { label: "After that", items: ["Editions", "MQTT", "Clock", "Performance"], later: true },
+      { label: "After that", items: ["Editions", "MQTT", "Clock", "Performance"] },
     ],
-    until: "You can try these now.",
+    until: "Try these now:",
     links: [
       { label: "Pattern Lab", href: "/pattern-lab" },
       { label: "Community", href: "https://community.patternflow.work/community" },
@@ -433,8 +429,7 @@ const ko: GuideCopy = {
   opening: {
     kicker: "가이드 · 연주",
     title: "노브를 돌려 봐요.",
-    lede: "오른쪽 위 K1을 돌리면 Origin의 색이 바뀌어요. 여기서 먼저 연주해 보고 내 보드에 패턴을 설치해 봐요.",
-    scroll: "스크롤",
+    lede: "오른쪽 위 K1을 돌리면 Origin의 색이 바뀌어요. 여기서 먼저 연주해 본 뒤 내 보드에 패턴을 설치하세요.",
     chapters: ["굽기", "노브", "패턴", "콘솔"],
     back: { label: "가이드 전체", to: "hub" },
   },
@@ -446,13 +441,13 @@ const ko: GuideCopy = {
       {
         kicker: "ESP32",
         title: "ESP32-S3를 꺼내요.",
-        body: ["뒷덮개를 옆으로 밀어 빼요. 안쪽 기판의 소켓에서 ESP32-S3를 살살 곧게 들어 올려요. 이 작은 모듈로 패턴플로우가 돌아가요."],
+        body: ["뒷덮개를 옆으로 밀어 뺀 뒤 안쪽 기판의 소켓에서 ESP32-S3를 살살 곧게 들어 올리세요. 이 작은 모듈로 패턴플로우가 돌아가요."],
         note: "직접 만들고 있는데 아직 안 꽂았다면? 오히려 좋다. 바로 다음으로.",
       },
       {
         kicker: "이렇게 들어요",
-        title: "안테나는 위로, 포트는 내 쪽으로.",
-        body: ["USB-C 포트 두 개가 아래로 오게 잡아요. 다음 단계에서 이 방향을 기준으로 왼쪽과 오른쪽을 구분해요."],
+        title: "안테나는 위로, 포트는 내 쪽으로 둬요.",
+        body: ["USB-C 포트 두 개가 아래로 오게 잡으세요. 다음 단계의 왼쪽과 오른쪽은 이 방향이 기준이에요."],
       },
       {
         kicker: "왼쪽 포트",
@@ -461,22 +456,22 @@ const ko: GuideCopy = {
           "데이터 전송용 USB-C 케이블로 왼쪽 포트와 컴퓨터를 연결해요.",
           "오른쪽 포트(UART)는 아두이노 IDE용이에요. 브라우저에서 굽기는 되지만 와이파이 설정은 안 떠요.",
         ],
-        warn: "아무것도 안 잡히면 거의 항상 충전 전용 케이블이에요. 케이블부터 바꿔 보세요.",
+        fix: "아무것도 안 잡히면 거의 항상 충전 전용 케이블이에요. 케이블부터 바꿔 보세요.",
       },
       {
         kicker: "다운로드 모드",
         // "RST 한 번" stays on one line (no-break spaces): the title broke inside it.
-        title: "BOOT 누른 채로, RST\u00a0한\u00a0번, BOOT 떼기.",
-        body: ["처음 구울 때는 화면의 버튼보다 보드의 버튼을 먼저 눌러요. BOOT를 누른 채 RST를 한 번 눌렀다 떼요. 이제 BOOT를 떼면 보드가 펌웨어를 기다려요."],
-        warn: "다운로드 모드에서 구우면 새 보드로 인식해 설치한 패턴과 저장한 와이파이까지 지워요. 처음 굽는 보드는 괜찮아요. 이미 패턴플로우가 돌아가면 콘솔의 Update에서 와이파이로 업데이트해요.",
+        title: "BOOT를 누른 채 RST\u00a0한\u00a0번 누르고 BOOT를 떼요.",
+        body: ["처음 구울 때는 화면의 버튼보다 보드의 버튼을 먼저 누르세요. BOOT를 누른 채 RST를 한 번 눌렀다 뗀 뒤 BOOT에서 손을 떼면 보드가 펌웨어를 기다려요."],
+        warn: "다운로드 모드에서 구우면 새 보드로 인식해 설치한 패턴과 저장한 와이파이까지 지워요. 처음 굽는 보드라면 괜찮고, 이미 패턴플로우가 돌아가는 보드는 콘솔의 Update에서 와이파이로 업데이트하세요.",
         extra: "bootSeq",
       },
       {
         kicker: "굽기",
         title: "‘Flash Patternflow’로 구워요.",
         body: [
-          "컴퓨터에서 크롬이나 엣지로 Flash Patternflow를 눌러요. USB JTAG/serial debug unit을 고르고 창에 나온 순서대로 따라가요. 버튼 아래에 각 화면이 있어요. 2분쯤 걸려요.",
-          "목록에 없나요? BOOT를 누른 채 RST를 다시 한 번 눌러요. BOOT를 떼고 Flash Patternflow를 다시 눌러요.",
+          "데스크톱 크롬이나 엣지에서 Flash Patternflow를 누르고, USB JTAG/serial debug unit을 고른 뒤 창에 나온 순서대로 따라가세요. 2분쯤 걸리고, 단계별 화면은 버튼 아래에 있어요.",
+          "목록에 포트가 없나요? BOOT를 누른 채 RST를 한 번 눌렀다 떼고, BOOT에서 손을 뗀 뒤 Flash Patternflow를 다시 누르세요.",
         ],
         extra: "flashButton",
       },
@@ -488,7 +483,7 @@ const ko: GuideCopy = {
           "USB로 바로 설정하려면 설치 뒤 와이파이 창이 안 떠도 정상이에요. 창을 닫고 RST를 한 번 누른 뒤 Flash Patternflow를 다시 눌러 같은 포트를 고르면 패턴플로우 메뉴가 열려요. 그렇게 해도 메뉴가 안 나오면 그냥 다음 단계로 넘어가면 돼요.",
           "Connect to Wi-Fi를 고르고 대소문자를 구분해 2.4 GHz 네트워크 이름과 비밀번호를 입력한 뒤 Connect를 누르세요.",
         ],
-        warn: "2.4 GHz만 지원하며 5 GHz는 못 찾아요. 그렇게 해도 안 나오거나 번거로우면 바로 다음 전원 단계로 넘어가 K2 핫스팟으로 연결하세요.",
+        fix: "2.4 GHz만 지원하며 5 GHz는 못 찾아요. 그렇게 해도 안 나오거나 번거로우면 바로 다음 전원 단계로 넘어가 K2 핫스팟으로 연결하세요.",
         extra: "wifiShots",
       },
       {
@@ -509,7 +504,7 @@ const ko: GuideCopy = {
           "폰이나 노트북에서 그 이름에 연결하고(비밀번호: patternflow) http://192.168.4.1/ 을 여세요. 인터넷이 없다고 떠도 연결을 유지하면 돼요.",
           "Wi-Fi 페이지 목록에서 내 2.4 GHz 네트워크를 고르고 비밀번호를 넣은 뒤 Save를 누르면 패널에 JOINED와 새 주소가 떠요. 연결이 안 되면 이유가 표시돼요.",
         ],
-        warn: "K2나 폰에 안 뜨나요? 핫스팟은 전원을 켜고 15초쯤 지나야 떠요. 목록을 새로 고치거나 와이파이를 껐다 켜고 K2에 뜬 이름과 정확히 같은 걸 고르세요.",
+        fix: "K2나 폰에 안 뜨나요? 핫스팟은 전원을 켜고 15초쯤 지나야 떠요. 목록을 새로 고치거나 와이파이를 껐다 켜고 K2에 뜬 이름과 정확히 같은 걸 고르세요.",
       },
     ],
   },
@@ -520,47 +515,47 @@ const ko: GuideCopy = {
     steps: [
       {
         kicker: "번호",
-        title: "오른쪽 위부터 시작해요.",
-        body: ["K1 오른쪽 위, K2 왼쪽 위, K3 오른쪽 아래, K4 왼쪽 아래. 예상과 다르죠."],
+        title: "오른쪽 위 K1부터 찾아요.",
+        body: ["K1은 오른쪽 위, K2는 왼쪽 위, K3는 오른쪽 아래, K4는 왼쪽 아래예요."],
         note: "왜 오른쪽 위부터냐고? 만들 때를 떠올려 보면 알 수 있다. 의도한 건 아니다. 고치기 귀찮아서 그냥 두었다. 추리해 보도록!",
       },
       {
         kicker: "돌리기",
         title: "K1을 돌려 색을 바꿔요.",
         body: [
-          "K1 슬라이더를 밀거나 노브 둘레의 주황 점을 돌려 봐요. 이름과 값이 떠요. 노브를 톡 누르면 값이 돌아가고 1초간 누르면 노브별 화면이 열려요.",
-          "패턴마다 노브의 역할이 달라요. Origin에선 K2가 속도예요. K3로 타일 배치를, K4로 물결의 촘촘함을 바꿔요.",
+          "K1 슬라이더를 밀거나 노브 둘레의 주황 점을 돌리면 이름과 값이 떠요. 노브를 톡 누르면 값이 초기화되고, 1초간 누르면 노브별 화면이 열려요.",
+          "패턴마다 노브의 역할이 달라요. Origin에서는 K2로 속도를, K3로 타일 배치를, K4로 물결의 촘촘함을 바꿔요.",
         ],
       },
       {
         kicker: "누르기",
-        title: "K1을 톡 누르면 다시 빨간색이에요.",
-        body: ["짧게 눌렀을 때도 패턴마다 달라요. Origin에서는 누른 노브만 바뀌어요. K1은 빨간색으로 돌아가요. K2는 속도가 0이 돼 움직임이 멈춰요. K3는 첫 타일 배치로, K4는 가장 낮은 주파수로 돌아가요."],
+        title: "K1을 톡 눌러 빨간색으로 되돌려요.",
+        body: ["짧게 눌렀을 때 하는 일도 패턴마다 달라요. Origin에서는 누른 노브의 값만 초기화돼요. K1은 빨간색, K2는 속도 0(움직임이 멈춰요), K3는 첫 타일 배치, K4는 가장 낮은 주파수로 돌아가요."],
       },
       {
-        kicker: "K1 꾹",
-        title: "밝기를 맞춰요.",
-        body: ["K1을 1초간 누르면 밝기 설정이 열려요. K1을 돌려 밝기를 맞춰요. K1을 누르거나 5초 기다리면 돌아와요."],
+        kicker: "밝기",
+        title: "K1을 꾹 눌러 밝기를 맞춰요.",
+        body: ["1초간 누르면 밝기 설정이 열려요. K1을 돌려 맞춘 뒤 다시 누르거나 5초 기다리면 패턴으로 돌아와요."],
       },
       {
-        kicker: "K2 꾹",
-        title: "보드의 IP 주소를 찾아요.",
+        kicker: "IP 주소",
+        title: "K2를 꾹 눌러 IP 주소를 찾아요.",
         body: [
-          "K2를 꾹 누르면 와이파이 상태와 IP 주소가 두 줄로 떠요. 폰으로 콘솔을 열 때 이 주소를 써요.",
-          "이 화면에서 K1을 돌리면 패널이 잠들어요. 아무 노브나 돌리면 깨요.",
+          "와이파이 상태와 IP 주소가 두 줄로 떠요. 폰으로 콘솔을 열 때 이 주소를 써요.",
+          "이 화면에서 K1을 돌리면 패널이 잠들고, 아무 노브나 돌리면 다시 깨어나요.",
         ],
       },
       {
-        kicker: "K3 꾹",
-        title: "노브 번호를 확인해요.",
-        body: ["K3를 꾹 누르면 패널에 노브 번호 네 개가 떠요. 노브를 돌리면 해당 번호가 주황색으로 켜져요."],
+        kicker: "노브 번호",
+        title: "K3를 꾹 눌러 노브 번호를 확인해요.",
+        body: ["패널에 노브 번호 네 개가 떠요. 노브를 돌리면 해당 번호가 주황색으로 켜져요."],
       },
       {
-        kicker: "K4 꾹",
-        title: "패턴을 골라요.",
+        kicker: "패턴 목록",
+        title: "K4를 꾹 눌러 패턴을 골라요.",
         body: [
-          "K4를 꾹 눌러 목록을 열어요. K4를 세 칸 돌릴 때마다 다음 패턴으로 넘어가요. 멈추면 재생되고 K4를 다시 꾹 누르면 목록이 닫혀요.",
-          "1 / 1은 패턴이 하나라는 뜻이에요. 이제 더 넣어 봐요.",
+          "목록이 열리면 K4를 세 칸 돌릴 때마다 다음 패턴으로 넘어가고, 멈추면 그 패턴이 재생돼요. K4를 다시 꾹 누르면 목록이 닫혀요.",
+          "1 / 1은 패턴이 하나뿐이라는 뜻이에요. 다음 장에서 더 넣어요.",
         ],
       },
     ],
@@ -571,15 +566,15 @@ const ko: GuideCopy = {
     lede: "패턴은 와이파이로 보내는 작은 파일이에요. USB 케이블도 필요 없고 펌웨어를 다시 굽지 않아도 돼요.",
     steps: [
       {
-        kicker: "1 / 1",
-        title: "새 보드엔 패턴이 하나예요.",
+        kicker: "Origin",
+        title: "새 보드는 Origin 하나로 시작해요.",
         body: ["펌웨어에 Origin이 들어 있어 다른 패턴이 없어도 켜져요. 나머지 패턴은 보드 저장공간에 몇 초면 설치돼요."],
       },
       {
         kicker: "Basics",
         title: "Basics 덱을 열어요.",
         body: [
-          "패턴을 여러 개 묶은 게 덱이에요. 아래에서 커뮤니티 덱을 열고 Basics를 찾아요. 새 보드에 계정 없이 패턴 33개를 올릴 수 있어요.",
+          "패턴을 여러 개 묶은 게 덱이에요. 아래에서 커뮤니티 덱을 열고 Basics를 찾으세요. 새 보드에 넣을 패턴 33개가 들어 있고, 계정은 없어도 돼요.",
           "하나만 올리려면 패턴 페이지에서 Send to my Patternflow를 눌러요. 직접 덱을 만들어 공유해도 돼요.",
         ],
         extra: "deckFan",
@@ -588,16 +583,16 @@ const ko: GuideCopy = {
         kicker: "설치",
         title: "Basics 덱을 설치해요.",
         body: [
-          "Basics 카드에서 Install to my board를 눌러요. 브라우저가 보드의 페이지를 열고 와이파이로 덱을 보내요. 보드는 직접 인터넷에 접속하지 않아요.",
-          "처음엔 Format storage를 누르고 확인해요. 파일이 하나씩 설치돼요. 1분이 안 걸려요.",
+          "Basics 카드에서 Install to my board를 누르면 브라우저가 보드의 페이지를 열고 와이파이로 덱을 보내요. 보드는 직접 인터넷에 접속하지 않아요.",
+          "처음엔 Format storage를 누르고 확인하세요. 파일이 하나씩 설치되고 1분도 안 걸려요.",
         ],
-        warn: "안드로이드는 patternflow.local을 못 열어요. K2를 꾹 눌러 나온 IP 주소를 카드의 Device address에 먼저 넣어요.",
+        warn: "안드로이드는 patternflow.local을 못 여니, K2를 꾹 눌러 나온 IP 주소를 Basics 카드의 Device address에 먼저 넣으세요.",
         extra: "installFlow",
       },
       {
-        kicker: "1 / 34",
+        kicker: "둘러보기",
         title: "K4를 꾹 눌러 34개를 확인해요.",
-        body: ["Origin에 Basics 33개가 더해졌어요. K4를 돌려 패턴을 골라요. 멈추면 재생되고 꾹 누르면 목록이 닫혀요."],
+        body: ["Origin에 Basics 33개가 더해졌어요. K4를 돌려 고르다가 멈추면 그 패턴이 재생되고, 다시 꾹 누르면 목록이 닫혀요."],
         note: "아주 초기 패턴들이라 좀 촌스러운 것도 있다. 그래도 나는 좋다.",
       },
     ],
@@ -608,10 +603,10 @@ const ko: GuideCopy = {
     lede: "보드의 웹페이지를 열면 기기 설정을 모두 바꿀 수 있어요.",
     steps: [
       {
-        kicker: "patternflow.local",
+        kicker: "컴퓨터에서",
         title: "patternflow.local을 열어요.",
         body: [
-          "같은 와이파이에 연결한 컴퓨터에서 브라우저로 patternflow.local을 열어요. 지금 재생 중인 패턴과 노브 슬라이더 네 개가 보여요. 밝기와 잠자기도 여기서 바꿔요. 다른 설정에는 각각 페이지가 있어요.",
+          "보드와 같은 와이파이에 연결한 컴퓨터에서 이 주소를 브라우저에 입력하세요. 지금 재생 중인 패턴과 노브 슬라이더 네 개가 보이고, 밝기와 잠자기도 여기서 바꿔요. 다른 설정에는 각각 페이지가 있어요.",
           "아래 콘솔에서 Now playing 옆 화살표를 누르거나 슬라이더를 밀어 보세요. 패널이 따라 바뀌어요.",
         ],
         extra: "consoleDesktop",
@@ -620,16 +615,16 @@ const ko: GuideCopy = {
         kicker: "폰에서",
         title: "K2에 뜬 주소를 열어요.",
         body: [
-          "폰에서는 patternflow.local을 못 찾을 때가 많아요. 특히 안드로이드에서요. K2를 꾹 눌러 나온 IP 주소를 브라우저에 입력해요. 윈도우에서는 http://patternflow/ 도 돼요.",
+          "폰, 특히 안드로이드에서는 patternflow.local을 못 찾을 때가 많아요. K2를 꾹 눌러 나온 IP 주소를 브라우저에 입력하세요. 윈도우에서는 http://patternflow/ 도 돼요.",
           "폰 크기로 줄인 같은 콘솔이에요. 여기서도 눌러 보세요.",
         ],
         extra: "consolePhone",
       },
       {
-        kicker: "안에는",
+        kicker: "설정",
         title: "콘솔 탭을 눌러 봐요.",
         body: [
-          "Patterns에서 패턴을 설치하거나 지우고 파일로 내려받아요. Wi-Fi에는 네트워크를 다섯 개까지 저장해요. 따로 고르지 않으면 최근 것부터 연결해 봐요.",
+          "Patterns에서 패턴을 설치하거나 지우고 파일로 내려받아요. Wi-Fi에는 네트워크를 다섯 개까지 저장하고, 따로 고르지 않으면 최근 것부터 연결해요.",
           "Knobs에서 노브마다 도는 방향을 바꿔요. Update에서 와이파이로 펌웨어를 업데이트해도 패턴은 그대로 남아요.",
         ],
         extra: "consoleTour",
@@ -638,11 +633,11 @@ const ko: GuideCopy = {
   },
   next: {
     title: "내 패턴을 만들어요.",
-    lede: "여기까지가 처음 한 시간이에요. 만들기 가이드에서 커뮤니티 패턴을 찾아보거나 패턴 랩에서 내 패턴을 만들어 봐요.",
+    lede: "만들기 가이드에서 커뮤니티 패턴을 찾아보거나 패턴 랩에서 내 패턴을 만들어 보세요.",
     groups: [
       { label: "다음 가이드", items: ["커뮤니티 · 패턴과 덱", "패턴 랩 · 레이어와 그래픽 익스포트, 디렉터"], to: "make" },
       { label: "오디오 가이드", items: ["브라우저 탭 소리, 마이크, MIDI와 DAW"], to: "audio" },
-      { label: "그다음", items: ["에디션", "MQTT", "시계", "퍼포먼스"], later: true },
+      { label: "그다음", items: ["에디션", "MQTT", "시계", "퍼포먼스"] },
     ],
     until: "아래 링크에서 바로 해 보세요.",
     links: [

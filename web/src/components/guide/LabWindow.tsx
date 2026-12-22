@@ -5,10 +5,10 @@ import type { GuideLang } from "./store";
 import styles from "./LabWindow.module.css";
 
 // Make · 02 Pattern Lab, "Open the Lab." — where the make page has no desk (a phone,
-// a small window: desk/query.ts), the card shows the Lab as it opens (a real
+// a small window: desk/query.ts), the step shows the Lab as it opens (a real
 // capture, public/guide/lab-window/lab.webp, scratchpad lab_poster.py) in a
 // small browser window, and the whole of it opens the real Pattern Lab in a
-// tab of its own. With the desk, the Lab is on it, beside the card, and this
+// tab of its own. With the desk, the Lab is on it, beside the words, and this
 // is hidden (Extras.tsx .offDesk).
 //
 // Used by a step whose copy has extra: "labWindow" (copy/lab.ts step 0).
@@ -40,11 +40,11 @@ function OpenIcon() {
   );
 }
 
-export default function LabWindow({ lang, step }: { lang: GuideLang; step: number }) {
+export default function LabWindow({ lang }: { lang: GuideLang }) {
   const host = useSyncExternalStore(noop, pageHost, () => "patternflow.work");
   const words = LAB_WINDOW_WORDS[lang];
   return (
-    <div className={styles.root} data-extra="labWindow" data-step-index={step}>
+    <div className={styles.root}>
       <a className={styles.opener} href={LAB_PATH} target="_blank" rel="noopener" aria-label={`${words.phoneOpen} (${host}${LAB_PATH})`}>
         <span className={styles.miniWindow}>
           <span className={styles.miniBar}>

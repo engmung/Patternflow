@@ -2,11 +2,8 @@ import { create } from "zustand";
 import { DeviceSim } from "@/lib/guide/deviceSim";
 import { buildClock } from "./timing";
 
-// The guide's shared state. Scroll position is written here many times a
-// second, so nothing that renders React should subscribe to `progress`: the
-// 3D stage reads it with getState() inside its frame loop, and the page's own
-// motion reads the --p custom property the scroll tracker sets on each scene.
-// Components subscribe to `scene` and `step`, which only change at edges.
+// The guide's shared state. The page says here which step the reader is on
+// (setPlace), and the 3D stage reads it with getState() inside its frame loop.
 //
 // The guide is one world (world/GuideWorld, mounted by app/guide/layout.tsx):
 // the stage stays up while the reader goes between the hub and the guides, in
@@ -72,43 +69,40 @@ type GuideState = {
    * shows it, Guide.module.css [data-cut]).
    */
   cut: number;
-  /** The scene whose band contains the middle of the viewport. */
+  /** The chapter the reader is in, by its scene's id: "opening" and "next" are a guide's first page and its last. */
   scene: string;
-  /** 0..1 through that scene. */
-  progress: number;
   /**
-   * The current step's card has come onto the screen. A chapter's first step
-   * is the current one from the moment the chapter's title reaches the middle
-   * of the screen, a screen and more before its card does; the Build stage
-   * (BuildStage) holds that step's motion until this is true, so it plays
-   * for the reader and not under the title.
+   * The current step's own page is open. On a chapter's page, which lists its
+   * steps, the stage already stands at the first of them, and holds that
+   * step's motion (Device, BuildStage) until this is true: it plays for the
+   * reader who has begun, and not beside the list.
    */
   cardIn: boolean;
-  /** Counts up each time the reader asks to see the current step's motion again (the Build guide's cards). */
+  /** Counts up each time the reader asks to see the current step's motion again (the Build guide's tools). */
   replay: number;
   /** null follows the animation. The reader can stop at the detail or the finished step. */
   buildDetail: boolean | null;
-  /** Index of the step inside the scene, derived from progress by the scene's script. */
+  /** Index of the step inside the scene. */
   step: number;
   /** The reader has taken the knobs: scripted demos pause, the camera settles. */
   handsOn: boolean;
   /** Narrow screen: the stage sits above the text instead of beside it. */
   narrow: boolean;
   /**
-   * The flasher screens a card is playing right now (FlasherShots), so the
-   * DevKit on stage can act out the one on screen: on the Wi-Fi card, RST
+   * The flasher screens a step is playing right now (FlasherShots), so the
+   * DevKit on stage can act out the one on screen: on the Wi-Fi step, RST
    * is pressed while the first screen of the usual way ("Usually: after
    * RST") is up, and never under the Wi-Fi form. `at` is when this screen
    * came up (performance.now()). Null when no flasher viewer is on screen.
    */
   flasher: { set: string; index: number; at: number } | null;
-  /** The DevKit is held up in front of the reader (KitFx), so a card about it can start. */
+  /** The DevKit is held up in front of the reader (KitFx), so the screens about it can start. */
   kitPresented: boolean;
   /**
    * A page of the guide has mounted. Another page: its script, from its top
-   * (the scroll tracker takes over at once). The same page again — the other
-   * language, most often — keeps the step the stage is on: the new page is
-   * scrolled to it (GuideLink), and nothing on stage starts over.
+   * (the page then says which step its address names). The same page again —
+   * the other language, most often — keeps the step the stage is on: the new
+   * page's address has it (GuideLink), and nothing on stage starts over.
    */
   enterPage: (page: GuideScreen, lang?: GuideLang) => void;
   /** The hub: the guide pointed at, or null. Ignored once a way out has been chosen. */
@@ -119,7 +113,7 @@ type GuideState = {
   setBuildLive: (on: boolean) => void;
   /** The stage is about to jump: dip the canvas for it. The jump itself waits ~170 ms, until the canvas is out. */
   requestCut: () => void;
-  setScroll: (scene: string, progress: number, step: number, cardIn?: boolean) => void;
+  setPlace: (scene: string, step: number, cardIn?: boolean) => void;
   replayStep: () => void;
   setHandsOn: (on: boolean) => void;
   setNarrow: (narrow: boolean) => void;
@@ -138,7 +132,6 @@ export const useGuideStore = create<GuideState>((set, get) => ({
   buildLive: false,
   cut: 0,
   scene: "opening",
-  progress: 0,
   step: 0,
   cardIn: true,
   replay: 0,
@@ -172,7 +165,6 @@ export const useGuideStore = create<GuideState>((set, get) => ({
       // still showing something (timing.ts buildClock: −1 until it has drawn).
       buildLive: page === "build" || (s.buildLive && buildClock.t >= 0),
       scene: "opening",
-      progress: 0,
       step: 0,
       cardIn: true,
       handsOn: false,
@@ -197,13 +189,13 @@ export const useGuideStore = create<GuideState>((set, get) => ({
     if (get().buildLive !== buildLive) set({ buildLive });
   },
   requestCut: () => set({ cut: get().cut + 1 }),
-  setScroll: (scene, progress, step, cardIn = true) => {
+  setPlace: (scene, step, cardIn = true) => {
     const s = get();
     if (s.scene !== scene || s.step !== step) {
       // Moving to another step hands the knobs back to the script.
-      set({ scene, progress, step, cardIn, handsOn: false, buildDetail: null });
-    } else if (s.progress !== progress || s.cardIn !== cardIn) {
-      set({ progress, cardIn });
+      set({ scene, step, cardIn, handsOn: false, buildDetail: null });
+    } else if (s.cardIn !== cardIn) {
+      set({ cardIn });
     }
   },
   replayStep: () => set({ replay: get().replay + 1, buildDetail: null }),

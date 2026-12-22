@@ -17,7 +17,8 @@
 }
 
 .root {
-  margin: 18px 0 4px;
+  max-width: 640px;
+  margin-top: 20px;
 }
 
 /* ── the card: one link, the whole window ── */
@@ -72,8 +73,8 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  height: 30px;
-  padding: 0 8px 0 10px;
+  height: 40px;
+  padding: 0 8px 0 12px;
   border-bottom: 1px solid rgba(0, 0, 0, 0.5);
   background: var(--lw-chrome);
   font-family: var(--pf-sans, system-ui, sans-serif);
@@ -97,25 +98,23 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 4px;
-  height: 18px;
-  padding: 0 7px 0 8px;
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px 0 10px;
   border: 1px solid var(--lw-hair-2);
-  border-radius: 999px;
-  font-family: var(--pf-mono, ui-monospace, monospace);
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 550;
   white-space: nowrap;
-  color: var(--lw-ink-2);
+  color: var(--lw-ink);
   transition:
     color 0.2s,
     border-color 0.2s,
     background 0.2s;
 }
 .chip svg {
-  width: 10px;
-  height: 10px;
+  width: 13px;
+  height: 13px;
 }
 .opener:hover .chip,
 .opener:focus-visible .chip {
@@ -142,12 +141,12 @@
   gap: 7px;
   flex: 1;
   min-width: 0;
-  height: 20px;
-  padding: 0 10px;
+  height: 27px;
+  padding: 0 11px;
   border-radius: 999px;
   background: var(--lw-field);
   font-family: var(--pf-mono, ui-monospace, monospace);
-  font-size: 10.5px;
+  font-size: 13px;
   letter-spacing: 0.01em;
   color: var(--lw-ink);
 }

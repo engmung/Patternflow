@@ -1,9 +1,9 @@
 import type { DeskStep, SceneDef } from "../scenes";
 
 // Make · 01 Community — the script for the chapter on the Make guide (/guide/make).
-// Step N here is on the desk while step N of copy/community.ts is in the
-// middle of the screen; the two lists must be the same length (pages.test.ts
-// checks it, and the page warns in development).
+// Step N here is on the desk while step N of copy/community.ts is read; the two
+// lists must be the same length (pages.test.ts checks it, and the page warns
+// in development).
 //
 // Each step says which app windows are on the desk (desk/types.ts
 // DeskPlacement). The chapter happens in the practice community, a small

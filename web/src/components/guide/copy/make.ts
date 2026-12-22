@@ -26,19 +26,18 @@ const en: MakeCopy = {
   opening: {
     kicker: "The guide · Make",
     title: "Make your own.",
-    lede: "Pick a pattern or a whole deck from the community. Then make your own pattern in Pattern Lab and send it to your board.",
-    scroll: "Scroll",
+    lede: "Pick a pattern or a whole deck from the community, then make your own in Pattern Lab and send it to your board.",
     chapters: ["Community", "Pattern Lab"],
     back: { label: "All guides", to: "hub" },
   },
   next: {
-    title: "What’s next?",
-    lede: "With the Audio edition, you can use sound or MIDI to move your pattern.",
+    title: "Next, add sound.",
+    lede: "Move on to the Audio guide to drive your pattern with sound or MIDI on the Audio edition.",
     groups: [
       { label: "The Audio guide", items: ["A browser tab, the microphone, MIDI & your DAW"], to: "audio" },
-      { label: "Coming to the Make guide", items: ["Editions", "MQTT", "Clock", "Performance"], later: true },
+      { label: "Coming to the Make guide", items: ["Editions", "MQTT", "Clock", "Performance"] },
     ],
-    until: "While you wait, see what each edition can do.",
+    until: "See what each edition can do:",
     links: [
       { label: "Editions", href: "/editions" },
       { label: "Features", href: "/features" },
@@ -57,19 +56,18 @@ const ko: MakeCopy = {
   opening: {
     kicker: "가이드 · 만들기",
     title: "내 패턴을 만들어요.",
-    lede: "커뮤니티에서 패턴을 하나 고르거나 덱째로 가져와요. 그다음엔 패턴 랩에서 내 패턴을 만들어 보드로 보내요.",
-    scroll: "스크롤",
+    lede: "커뮤니티에서 패턴이나 덱을 골라 써 본 뒤, 패턴 랩에서 내 패턴을 만들어 보드로 보내요.",
     chapters: ["커뮤니티", "패턴 랩"],
     back: { label: "가이드 전체", to: "hub" },
   },
   next: {
-    title: "다음엔 뭘 해 볼까요?",
-    lede: "오디오 에디션으로 소리나 MIDI에 맞춰 내 패턴을 움직여 보세요.",
+    title: "이제 소리를 더해요.",
+    lede: "오디오 가이드에서 소리나 MIDI에 맞춰 내 패턴을 움직여 보세요. 오디오 에디션이 필요해요.",
     groups: [
       { label: "오디오 가이드", items: ["브라우저 탭 소리, 마이크, MIDI와 DAW"], to: "audio" },
-      { label: "만들기 가이드에 추가할 챕터", items: ["에디션", "MQTT", "시계", "퍼포먼스"], later: true },
+      { label: "만들기 가이드에 추가할 챕터", items: ["에디션", "MQTT", "시계", "퍼포먼스"] },
     ],
-    until: "그동안은 에디션별 기능을 먼저 둘러보세요.",
+    until: "에디션별 기능은 여기서 둘러보세요:",
     links: [
       { label: "Editions", href: "/editions" },
       { label: "Features", href: "/features" },

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { COPY } from "../copy";
 import { PAGES } from "../pages";
 import type { GuideLang, GuidePageId, GuideScreen } from "../store";
@@ -34,7 +34,7 @@ export function useGuideHash() {
 
 type Page = { page: GuidePageId; lang: GuideLang };
 
-export function GuideHeader({ lang, page, children }: { lang: GuideLang; page: GuideScreen; children?: ReactNode }) {
+export function GuideHeader({ lang, page }: { lang: GuideLang; page: GuideScreen }) {
   const other = lang === "en" ? "ko" : "en";
   const { brand, langSwitch, ui } = COPY[lang];
   const back = page !== "hub" && PAGES[page].text(lang).opening.back;
@@ -50,19 +50,10 @@ export function GuideHeader({ lang, page, children }: { lang: GuideLang; page: G
       </Link>
       {back && <GuideLink to={back.to} lang={lang} prefetch={false} className={css.hub}>{back.label}</GuideLink>}
       <span className={css.wip} title={ui.wip}>WIP</span>
-      {children}
       <GuideLink to={page} lang={other} keepPlace={page !== "hub"} hrefLang={other} prefetch={false} className={css.language}>
         <Icon name="globe" size={17} /><span lang={other}>{langSwitch.label}</span>
       </GuideLink>
     </header>
-  );
-}
-
-export function MapButton({ lang, open }: { lang: GuideLang; open: () => void }) {
-  return (
-    <button type="button" onClick={open} aria-haspopup="dialog">
-      <Icon name="map" />{labels[lang].map}
-    </button>
   );
 }
 
@@ -78,8 +69,8 @@ export function GuideControls({ lang, page, prev, next, hint, open }: Controls) 
   const build = page === "build";
   const text = PAGES[page].text(lang);
   const start = build ? (lang === "en" ? "Start building" : "조립 시작") : words.start;
-  // Follow the first guide offered in the closing card. The board is
-  // already running after Build, so go straight to the knobs in Play.
+  // Follow the first guide offered at the end. The board is already
+  // running after Build, so go straight to the knobs in Play.
   const onward = next ? undefined : text.next.groups.find((group) => group.to)?.to;
   const target = onward && PAGES[onward].text(lang);
   const knobs = build && target?.chapters.find((chapter) => chapter.id === "knobs");
@@ -88,7 +79,7 @@ export function GuideControls({ lang, page, prev, next, hint, open }: Controls) 
   return (
     <nav className={`${css.controls} ${nav.controls}`} data-start={!prev} aria-label={text.opening.kicker}>
       {prev && <a href={`#${prev}`} data-prev=""><Icon name="back" />{words.prev}</a>}
-      <MapButton lang={lang} open={open} />
+      <button type="button" onClick={open} aria-haspopup="dialog"><Icon name="map" />{words.map}</button>
       {next ? (
         <a href={`#${next}`} data-next="" className={css.primary}>
           {hint ? <span>{label}<small>{hint}</small></span> : label}
@@ -140,7 +131,8 @@ export function StepMap({ lang, page, current, close }: Page & { current: string
       <div className={css.mapList}>
         <a href="#top" onClick={close} aria-current={current === "top" ? "page" : undefined}>{words.intro}<Icon name="go" size={16} /></a>
         {chapters.map(({ id, copy }, c) => {
-          const offset = page === "build" ? chapters.slice(0, c).reduce((n, item) => n + item.copy.steps.length, 0) : 0;
+          // The number a step has over its words. Audio's chapters are in no order, so each counts its own.
+          const offset = page === "audio" ? 0 : chapters.slice(0, c).reduce((n, item) => n + item.copy.steps.length, 0);
           const title = <>{copy.num && <span>{copy.num}</span>}{copy.title}</>;
           return (
             <section key={id}>

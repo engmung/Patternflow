@@ -1,6 +1,6 @@
 /* The resident (sprite.ts, engine.ts): a figure seven cells by six, lit in
-   the panel's light, standing on a line of the page — the rule over the
-   hub's three guides, the top of a guide's chapter rail. It is not content:
+   the panel's light, standing on the rule over the hub's guides. It is not
+   content:
    it is announced to nobody, it lies over no word and no control, and the
    only thing of it that takes the pointer is the figure itself (a click is a
    hop). Where it is, is the engine's — one transform; what is here is how it
@@ -33,29 +33,15 @@
   /* An LED's bloom, on the figure and not on its box. */
   filter: drop-shadow(0 0 calc(var(--px) * 1.7) rgb(var(--g-led-rgb) / 0.62));
 }
-/* It arrives after the words have: dropped onto its line. */
+/* It arrives after the words have, and the rules been drawn: dropped onto its line. */
 .resident[data-on] svg {
-  animation: residentIn 0.55s var(--g-seat, ease) backwards;
-  animation-delay: var(--resident-at, 0ms);
+  animation: residentIn 0.55s var(--g-seat, ease) 1100ms backwards;
 }
 @keyframes residentIn {
   from {
     opacity: 0;
     transform: translate3d(0, -9px, 0);
   }
-}
-
-/* On a guide's chapter rail: smaller, and standing on the rail's top edge
-   (the rail is its container; its border is a pixel). */
-.onRail {
-  --px: 2px;
-  --resident-at: 500ms;
-  top: auto;
-  bottom: calc(100% + 1px);
-}
-/* On the hub: after the three rules have been drawn. */
-.onHub {
-  --resident-at: 1100ms;
 }
 
 @media (prefers-reduced-motion: reduce) {

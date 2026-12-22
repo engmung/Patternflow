@@ -1,38 +1,25 @@
 /* The first load's counter (Preloader.tsx): a small LED counter standing
-   where the device will, while the stage loads. It covers the stage and
-   nothing else: no ground of its own, under the page's story and top bar,
-   over the canvas (which is kept out until the count is done — [data-cover],
-   Guide.module.css). The page's words are read while it counts. */
+   where the hub's device will, while the stage loads. It covers the stage and
+   nothing else: no ground of its own, under the hub's words and top bar, over
+   the canvas (which is kept out until the count is done — [data-cover],
+   Guide.module.css). The words are read while it counts. */
 
 .cover {
   --pitch: 7px;
-  /* Where the device stands on this page, as a share of the window. A guide
-     (wide): left of the story. */
-  --at-x: 29vw;
-  --at-y: 52vh;
+  --header: 68px;
+  /* In the middle, above the choices (GuideHub's measure, when it has one). */
+  --slot-height: calc(var(--hub-top, 66vh) - var(--header));
   position: fixed;
   inset: 0;
-  /* With the stage (1), and after it in the document: over the canvas, under the story (2) and the top bar (20). */
+  /* With the stage (1), and after it in the document: over the canvas, under the words (2) and the top bar (20). */
   z-index: 1;
   pointer-events: none;
   /* With no scripts nothing ever lifts it: it takes itself off. (With them,
      it is long gone, or kept on by the count.) */
   animation: giveUp 0.5s ease 24s forwards;
 }
-/* The hub: in the middle, above the choices (GuideHub's measure, when it has one). */
-[data-page="hub"] > .cover {
-  --header: 68px;
-  --slot-height: calc(var(--hub-top, 66vh) - var(--header));
-  --at-x: 50vw;
-  --at-y: calc(var(--header) + var(--slot-height) / 2);
-}
 @media (max-width: 899px) {
-  /* A narrow screen: the device is above the words. */
   .cover {
-    --at-x: 50vw;
-    --at-y: 30vh;
-  }
-  [data-page="hub"] > .cover {
     --header: 54px;
     --slot-height: calc(var(--hub-top, 38svh) - var(--header));
   }
@@ -48,8 +35,8 @@
 .matrix,
 .waiting {
   position: absolute;
-  left: var(--at-x);
-  top: var(--at-y);
+  left: 50vw;
+  top: calc(var(--header) + var(--slot-height) / 2);
   transform: translate(-50%, -50%);
 }
 .waiting {
@@ -91,7 +78,7 @@
 .matrix {
   /* The canvas keeps its resolution. Fit the grid inside the stage even
      when the reader turns a phone sideways before the models arrive. */
-  --cell: min(var(--pitch), (var(--slot-width, 100vw) - 16px) / var(--cols), (var(--slot-height, 100vh) - 12px) / var(--rows));
+  --cell: min(var(--pitch), (100vw - 16px) / var(--cols), (var(--slot-height) - 12px) / var(--rows));
   width: calc(var(--cols) * var(--cell));
   height: calc(var(--rows) * var(--cell));
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' preserveAspectRatio='none'><rect x='1' y='1' width='5' height='5' rx='0.9' fill='%23191715'/></svg>");

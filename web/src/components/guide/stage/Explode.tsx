@@ -26,13 +26,13 @@ import { buildClock } from "../timing";
 // BuildStage reads explodeState and draws its opening by the same amount, so
 // nothing changes on screen when it does. From there the amount is no longer
 // only a spring toward what is asked:
-//   - scrolled into the build, the opening's device goes as the bench comes
+//   - once the build is begun, the opening's device goes as the bench comes
 //     up (the first sixth of gather-1). It goes where it hangs: the amount is
 //     held, not run home — closing it up just to dissolve it was the hub's
 //     promise undone a second time;
 //   - once it is gone (beats.ts OPENING_GONE) the amount is 0 at once — the
 //     build's own parts are on stage, and they are BuildStage's to place —
-//     except on the way back up to the opening, where it is 1 again before
+//     except on the way back to the opening, where it is 1 again before
 //     the device fades back in.
 //
 // Nothing here turns the panel off: taken apart, the back cover is off its
@@ -113,7 +113,7 @@ export default function Explode({ reducedMotion }: { reducedMotion: boolean }) {
       s.vel.v = 0;
     } else if (t >= OPENING_GONE) {
       // The build is under way and the opening's device is not on stage: whole,
-      // or — on the way back up to the opening, while it still cannot be seen — apart again.
+      // or — on the way back to the opening, while it still cannot be seen — apart again.
       e = want && t < OPENING_UNSEEN ? 1 : 0;
       s.vel.v = 0;
     } else if (!want && page === "build" && scene !== "opening" && t >= 0) {

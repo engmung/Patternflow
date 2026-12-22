@@ -116,7 +116,7 @@ describe("02 Pattern Lab: the Lab's own words", () => {
   it.each(QUOTED)("the cards quote %s as the UI says it", (w, from) => {
     expect((from === "lab" ? LAB_UI : COMMUNITY_UI).includes(w)).toBe(true);
     const inCopy = (["en", "ko"] as const).some((lang) =>
-      LAB_COPY[lang].steps.some((s) => [...s.body, s.warn ?? ""].some((t) => t.includes(w))),
+      LAB_COPY[lang].steps.some((s) => [...s.body, s.warn ?? "", s.fix ?? ""].some((t) => t.includes(w))),
     );
     expect(inCopy, `copy/lab.ts no longer quotes "${w}": drop it from this list`).toBe(true);
   });

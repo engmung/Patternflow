@@ -3,9 +3,9 @@ import { accentNow } from "../../ui/panelTint";
 
 // The page's accent, for what the stage draws in it.
 //
-// The page takes its accent from the panel (ui/panelTint.ts): the dot on the
-// card being read, the chapter rail, a link's underline are the colour of the
-// pattern playing. The stage's drawn light — the Wi-Fi's arcs, the stream of
+// The hub takes its accent from the panel (ui/panelTint.ts): its numerals and
+// a link's underline are the colour of the pattern playing. In a guide it is
+// the LED orange. The stage's drawn light — the Wi-Fi's arcs, the stream of
 // a deck arriving — used to stay the LED orange it was written in, and with
 // the panel on a blue pattern the screen had two accents: a blue page, and
 // orange arcs running into it. They are the page's signs, not the device's,
