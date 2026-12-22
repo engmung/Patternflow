@@ -283,7 +283,8 @@ You were pointed here to work on Patternflow's audio path. The map:
 **Firmware — MIDI** ([`firmware/patternflow/features/midi/`](../firmware/patternflow/features/midi/)):
 `core_midi.h` is the mapping (transport-agnostic: handlers in, a sink out),
 `core_midi_rtp.h` the RTP-MIDI listener on UDP 5004/5005 over lathoub's
-AppleMIDI library. Contract: [`docs/midi-spec.md`](midi-spec.md).
+AppleMIDI library, and `midi_sessions.h` decides who holds its two places.
+Contract: [`docs/midi-spec.md`](midi-spec.md).
 `tools/rtpmidi-probe/` exercises the whole map from a PC with no MIDI driver.
 
 **Firmware — the stream path**
