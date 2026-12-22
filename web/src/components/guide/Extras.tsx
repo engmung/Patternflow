@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
+import css from "./build/BuildGuide.module.css";
 import styles from "./Guide.module.css";
 import { COPY, type AudioShotSet, type Extra } from "./copy";
 import { AUDIO_COPY } from "./copy/audio";
@@ -25,13 +26,14 @@ import LabShots from "./LabShots";
 import LabWindow from "./LabWindow";
 import BuildCards from "./build/BuildCards";
 import type { BuildCard } from "./build/cards";
+import { unbroken } from "./ui/GuideShell";
 
 // The Audio guide's two (the editor in its window, the captures): loaded
-// with that guide's cards, so the other guides do not carry them.
+// with that guide's steps, so the other guides do not carry them.
 const EditorWindow = dynamic(() => import("./EditorWindow"));
 const AudioShots = dynamic(() => import("./AudioShots"));
 
-// The small moving pieces that sit inside a step's card: BOOT and RST in
+// The small moving pieces that stand in a step: BOOT and RST in
 // order, the flasher's real button and its real screens, a deck fanning
 // out, the board's own page installing a pack, the console itself —
 // working, on a simulated board.
@@ -84,8 +86,8 @@ function stageAt(t: number, durations: number[]) {
 
 /**
  * The flasher's real button: it opens ESP Web Tools' install dialog, for
- * real. On two cards — Flash, and Wi-Fi, which presses it a second time to
- * reach Patternflow's own menu — so neither has the reader scroll back for it.
+ * real. On two steps — Flash, and Wi-Fi, which presses it a second time to
+ * reach Patternflow's own menu — so neither has the reader go back for it.
  */
 function FlashButton({ lang }: { lang: GuideLang }) {
   const ui = COPY[lang].ui;
@@ -106,7 +108,7 @@ function FlashButton({ lang }: { lang: GuideLang }) {
   }, []);
   return (
     <>
-      {/* Loaded once for the page, however many cards carry the button. */}
+      {/* Loaded once for the page, however many steps carry the button. */}
       <Script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module" strategy="lazyOnload" />
       <EspWebInstallButton ref={button} manifest="/flash/manifest.json">
         <button slot="activate" type="button" className={`${styles.action} ${styles.actionFirst}`}>
@@ -121,7 +123,7 @@ function FlashButton({ lang }: { lang: GuideLang }) {
 }
 
 // The button first — it is the step — then what it opens, screen by screen
-// (FlasherShots: the dialog's own screens, captured). The card before it has
+// (FlasherShots: the dialog's own screens, captured). The step before it has
 // put the board in download mode (BootSeq).
 function FlashBlock({ lang }: { lang: GuideLang }) {
   return (
@@ -132,8 +134,8 @@ function FlashBlock({ lang }: { lang: GuideLang }) {
   );
 }
 
-// Download mode by hand, the first thing every first flash does: the
-// card's three chips.
+// Download mode by hand, the first thing every first flash does: three
+// chips.
 function BootSeq({ lang }: { lang: GuideLang }) {
   const ui = COPY[lang].ui;
   const still = useReducedMotion();
@@ -226,9 +228,9 @@ const STILL_STEPS = 12;
  * frame where a pattern takes a millisecond, every second or third where it
  * takes five (THUMB_MS a frame, on average). In the fan the card in front,
  * the only one seen whole, takes every other turn. Nothing is made until the
- * cards first come onto the screen; nothing runs while they are off it, or
- * while their step's card is not the one being read; and with less motion
- * asked for each card is drawn once — a card a frame — and left.
+ * cards first come onto the screen; nothing runs while they are off it; and
+ * with less motion asked for each card is drawn once — a card a frame — and
+ * left.
  */
 export function LiveThumbs({ slugs, variant = "fan" }: { slugs: string[]; variant?: "fan" | "band" }) {
   const still = useReducedMotion();
@@ -275,8 +277,6 @@ export function LiveThumbs({ slugs, variant = "fan" }: { slugs: string[]; varian
       card.ctx.putImageData(card.img, 0, 0);
     };
 
-    // The step whose card these are in, if any: they play while it is the one on.
-    const step = el.closest<HTMLElement>("[data-step]");
     let raf = 0;
     let visible = false;
     let turn = 0;
@@ -285,7 +285,6 @@ export function LiveThumbs({ slugs, variant = "fan" }: { slugs: string[]; varian
     let rest = 0;
     /** Less motion: how many of the cards have their one picture. */
     let stills = 0;
-    const playing = () => visible && (!step || step.dataset.on !== "0");
     const next = (all: Thumb[]) => {
       const n = turn++;
       // The fan: the front card (the last) every other turn, the ones behind it in between.
@@ -294,7 +293,7 @@ export function LiveThumbs({ slugs, variant = "fan" }: { slugs: string[]; varian
     };
     const loop = (now: number) => {
       raf = 0;
-      if (!playing() || !cards?.length) return;
+      if (!visible || !cards?.length) return;
       if (still) {
         // One picture a card, a card a frame, and that is all.
         if (stills >= cards.length) return;
@@ -318,7 +317,7 @@ export function LiveThumbs({ slugs, variant = "fan" }: { slugs: string[]; varian
       rest = Math.min(5, Math.max(0, Math.ceil(cost / THUMB_MS) - 1));
     };
     const wake = () => {
-      if (!playing()) return;
+      if (!visible) return;
       // Made the first time they are wanted (a pattern's code is compiled here), drawn from the next frame on.
       cards ??= make();
       // After a rest a card carries on from where it stopped, not a rest later.
@@ -330,11 +329,8 @@ export function LiveThumbs({ slugs, variant = "fan" }: { slugs: string[]; varian
       wake();
     });
     io.observe(el);
-    const mo = step ? new MutationObserver(wake) : null;
-    if (step) mo?.observe(step, { attributes: true, attributeFilter: ["data-on"] });
     return () => {
       io.disconnect();
-      mo?.disconnect();
       if (raf) cancelAnimationFrame(raf);
     };
   }, [slugs, variant, still]);
@@ -426,7 +422,7 @@ function InstallFlow({ lang }: { lang: GuideLang }) {
           <span />
           <b>patternflow.local/patterns</b>
         </div>
-        <div className={`${styles.mockBody} ${styles.mockTall}`}>
+        <div className={styles.mockBody}>
           {(still || st.index === 0) && (
             <>
               <p className={styles.mockLine}>Storage needs formatting</p>
@@ -498,12 +494,11 @@ function ConsoleTour({ lang }: { lang: GuideLang }) {
       </div>
       <ConsoleWindow variant="desktop" page={page} lang={lang} />
       {/* Every page's line in one grid cell: the block is as tall as the
-          longest, so the card (and the tabs under the pointer) doesn't move
-          when a shorter one comes up. */}
+          longest, so nothing moves when a shorter one comes up. */}
       <div className={styles.tourNotes}>
         {pages.map((p) => (
           <p key={p.id} className={styles.tourNote} data-on={p.id === page ? "1" : "0"} aria-hidden={p.id !== page}>
-            {p.body}
+            {unbroken(p.body)}
           </p>
         ))}
       </div>
@@ -515,23 +510,20 @@ function ConsoleTour({ lang }: { lang: GuideLang }) {
 function EditionsLink({ lang }: { lang: GuideLang }) {
   const { label, href } = AUDIO_COPY[lang].ui.editions;
   return (
-    <div className={styles.extra}>
-      <Link href={href} className={styles.nextLink} target="_blank" rel="noopener">
-        {label}
-        <span aria-hidden="true">↗</span>
-      </Link>
+    <div className={css.links}>
+      <Link href={href} target="_blank" rel="noopener">{label} ↗</Link>
     </div>
   );
 }
 
 /**
- * The extra a step's copy names (copy.ts `extra`), inside that step's card.
+ * The extra a step's copy names (copy.ts `extra`).
  * `step` is the step's index in its chapter, for an extra that more than one
  * step uses and shows something different in each.
  */
 export default function Extras({ kind, lang, step }: { kind: Extra; lang: GuideLang; step: number }) {
-  // The build page's cards (build/BuildCards.tsx): the parts list, the
-  // terminals' polarity, the checklists, the way to Play's flashing.
+  // The build guide's (build/BuildCards.tsx): the parts list, the terminals'
+  // polarity, the checklists, the way to Play's flashing.
   if (kind.startsWith("build:")) return <BuildCards card={kind.slice(6) as BuildCard} lang={lang} step={step} />;
   // The audio page's captures and photos (AudioShots.tsx), a set a step.
   if (kind.startsWith("audioShots:")) return <AudioShots set={kind.slice(11) as AudioShotSet} lang={lang} step={step} />;
@@ -553,7 +545,7 @@ export default function Extras({ kind, lang, step }: { kind: Extra; lang: GuideL
     case "consoleTour":
       return <ConsoleTour lang={lang} />;
     // The make page: 01 Community and 02 Pattern Lab. On a screen with the
-    // desk (desk/DeskStage) the real thing is beside the card, so these —
+    // desk (desk/DeskStage) the real thing is beside the words, so these —
     // screenshots, and the Lab in a tab — are for screens without it
     // (Guide.module.css .offDesk).
     case "communityShots":
@@ -571,7 +563,7 @@ export default function Extras({ kind, lang, step }: { kind: Extra; lang: GuideL
     case "labWindow":
       return (
         <div className={styles.offDesk}>
-          <LabWindow lang={lang} step={step} />
+          <LabWindow lang={lang} />
         </div>
       );
     // The audio page: the way to the edition shelf, and the extension's
@@ -579,6 +571,6 @@ export default function Extras({ kind, lang, step }: { kind: Extra; lang: GuideL
     case "editionsLink":
       return <EditionsLink lang={lang} />;
     case "editorLive":
-      return <EditorWindow lang={lang} step={step} />;
+      return <EditorWindow lang={lang} />;
   }
 }

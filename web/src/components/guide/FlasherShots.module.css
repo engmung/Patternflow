@@ -1,63 +1,35 @@
-/* Real flasher screens inside a guide card. The dialog is the library's own
+/* Real flasher screens in a step. The dialog is the library's own
    white Material dialog; around it the frame stands in for the dimmed page it
-   opens over, so the white box reads as a dialog and not as a hole in the card.
-   Tokens come from .page in Guide.module.css; the fallbacks keep it legible
-   anywhere else. */
+   opens over, so the white box reads as a dialog and not as a hole in the
+   page. Tokens come from .world in Guide.module.css; the fallbacks keep it
+   legible anywhere else. */
 
 .shots {
-  margin: 18px 0 4px;
-  padding: 0;
+  margin-top: 20px;
+  container-type: inline-size;
 }
 
 .frame {
+  /* One pixel of a dialog: its own size, or what the column and the reader
+     (BuildGuide.module.css .reading) have room for. */
+  --px: min(1px, 100cqw / var(--w), 90cqh / var(--h));
   position: relative;
-  width: 100%;
-  margin: 0 auto;
-  border-radius: 14px;
+  height: calc(var(--h) * var(--px));
+  border-radius: 12px;
   border: 1px solid var(--g-hair, rgba(239, 233, 221, 0.1));
   /* The page the dialog opens over, dimmed by its scrim: an even neutral
      rather than a black box, so a small dialog reads as a dialog on a page
      and not as a picture lost in a frame. */
-  background:
-    radial-gradient(120% 100% at 50% 40%, rgba(239, 233, 221, 0.075), rgba(239, 233, 221, 0.03) 75%),
-    #171614;
+  background: radial-gradient(120% 100% at 50% 40%, #2a2825, #201f1c 75%);
   overflow: hidden;
   isolation: isolate;
-}
-
-@media (min-width: 900px) {
-  .frame {
-    width: min(100%, var(--cap, 100%));
-  }
-}
-@media (max-width: 899px) {
-  .frame {
-    width: min(100%, var(--cap-narrow, 100%));
-  }
-}
-/* A laptop's short screen (under 760 px of page): the flasher's two cards
-   (Flash, Wi-Fi) were the tallest in Play, their top under the chapter rail
-   and their foot off the bottom. The screens draw a little smaller there and
-   the viewer sets closer. */
-@media (min-width: 900px) and (max-height: 759px) {
-  .shots {
-    margin-top: 12px;
-  }
-  .frame {
-    width: min(100%, calc(var(--cap, 100%) * 0.86));
-  }
-  .caption {
-    margin-top: 9px;
-  }
-  .texts {
-    margin-top: 8px;
-  }
 }
 
 .shot {
   position: absolute;
   top: 50%;
   left: 50%;
+  width: calc(var(--shot) * var(--px));
   height: auto;
   max-width: none;
   transform: translate(-50%, -50%) scale(0.985);
@@ -81,74 +53,21 @@
     transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.caption {
-  margin-top: 12px;
-}
-
 .dots {
   display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.dot {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 1px solid var(--g-hair-2, rgba(239, 233, 221, 0.18));
-  border-radius: 999px;
-  background: transparent;
-  color: var(--g-ink-3, rgba(239, 233, 221, 0.52));
-  font: 600 10.5px/1 var(--pf-mono, ui-monospace, monospace);
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    border-color 0.2s,
-    color 0.2s;
-}
-/* A bigger hit area than the dot itself, without spreading the row. */
-.dot::before {
-  content: "";
-  position: absolute;
-  inset: -6px -3px;
-}
-.dot[data-done="1"] {
-  border-color: rgb(var(--g-led-rgb, 255 106 61) / 0.35);
-  color: var(--g-ink-2, rgba(239, 233, 221, 0.78));
-}
-.dot[data-on="1"] {
-  border-color: var(--g-led, #ff6a3d);
-  background: var(--g-led, #ff6a3d);
-  color: #150a06;
-}
-.dot:hover:not([data-on="1"]) {
-  border-color: var(--g-ink-3, rgba(239, 233, 221, 0.52));
-  color: var(--g-ink, #efe9dd);
-}
-.dot:focus-visible {
-  outline: 2px solid var(--g-led, #ff6a3d);
-  outline-offset: 2px;
-}
-.count {
-  margin-left: auto;
-  font: 500 11px/1 var(--pf-mono, ui-monospace, monospace);
-  letter-spacing: 0.06em;
-  color: var(--g-ink-3, rgba(239, 233, 221, 0.52));
+  margin: 4px 0 0 -6px;
 }
 
 /* Every caption sits in the same grid cell, so the block is as tall as the
    longest one and nothing below it jumps when the screen changes. */
 .texts {
   display: grid;
-  margin-top: 10px;
 }
 .text {
   text-wrap: pretty;
   grid-area: 1 / 1;
   margin: 0;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.5;
   color: var(--g-ink-2, rgba(239, 233, 221, 0.78));
   opacity: 0;
@@ -171,13 +90,9 @@
   color: var(--g-ink, #efe9dd);
 }
 
-@media (max-width: 899px) {
-  .caption {
-    margin-top: 10px;
-  }
+@media (min-width: 900px) {
   .text {
-    font-size: 12.5px;
-    line-height: 1.45;
+    font-size: 16px;
   }
 }
 
@@ -185,45 +100,10 @@
   .shot,
   .shot[data-on="1"],
   .text,
-  .text[data-on="1"],
-  .dot {
+  .text[data-on="1"] {
     transition: none;
   }
   .shot {
     transform: translate(-50%, -50%);
   }
-}
-
-/* Two sequences in one viewer: a pair of tabs above the frame. */
-.sets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-.setTab {
-  padding: 7px 12px;
-  border: 1px solid var(--g-hair-2, rgba(239, 233, 221, 0.18));
-  border-radius: 999px;
-  background: transparent;
-  color: var(--g-ink-2, rgba(239, 233, 221, 0.78));
-  font: 500 12.5px/1.2 var(--pf-sans, system-ui, sans-serif);
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    border-color 0.2s,
-    color 0.2s;
-}
-.setTab:hover:not([aria-pressed="true"]) {
-  border-color: var(--g-ink-3, rgba(239, 233, 221, 0.52));
-  color: var(--g-ink, #efe9dd);
-}
-.setTab[aria-pressed="true"] {
-  border-color: var(--g-led, #ff6a3d);
-  background: var(--g-led-wash, rgb(var(--g-led-rgb, 255 106 61) / 0.12));
-  color: var(--g-ink, #efe9dd);
-}
-.setTab:focus-visible {
-  outline: 2px solid var(--g-led, #ff6a3d);
-  outline-offset: 2px;
 }

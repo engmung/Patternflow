@@ -115,7 +115,7 @@ function reducedMotion(): boolean {
  * pointed at (or chosen: store.leaveFor keeps it pointed at until the guide
  * arrives) — and on through Build's own opening: choosing Build does not put
  * back together what pointing at it took apart. The parts hang there beside
- * the title until the reader scrolls into the build, and go as the bench
+ * the title until the reader begins the build, and go as the bench
  * comes up (BuildStage; Explode holds them apart while they do).
  *
  * Not under reduced motion — nothing on the hub answers there, and Build

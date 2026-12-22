@@ -3,8 +3,8 @@ import type { DeskStep, SceneDef } from "../scenes";
 // Make · 02 Pattern Lab — the script for the chapter on the Make guide
 // (/guide/make). Layers, Graphic Export and Director are steps in here, not
 // chapters of their own. Step N here is on the desk while step N of
-// copy/lab.ts is in the middle of the screen; the two lists must be the same
-// length (pages.test.ts checks it, and the page warns in development).
+// copy/lab.ts is read; the two lists must be the same length (pages.test.ts
+// checks it, and the page warns in development).
 //
 // Each step says which app windows are on the desk (desk/types.ts
 // DeskPlacement): the whole chapter is the reader's own Pattern Lab — the

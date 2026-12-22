@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import type { GuideLang } from "../store";
 
-// The make page's desk (/guide/make): app windows left of the story, and a
+// The make page's desk (/guide/make): app windows left of the words, and a
 // drawn pointer that shows the reader what to do in them. These are the types
 // the chapters write against:
 //
@@ -148,7 +148,7 @@ export type Beat = {
    */
   run?: (ctx: BeatCtx) => void | (() => void);
   /**
-   * A short hint beside the pointer (and in the card's cue line). A function
+   * A short hint beside the pointer (and in the step's cue line). A function
    * when the words depend on where the reader is — a target that is one
    * control on one page and another on the next: asked again while the beat
    * waits, so the hint names what the pointer is on.

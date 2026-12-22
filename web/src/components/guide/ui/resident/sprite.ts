@@ -4,9 +4,8 @@
 // pose (five of them) with a row of eyes set into it (four), a few rows of
 // text each, and it is turned into one SVG path the first time it is shown.
 //
-// Why this one. Three were drawn at the sizes it is seen at (14 px on a
-// guide's chapter rail, 21 px on the hub): a 5-cell-wide person, a square
-// "LED with legs", and this. The person's head is three cells — no room for
+// Why this one. Three were drawn, at 14 px and at the hub's 21: a
+// 5-cell-wide person, a square "LED with legs", and this. The person's head is three cells — no room for
 // eyes, and at 14 px it is a twig. The square read as a robot, and its eyes
 // closed up at 2 px a cell. This one keeps two eyes at both sizes, and its
 // head is seven cells wide, so the eyes have somewhere to go: one cell left

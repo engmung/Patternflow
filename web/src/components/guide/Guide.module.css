@@ -3,10 +3,14 @@
    A dark room with one lit object in it. The device is the only light on the
    page; everything else is quiet enough not to compete with it — warm black,
    cream type, and the LED orange used only for what is live: the step on
-   stage, a hold filling up, the button that does something real. */
+   stage, a hold filling up, the button that does something real.
+
+   Here: the colours, the stage, the hub's page, and what stands in a step
+   besides its words (Extras.tsx). The screen a guide is read on is
+   build/BuildGuide.module.css. */
 
 /* The world (world/GuideWorld, from app/guide/layout.tsx): everything under
-   /guide — the hub and the three guides, in both languages — is inside one
+   /guide — the hub and the four guides, in both languages — is inside one
    of these, and it stays mounted while the reader goes between them. It
    holds the guide's colours, the stage, and then the page. */
 .world {
@@ -16,11 +20,10 @@
   --g-ink-3: rgba(239, 233, 221, 0.52);
   --g-hair: rgba(239, 233, 221, 0.1);
   --g-hair-2: rgba(239, 233, 221, 0.18);
-  --g-card: rgba(20, 18, 16, 0.72);
-  /* The accent is the panel's light. It starts as the LED orange, and while a
-     pattern plays the page follows its colour (ui/panelTint.ts writes
-     --g-led-rgb here, eased, fenced so it always reads on the dark and under
-     dark ink). Everything lit on the page is made from these three numbers. */
+  /* The accent is the panel's light. It is the LED orange, and on the hub it
+     follows the colour of the pattern playing (ui/panelTint.ts writes
+     --g-led-rgb, eased, fenced so it always reads on the dark and under dark
+     ink). Everything lit on the page is made from these three numbers. */
   --g-led-rgb: 255 106 61;
   --g-led: rgb(var(--g-led-rgb));
   --g-led-wash: rgb(var(--g-led-rgb) / 0.1);
@@ -48,8 +51,13 @@
   background: var(--g-ground);
 }
 
-/* A page of the guide (GuideHub, GuideExperience). Its own box lies under the
-   stage; its story, its top bar and Make's desk lie over it (their z-index). */
+/* A guide's screen is as tall as the window; the hub can be taller. */
+.world:not([data-screen="hub"]) {
+  min-height: 100dvh;
+}
+
+/* The hub's page (GuideHub). Its own box lies under the stage; its words and
+   its top bar lie over it (their z-index). */
 .page {
   position: relative;
   min-height: 100vh;
@@ -57,11 +65,7 @@
   color: var(--g-ink);
   font-family: var(--pf-sans);
   -webkit-font-smoothing: antialiased;
-  /* Nothing of a page widens the document: a chapter number's glow reaches
-     past the right edge, and on a phone that was 16px of sideways scroll (the
-     whole page zoomed out to fit it). Clipped, not hidden: `hidden` would make
-     this a scroll container and the dwell cards' position: sticky would stick
-     to it instead of the window. */
+  /* Nothing of the page widens the document. */
   overflow-x: clip;
 }
 .page:lang(ko) {
@@ -76,7 +80,7 @@
 /* Where the accent is written (ui/panelTint.ts): not on the world — that
    would have the browser restyle the whole page each time the panel's colour
    moves — but on the few things it can be seen on: the stage's glow, the top
-   bar, and each block of the page while it is on screen. The colours made
+   bar, and the hub's words while they are on screen. The colours made
    from the three numbers are made again on each of those, from its own. */
 .stage,
 .page > header,
@@ -98,31 +102,22 @@
   --hub-top: 66vh;
   position: fixed;
   inset: 0;
-  /* Over the page's own ground, under its story (2), Make's desk (1, later in the document) and the top bar (20). */
+  /* Over the page's own ground, under its words (2), Make's desk (1, later in the document) and the hub's top bar (20). */
   z-index: 1;
   pointer-events: none;
 }
 .stage canvas {
   touch-action: pan-y;
 }
-.stageGlow,
+/* The hub's room: the device stands alone in the middle, above the choices.
+   The warm part of the glow is the panel's: its colour, and as strong as the
+   panel is lit. (A guide's screen has a ground of its own.) */
 .hubGlow {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  transition: opacity 0.9s ease;
-}
-/* A guide's room: the device stands left of the story. The warm part of the
-   glow is the panel's: its colour, and as strong as the panel is lit. */
-.stageGlow {
-  background:
-    radial-gradient(42% 52% at 36% 52%, rgb(var(--g-led-rgb) / calc(0.025 + 0.06 * var(--g-lit))), transparent 70%),
-    radial-gradient(80% 70% at 36% 50%, rgba(90, 110, 160, 0.06), transparent 70%),
-    radial-gradient(120% 120% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
-}
-/* The hub's: the device stands alone in the middle, above the choices. */
-.hubGlow {
   opacity: 0;
+  transition: opacity 0.9s ease;
   background:
     radial-gradient(30% 44% at 50% calc(var(--hub-top) / 2 + 8px), rgb(var(--g-led-rgb) / calc(0.025 + 0.06 * var(--g-lit))), transparent 70%),
     radial-gradient(64% 62% at 50% calc(var(--hub-top) / 2), rgba(90, 110, 160, 0.06), transparent 70%),
@@ -140,20 +135,11 @@
 .world[data-screen="hub"] .hubGlow {
   opacity: 1;
 }
-.world[data-screen="hub"] .stageGlow {
-  opacity: 0;
-}
-
-/* Build supplies the background behind its own stage. */
-.world[data-screen="build"] {
-  min-height: 100dvh;
-}
-.world[data-screen="build"] .stageGlow,
-.world[data-screen="build"] .grain {
+.world:not([data-screen="hub"]) .grain {
   display: none;
 }
 
-/* The whole window, except on Build (world/GuideWorld). */
+/* The whole window on the hub; a guide lays it over its frame (world/GuideWorld). */
 @property --stage-foot-a {
   syntax: "<length-percentage>";
   inherits: false;
@@ -202,8 +188,8 @@
     opacity 0.7s ease,
     visibility 0s linear 0.7s;
 }
-/* A cut (store.requestCut): the stage has to jump — the Build guide opened
-   on, or left from, a step in its middle — and does it with the canvas out. */
+/* A cut (store.requestCut): the stage has to jump — a guide opened on, or
+   left from, a step in its middle — and does it with the canvas out. */
 .world[data-cut] .canvasBox {
   opacity: 0;
   transition: opacity 0.14s ease;
@@ -219,16 +205,10 @@
 
 /* ── between two pages ─────────────────────────────────────────────────────
 
-   A way to another page of the guide has been chosen (world/GuideLink):
-   what is the page's alone — each block of its story, its chapter rail,
-   Make's desk, each marked [data-leaves] — goes first, and the next page's
-   comes in over the stage, which stays. The brand and the language switch
-   are every page's, and hold.
-
-   The blocks, not the story as a whole: a card blurs the stage behind it
-   (backdrop-filter), and a faded ancestor would cut it off from the stage —
-   the glass went clear for as long as the fade ran. */
-.world[data-leaving] .page [data-leaves] {
+   A way to another page of the guide has been chosen (world/GuideLink): the
+   hub's words and Make's desk, each marked [data-leaves], go first, and the
+   next page comes in round the stage, which stays. */
+.world[data-leaving] [data-leaves] {
   opacity: 0;
   /* Up and away, gathering speed (on top of wherever the block's own transform has it). */
   translate: 0 -10px;
@@ -236,21 +216,13 @@
     opacity 0.18s ease,
     translate 0.2s cubic-bezier(0.5, 0, 0.9, 0.5);
 }
-/* (="": the story's blocks and the rail. The desk, ="desk", comes up its own way: Desk.module.css.) */
+/* (="": the hub's words. The desk, ="desk", comes up its own way: Desk.module.css.) */
 .page [data-leaves=""] {
   animation: arrive 0.55s ease backwards;
 }
 @keyframes arrive {
   from {
     opacity: 0;
-  }
-}
-/* What arrives inside a block, a line at a time (the opening's lines, a
-   card's, the hub's): up from a little below, fast and then slow. */
-@keyframes lineIn {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 16px, 0);
   }
 }
 /* A word rising from behind its own mask (.w, below). */
@@ -274,7 +246,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .world[data-leaving] .page [data-leaves] {
+  .world[data-leaving] [data-leaves] {
     opacity: 1;
     translate: none;
     transition: none;
@@ -282,7 +254,6 @@
   .page [data-leaves=""] {
     animation: none;
   }
-  .stageGlow,
   .hubGlow,
   .canvasBox {
     transition: none;
@@ -290,17 +261,12 @@
 }
 
 /* ── words behind masks ──────────────────────────────────────────────────
-   A title's words (ui/Words): each stands in a mask of its own and rises
+   A name's words (ui/Words): each stands in a mask of its own and rises
    into it, one after another along the line. The mask is a clip, not a box
    with its overflow hidden, so the line's baseline and the letters' fit are
-   exactly the plain title's; it reaches a little past the letters, for the
-   tail of a g and the overhang of a tight letter-spacing.
-
-   Two ways to start it. On a page's first screen the words play on arrival
-   (an animation, so they play before any script runs). Further down they
-   wait for the reader to reach them: [data-reveal] is the block, and it is
-   marked [data-in] the first time it comes onto the screen — once, and never
-   taken back (ui/useReveal). */
+   exactly the plain name's; it reaches a little past the letters, for the
+   tail of a g and the overhang of a tight letter-spacing. An animation, so
+   they play before any script runs. */
 .w {
   display: inline-block;
   clip-path: inset(-0.08em -0.14em -0.24em);
@@ -313,74 +279,27 @@
   animation: rise 1s var(--g-out) backwards;
   animation-delay: calc(var(--at, 0ms) + var(--i, 0) * 55ms);
 }
-.page [data-reveal] .w > span {
-  transform: translate3d(0, 128%, 0);
-  transition: transform 1s var(--g-out);
-  transition-delay: calc(var(--at, 0ms) + var(--i, 0) * 55ms);
-}
-.page [data-reveal][data-in] .w > span {
-  transform: none;
-}
-/* Once they are up the masks go: a title's shadow (Build's, over the bright
-   stage) is not cut off at each word's box. */
+/* Once they are up the masks go. */
 .wordsNow .w {
   animation: unmask 1ms linear 2s forwards;
-}
-.page [data-reveal][data-in] .w {
-  clip-path: inset(-1em);
-  transition: clip-path 0s linear 1.9s;
 }
 @keyframes unmask {
   to {
     clip-path: inset(-1em);
   }
 }
-/* Already passed when the page opened (a link to a step further down, the
-   other language at the same place): there, with no arriving. */
-.page [data-reveal][data-in="still"] .w,
-.page [data-reveal][data-in="still"] .w > span,
-.page [data-reveal][data-in="still"] [data-line] {
-  transition: none;
-}
-/* What comes after a block's title: its lines, a beat later. */
-.page [data-reveal] [data-line] {
-  opacity: 0;
-  transform: translate3d(0, 14px, 0);
-  transition:
-    opacity 0.8s ease,
-    transform 0.9s var(--g-out);
-  transition-delay: calc(var(--at, 0ms) + var(--n, 0) * 70ms);
-}
-.page [data-reveal][data-in] [data-line] {
-  opacity: 1;
-  transform: none;
-}
 @media (prefers-reduced-motion: reduce) {
-  .w,
-  .page [data-reveal][data-in] .w {
-    clip-path: none;
-    animation: none;
-    transition: none;
-  }
-  .wordsNow .w > span {
-    animation: none;
-  }
-  .page [data-reveal] .w > span,
-  .page [data-reveal] [data-line] {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-}
-/* No scripts: nothing is ever marked, so nothing waits to be. */
-@media (scripting: none) {
   .w {
     clip-path: none;
   }
-  .page [data-reveal] .w > span,
-  .page [data-reveal] [data-line] {
-    opacity: 1;
-    transform: none;
+  .wordsNow .w,
+  .wordsNow .w > span {
+    animation: none;
+  }
+}
+@media (scripting: none) {
+  .w {
+    clip-path: none;
   }
 }
 
@@ -399,11 +318,6 @@
   pointer-events: none;
   opacity: 0;
   transform: scale(0.85);
-  transition:
-    opacity 0.35s ease,
-    transform 0.35s ease,
-    background 0.2s ease,
-    color 0.2s ease;
 }
 /* A hairline back to what the tag names, when something sits in between
    (stage/tags.ts sets --lead). */
@@ -427,13 +341,21 @@
 .world :global(.guide-knob-tag[data-active="1"][data-lead="1"])::before {
   background: var(--g-led-fixed);
 }
+/* It comes on gently and goes at once: a step is a jump, and the next part
+   can already be under the old tag. */
 .world :global(.guide-knob-tag[data-on="1"]) {
   opacity: 1;
   transform: scale(1);
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease,
+    background 0.2s ease,
+    color 0.2s ease;
 }
-/* On a jump the next part can already be under the old tag. */
-.world[data-screen="build"] :global(.guide-knob-tag[data-on="0"]) {
-  transition: none;
+@media (prefers-reduced-motion: reduce) {
+  .world :global(.guide-knob-tag[data-on="1"]) {
+    transition: none;
+  }
 }
 .world :global(.guide-knob-tag[data-active="1"]) {
   background: var(--g-led-fixed);
@@ -484,103 +406,6 @@
   background: var(--g-on-led);
 }
 
-/* ── top bar ─────────────────────────────────────────────────────────────── */
-
-.rail {
-  position: relative;
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
-  background: rgba(10, 9, 8, 0.5);
-  border: 1px solid var(--g-hair);
-  backdrop-filter: blur(10px);
-}
-.railItem {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  color: var(--g-ink-3);
-  text-decoration: none;
-  font-size: 13px;
-  transition:
-    color 0.25s,
-    background 0.25s;
-}
-.railItem:hover {
-  color: var(--g-ink);
-  text-decoration: none;
-}
-.railItem[data-active="1"] {
-  color: var(--g-ink);
-}
-/* Until the marker has been measured (and with no scripts) the chapter's own item is lit. */
-.rail:not([data-marked]) .railItem[data-active="1"] {
-  background: rgba(239, 233, 221, 0.08);
-}
-/* The marker: one pill that travels from chapter to chapter, and lands with
-   a little weight. Its foot is a line that fills as the chapter's steps go
-   by — where the reader is in the chapter, read off the rail. */
-.railMarker {
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 0;
-  width: var(--w, 0px);
-  transform: translate3d(var(--x, 0px), 0, 0);
-  border-radius: 999px;
-  background: rgba(239, 233, 221, 0.08);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    transform 0.6s var(--g-seat),
-    width 0.5s var(--g-out),
-    opacity 0.3s ease;
-}
-.railMarker[data-on="1"] {
-  opacity: 1;
-}
-/* Its first place is taken, not travelled to. */
-.railMarker[data-still="1"] {
-  transition: opacity 0.3s ease;
-}
-.railMarker::before,
-.railMarker::after {
-  content: "";
-  position: absolute;
-  left: 13px;
-  right: 13px;
-  bottom: 2.5px;
-  height: 1.5px;
-  border-radius: 1px;
-}
-.railMarker::before {
-  background: rgba(239, 233, 221, 0.1);
-}
-.railMarker::after {
-  background: var(--g-led);
-  box-shadow: 0 0 8px rgb(var(--g-led-rgb) / 0.6);
-  transform-origin: 0 50%;
-  transform: scaleX(var(--f, 0));
-  transition: transform 0.7s var(--g-out);
-}
-.railNum {
-  font-family: var(--g-num);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums;
-  color: inherit;
-  transition: color 0.3s;
-}
-.railItem[data-active="1"] .railNum {
-  color: var(--g-led);
-}
-
 /* Focus, in the guide's own hand: a line of the panel's light round what the
    keyboard is on. (:where — anything with a ring of its own keeps it.) */
 :where(.page) :where(a, button, summary, [tabindex="0"]):focus-visible {
@@ -588,594 +413,23 @@
   outline-offset: 3px;
 }
 
-/* ── the story ───────────────────────────────────────────────────────────── */
+/* ── the hub's words ─────────────────────────────────────────────────────── */
 
-/* The story sits over the stage but lets the pointer through to it
-   everywhere except its cards — so the knobs can be turned between them. */
+/* Over the stage, letting the pointer through to it. */
 .story {
   position: relative;
   z-index: 2;
   pointer-events: none;
 }
 .story a,
-.story button,
-.card,
-.openingInner,
-.nextInner,
-.chapterHead {
+.story button {
   pointer-events: auto;
 }
-
 .scene {
   position: relative;
 }
-/* A guide entered from another page of the guide (ui/Later): the blocks
-   below its first screen are not laid out until they are near the screen or
-   their turn has come — a moment after the words, a block at a time. All of
-   them at once was a long frame in the middle of the stage's move. A block
-   keeps its height while it waits (its min-height); the mark is taken off
-   every one within a second or two, and the page is then as it always was. */
-.chapterHead[data-wait],
-.step[data-wait] {
-  content-visibility: auto;
-}
 
-/* opening */
-.opening {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 120px 6vw 80px;
-}
-.openingInner {
-  width: min(520px, 42vw);
-}
-/* The first screen arrives a line at a time: the label, the title's words
-   from behind their masks, then what is under it, each a beat after the last. */
-.openingInner > * {
-  animation: lineIn 0.9s var(--g-out) backwards;
-  animation-delay: calc(60ms + var(--n, 0) * 75ms);
-}
-.openingInner > .openingTitle,
-.openingInner > .openingChapters {
-  animation: none;
-}
-.openingKicker {
-  margin: 0 0 18px;
-  font-family: var(--g-pixel);
-  font-size: 13px;
-  color: var(--g-led);
-  letter-spacing: 0.06em;
-  transition: color 0.3s;
-}
-.openingKicker span {
-  font: 500 14px/1.25 var(--g-num);
-  color: var(--g-ink-2);
-  letter-spacing: 0;
-  border-left: 1px solid var(--g-hair-2);
-  margin-left: 8px;
-  padding-left: 12px;
-  white-space: nowrap;
-}
-.openingTitle {
-  --at: 120ms;
-  margin: 0 0 22px;
-  text-wrap: balance;
-  font-size: clamp(52px, 6.6vw, 104px);
-  line-height: 0.95;
-  font-weight: 600;
-  letter-spacing: -0.045em;
-}
-/* Hangul is wider and squarer than Latin at the same size: a hair less tight, a hair more leading. */
-.page:lang(ko) .openingTitle,
-.page:lang(ko) .chapterTitle,
-.page:lang(ko) .nextTitle {
-  letter-spacing: -0.035em;
-  line-height: 1.06;
-}
-.openingLede {
-  --n: 4;
-  margin: 0 0 34px;
-  text-wrap: pretty;
-  font-size: 17px;
-  line-height: 1.6;
-  color: var(--g-ink-2);
-}
-.openingChapters {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0 0 40px;
-  padding: 0;
-  list-style: none;
-}
-.openingChapters li {
-  animation: lineIn 0.85s var(--g-out) backwards;
-  animation-delay: calc(420ms + var(--k, 0) * 50ms);
-}
-.openingChapters li:nth-child(2) { --k: 1; }
-.openingChapters li:nth-child(3) { --k: 2; }
-.openingChapters li:nth-child(4) { --k: 3; }
-.openingChapters li:nth-child(5) { --k: 4; }
-.openingChapters li:nth-child(6) { --k: 5; }
-.openingChapters li:nth-child(n + 7) { --k: 6; }
-.openingChapters a {
-  position: relative;
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--g-hair);
-  color: var(--g-ink);
-  text-decoration: none;
-  font-size: 15px;
-  transition:
-    border-color 0.3s,
-    background 0.3s,
-    transform 0.45s var(--g-out);
-}
-/* Pointed at: a line of the panel's light is drawn along its foot. */
-.openingChapters a::after {
-  content: "";
-  position: absolute;
-  left: 13px;
-  right: 13px;
-  bottom: -1px;
-  height: 1px;
-  background: var(--g-led);
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  transition: transform 0.5s var(--g-out);
-}
-.openingChapters a:hover,
-.openingChapters a:focus-visible {
-  border-color: var(--g-hair-2);
-  background: var(--g-led-wash);
-}
-.openingChapters a:hover::after,
-.openingChapters a:focus-visible::after {
-  transform: none;
-}
-.openingChapters a:active {
-  transform: scale(0.985);
-  transition-duration: 0.08s;
-}
-.openingChapters span {
-  font-family: var(--g-num);
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums;
-  color: var(--g-led);
-  transition: color 0.3s;
-}
-/* The way to the guide's other page: quiet, under the chapters. */
-.openingBack {
-  --n: 9;
-  margin: -24px 0 36px;
-  font-size: 13.5px;
-}
-.openingBack a {
-  display: inline-flex;
-  gap: 8px;
-  color: var(--g-ink-3);
-  text-decoration: none;
-  transition: color 0.2s;
-}
-.openingBack a span {
-  transition: transform 0.45s var(--g-out);
-}
-.openingBack a:hover,
-.openingBack a:focus-visible {
-  color: var(--g-ink);
-}
-.openingBack a:hover span,
-.openingBack a:focus-visible span {
-  transform: translate3d(-4px, 0, 0);
-}
-.scrollCue {
-  --n: 10;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  font-family: var(--pf-mono);
-  font-size: 11px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--g-ink-3);
-}
-.scrollLine {
-  width: 1px;
-  height: 36px;
-  background: linear-gradient(var(--g-ink-3), transparent);
-  animation: cue 2.2s ease-in-out infinite;
-  transform-origin: top;
-}
-@keyframes cue {
-  0% {
-    transform: scaleY(0);
-    opacity: 0;
-  }
-  40% {
-    transform: scaleY(1);
-    opacity: 1;
-  }
-  100% {
-    transform: scaleY(1) translateY(24px);
-    opacity: 0;
-  }
-}
-
-/* chapter heads */
-.chapterHead {
-  min-height: 86vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-end;
-  text-align: right;
-  padding: 120px 6vw 40px;
-}
-/* A chapter arrives: its number rolls up into place like a counter coming to
-   rest — the tens first, the units through the number before — then the
-   title's words rise from behind their masks, then the line under it. Once,
-   the first time the reader reaches it ([data-reveal], above). */
-.chapterNum {
-  position: relative;
-  display: block;
-  /* Drifts up a little faster than the page as the chapter begins. */
-  transform: translateY(calc(var(--p, 0) * -140px));
-  will-change: transform;
-  font-family: var(--g-num);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-  font-size: clamp(120px, 17vw, 240px);
-  line-height: 0.8;
-  white-space: nowrap;
-  color: transparent;
-  -webkit-text-stroke: 1px rgb(var(--g-led-rgb) / 0.6);
-  margin-bottom: 18px;
-}
-/* The light the number gives off: behind it, and the panel's colour. */
-.chapterNum::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -38% -24%;
-  background: radial-gradient(closest-side, rgb(var(--g-led-rgb) / 0.15), rgb(var(--g-led-rgb) / 0.05) 55%, transparent);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 1.6s ease 0.25s;
-}
-.page [data-reveal][data-in] .chapterNum::before {
-  opacity: 1;
-}
-.digit {
-  display: inline-block;
-  vertical-align: top;
-  height: 0.8em;
-  /* The digit's window: a little taller than the line, for the stroke. */
-  clip-path: inset(-0.035em -0.06em);
-}
-.digitRoll {
-  display: block;
-  transform: translate3d(0, 0.88em, 0);
-  transition: transform 1.3s var(--g-out);
-  transition-delay: calc(var(--i, 0) * 120ms);
-  will-change: transform;
-}
-.digitRoll > span {
-  display: block;
-  height: 0.8em;
-}
-/* Room between the two figures: neither shows in the other's window. */
-.digitRoll > span + span {
-  margin-top: 0.3em;
-}
-.page [data-reveal][data-in] .digitRoll {
-  transform: none;
-}
-/* Two figures in the window's column: the number before, then this one. */
-.page [data-reveal][data-in] .digitRoll[data-roll] {
-  transform: translate3d(0, -1.1em, 0);
-}
-.page [data-reveal][data-in="still"] .digitRoll,
-.page [data-reveal][data-in="still"] .chapterNum::before {
-  transition: none;
-}
-.chapterTitle {
-  --at: 160ms;
-  margin: 0 0 14px;
-  /* A measure: a long title turns into two even lines, not one across the stage. */
-  max-width: 11.5em;
-  text-wrap: balance;
-  font-size: clamp(40px, 4.8vw, 72px);
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 1;
-}
-/* The rear view fills more of the stage than the upright panel. */
-@media (min-width: 900px) {
-  .page :is([data-scene="flash"], [data-scene="mic"]) .chapterTitle {
-    font-size: clamp(36px, 4.25vw, 68px);
-    max-width: 33vw;
-  }
-}
-.chapterLede {
-  --at: 420ms;
-  margin: 0;
-  max-width: 34ch;
-  text-wrap: pretty;
-  font-size: 17px;
-  line-height: 1.55;
-  color: var(--g-ink-2);
-}
-@media (prefers-reduced-motion: reduce) {
-  .digit {
-    clip-path: none;
-  }
-  .page [data-reveal] .digitRoll,
-  .page [data-reveal][data-in] .digitRoll {
-    transform: none;
-    transition: none;
-  }
-  .page [data-reveal] .digitRoll[data-roll],
-  .page [data-reveal][data-in] .digitRoll[data-roll] {
-    transform: translate3d(0, -1.1em, 0);
-  }
-  .page [data-reveal] .digitRoll[data-roll] > :first-child {
-    visibility: hidden;
-  }
-  .chapterNum::before {
-    opacity: 1;
-    transition: none;
-  }
-}
-@media (scripting: none) {
-  .page [data-reveal] .digitRoll {
-    transform: none;
-  }
-  .page [data-reveal] .digitRoll[data-roll] {
-    transform: translate3d(0, -1.1em, 0);
-  }
-  .chapterNum::before {
-    opacity: 1;
-  }
-}
-
-/* steps */
-.step {
-  min-height: 96vh;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  /* A little more above than below: a tall card (the flasher's) still clears
-     the header when its block is centred. */
-  padding: 12vh 6vw 8vh;
-}
-/* A longer block for a step to stay on (scenes.ts dwell): the card stops
-   near the middle of the screen and holds there while the block passes. */
-.step[data-dwell] {
-  min-height: calc(var(--dwell, 1) * 96vh);
-  align-items: flex-start;
-}
-.step[data-dwell] .card {
-  position: sticky;
-  top: max(72px, calc(50vh - 250px));
-}
-.card {
-  width: min(440px, 40vw);
-  padding: 26px 28px 24px;
-  border-radius: 18px;
-  background: var(--g-card);
-  border: 1px solid var(--g-hair);
-  /* Smoked glass: what passes behind the card — a knob, the DevKit, the
-     stream of patterns — is a soft shape of light under the words, never a
-     second thing to read. Written once, unprefixed: with a -webkit- line
-     beside it the build kept only that one, which Chrome and Firefox do not
-     read, and the glass was clear — every prop sharp behind the small type. */
-  backdrop-filter: blur(22px) saturate(120%);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
-  position: relative;
-  transition:
-    opacity 0.7s ease,
-    transform 0.9s var(--g-out),
-    border-color 0.5s,
-    box-shadow 0.9s ease;
-}
-.step[data-on="0"] .card {
-  opacity: 0.16;
-  transform: translate3d(0, 28px, 0) scale(0.985);
-}
-/* A card's lines arrive one after another the first time it comes on
-   ([data-seen], set once by the scroll tracker) and never again: after that
-   the card only steps back and forward as a whole. Scrolling to and fro
-   across its edge moves nothing inside it. */
-.card > * {
-  --n: 6;
-}
-.card > :nth-child(1) { --n: 0; }
-.card > :nth-child(2) { --n: 1; }
-.card > :nth-child(3) { --n: 2; }
-.card > :nth-child(4) { --n: 3; }
-.card > :nth-child(5) { --n: 4; }
-.card > :nth-child(6) { --n: 5; }
-.step:not([data-seen]) .card > * {
-  opacity: 0;
-}
-.step[data-seen] .card > * {
-  animation: lineIn 0.9s var(--g-out) backwards;
-  animation-delay: calc(110ms + var(--n) * 65ms);
-}
-/* (No scripts: no card is ever "on". All of them are, then.) */
-@media (scripting: none) {
-  .step[data-on="0"] .card {
-    opacity: 1;
-    transform: none;
-  }
-  .step:not([data-seen]) .card > * {
-    opacity: 1;
-  }
-}
-.step[data-on="1"] .card {
-  border-color: var(--g-hair-2);
-  /* The panel is to the card's left, and it is the only light in the room. */
-  box-shadow:
-    0 30px 80px rgba(0, 0, 0, 0.35),
-    -34px 0 90px -50px rgb(var(--g-led-rgb) / calc(0.08 + 0.26 * var(--g-lit)));
-}
-/* The card being read catches the panel's light on the edge that faces it:
-   a line of its colour along the near edge, running out along the top and
-   the bottom, and a breath of it in the glass behind the words. */
-.card::before,
-.card::after {
-  content: "";
-  position: absolute;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.9s ease;
-}
-.card::before {
-  inset: -1px;
-  padding: 1px;
-  background: linear-gradient(98deg, rgb(var(--g-led-rgb) / 0.85), rgb(var(--g-led-rgb) / 0.22) 16%, rgb(var(--g-led-rgb) / 0) 44%);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-}
-.card::after {
-  z-index: -1;
-  inset: 0;
-  background: radial-gradient(70% 90% at 0% 42%, rgb(var(--g-led-rgb) / 0.075), transparent 72%);
-}
-/* As strong as the panel is lit: with the power off (the Build guide, most
-   of the way) the line is only the mark of the card being read. */
-.step[data-on="1"] .card::before {
-  opacity: calc(0.45 + 0.55 * var(--g-lit));
-}
-.step[data-on="1"] .card::after {
-  opacity: var(--g-lit);
-}
-.kicker {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 0 0 12px;
-  font-family: var(--pf-mono);
-  font-size: 11.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--g-ink-3);
-}
-.kickerDot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--g-ink-3);
-  transition:
-    background 0.4s,
-    box-shadow 0.4s;
-}
-.step[data-on="1"] .kickerDot {
-  background: var(--g-led);
-  box-shadow: 0 0 12px var(--g-led);
-}
-/* Where this step is in its chapter: a mark a step, at the end of the
-   kicker's line. The ones before it are done, this one is longer — and lit
-   while its card is the one being read. */
-.steps {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 3px;
-  margin-left: auto;
-  padding-left: 12px;
-}
-.steps i {
-  width: 6px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--g-hair-2);
-  transition:
-    background 0.5s,
-    box-shadow 0.5s;
-}
-.steps i[data-s="done"] {
-  background: var(--g-ink-3);
-}
-.steps i[data-s="on"] {
-  width: 16px;
-  background: var(--g-ink-2);
-}
-.step[data-on="1"] .steps i[data-s="on"] {
-  background: var(--g-led);
-  box-shadow: 0 0 10px rgb(var(--g-led-rgb) / 0.75);
-}
-.stepTitle {
-  margin: 0 0 12px;
-  text-wrap: balance;
-  font-size: 26px;
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-}
-.body {
-  margin: 0 0 10px;
-  text-wrap: pretty;
-  font-size: 15.5px;
-  line-height: 1.65;
-  color: var(--g-ink-2);
-}
-.warn {
-  margin: 14px 0 4px;
-  padding: 10px 12px;
-  border-left: 2px solid var(--g-led);
-  border-radius: 0 10px 10px 0;
-  background: var(--g-led-wash);
-  text-wrap: pretty;
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--g-ink);
-}
-.note {
-  margin: 18px 0 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--g-hair);
-  text-wrap: pretty;
-  font-family: var(--pf-serif);
-  font-style: italic;
-  font-size: 16.5px;
-  line-height: 1.5;
-  color: var(--g-ink-2);
-}
-.page:lang(ko) .note {
-  font-family: var(--pf-sans);
-  font-style: normal;
-  font-size: 15px;
-}
-.noteBy {
-  display: block;
-  margin-bottom: 6px;
-  font-family: var(--pf-mono);
-  font-style: normal;
-  font-size: 10.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--g-led);
-}
-
-/* "Stuck here?" at the foot of every card (report.ts): there when it's
-   needed, quiet otherwise. */
+/* The hub's "Stuck?" (report.ts): there when it's needed, quiet otherwise. */
 .report {
   display: inline-flex;
   align-items: center;
@@ -1208,180 +462,127 @@
   transform: translate3d(2px, -2px, 0);
 }
 
-/* ── extras ──────────────────────────────────────────────────────────────── */
+/* ── what stands in a step besides its words (Extras.tsx) ────────────────── */
 
 .extra {
-  margin: 18px 0 4px;
+  margin-top: 20px;
 }
 .muted {
   display: block;
-  margin-top: 8px;
-  font-size: 13px;
-  color: var(--g-ink-3);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--g-ink-2);
 }
 .action {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
-  padding: 11px 20px;
-  border: 0;
-  border-radius: 999px;
+  min-height: 48px;
+  margin-top: 18px;
+  padding: 8px 20px;
+  border-radius: 10px;
   background: var(--g-led);
   color: var(--g-on-led);
-  font: 600 14px/1 var(--pf-sans);
-  letter-spacing: 0.01em;
-  text-decoration: none;
-  cursor: pointer;
-  /* A lit thing: a rim of its own light on top, and the light it throws below. */
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.28),
-    inset 0 -1px 0 rgb(0 0 0 / 0.12),
-    0 6px 22px -8px rgb(var(--g-led-rgb) / 0.5);
-  transition:
-    transform 0.4s var(--g-out),
-    box-shadow 0.4s ease;
+  font: 600 16px/1.2 var(--pf-sans);
 }
 .actionFirst {
-  margin-top: 2px;
+  margin-top: 0;
 }
-.action:hover,
-.action:focus-visible {
-  transform: translate3d(0, -1.5px, 0);
-  text-decoration: none;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.34),
-    inset 0 -1px 0 rgb(0 0 0 / 0.12),
-    0 12px 34px -8px rgb(var(--g-led-rgb) / 0.7);
+.action:hover {
+  background: #ff865e;
 }
-/* Pressed: it goes down, at once. */
 .action:active {
-  transform: translate3d(0, 0.5px, 0) scale(0.98);
-  transition-duration: 0.08s;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.2),
-    inset 0 -1px 0 rgb(0 0 0 / 0.12),
-    0 3px 12px -6px rgb(var(--g-led-rgb) / 0.5);
-}
-.action span {
-  display: inline-block;
-  transition: transform 0.45s var(--g-out);
-}
-.action:hover span,
-.action:focus-visible span {
-  transform: translate3d(2px, -2px, 0);
+  transform: translateY(1px);
 }
 
+/* BOOT and RST in order: each lights while its button is down on the stage. */
+.seq {
+  display: grid;
+  gap: 7px;
+  margin-top: 20px;
+}
+.seq li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 8px 14px;
+  border: 1px solid #44413c;
+  border-radius: 8px;
+  font-size: 16px;
+  color: var(--g-ink-2);
+  transition: all 0.18s;
+}
+.seq li span {
+  font: 500 14px var(--g-num);
+}
+.seq li[data-on="1"] {
+  color: var(--g-ink);
+  border-color: var(--g-led);
+  background: var(--g-led-wash);
+}
+.seq li[data-on="1"] span {
+  color: var(--g-led);
+}
+
+/* The board's Patterns page as a pack arrives. */
 .mockWindow {
   border-radius: 12px;
   border: 1px solid var(--g-hair-2);
-  background: rgba(8, 8, 8, 0.8);
+  background: #0d0c0b;
   overflow: hidden;
   font-family: var(--pf-mono);
 }
 .mockBar {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 9px 12px;
+  gap: 7px;
+  padding: 11px 14px;
   border-bottom: 1px solid var(--g-hair);
-  font-size: 11px;
-  color: var(--g-ink-3);
+  font-size: 13px;
 }
 .mockBar > span {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: rgba(239, 233, 221, 0.16);
 }
 .mockBar b {
-  margin-left: 6px;
+  margin-left: 7px;
   font-weight: 500;
   color: var(--g-ink-2);
 }
 .mockBody {
-  min-height: 86px;
-  padding: 14px;
+  min-height: 168px;
+  padding: 18px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
 }
 .mockLine {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--g-ink);
-}
-.mockProgress {
-  height: 4px;
-  border-radius: 4px;
-  background: rgba(239, 233, 221, 0.08);
-  overflow: hidden;
-}
-.mockProgress span {
-  display: block;
-  height: 100%;
-  background: var(--g-led);
-  box-shadow: 0 0 12px var(--g-led);
-  transition: width 0.08s linear;
-}
-/* The Patterns page's upload queue: one row per file. */
-.mockTall {
-  min-height: 132px;
+  font-size: 15px;
 }
 .mockSub {
-  margin: -4px 0 0;
-  font-size: 11px;
+  margin-top: -5px;
+  font-size: 14px;
   line-height: 1.45;
-  color: var(--g-ink-3);
-}
-.mockQueue {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.mockQueue li {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  column-gap: 12px;
-  row-gap: 5px;
-  min-height: 18px;
-  font-size: 12px;
   color: var(--g-ink-2);
-}
-.mockQueue li em {
-  font-style: normal;
-  color: var(--g-ink-3);
-}
-.mockQueue li[data-on="1"] {
-  color: var(--g-ink);
-}
-.mockQueue li[data-on="1"] em {
-  color: var(--g-led);
-}
-.mockQueue .mockProgress {
-  display: block;
-  grid-column: 1 / -1;
-}
-
-.mockButton {
-  display: inline-block;
-  align-self: flex-start;
-  padding: 7px 12px;
-  border-radius: 7px;
-  background: rgba(239, 233, 221, 0.1);
-  font-size: 12px;
-  color: var(--g-ink);
-  transition:
-    background 0.15s,
-    transform 0.15s;
 }
 .mockButtons {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+.mockButton {
+  align-self: flex-start;
+  padding: 9px 14px;
+  border-radius: 7px;
+  background: rgba(239, 233, 221, 0.1);
+  font-size: 14px;
+  transition:
+    background 0.15s,
+    transform 0.15s;
 }
 .mockButton[data-quiet="1"] {
   background: transparent;
@@ -1393,63 +594,63 @@
   color: var(--g-on-led);
   transform: scale(0.96);
 }
-
-.seq {
+/* Its upload queue: a row a file. */
+.mockQueue {
   display: grid;
-  gap: 6px;
-  margin: 16px 0 4px;
-  padding: 0;
-  list-style: none;
-}
-.seq li {
-  display: flex;
-  align-items: center;
   gap: 10px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--g-hair);
+}
+.mockQueue li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  min-height: 21px;
   font-size: 14px;
   color: var(--g-ink-2);
-  transition: all 0.18s;
 }
-.seq li span {
-  font-family: var(--g-num);
-  font-size: 11.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+.mockQueue em {
+  font-style: normal;
+  color: var(--g-ink-3);
 }
-.seq li[data-on="1"] {
+.mockQueue li[data-on="1"] {
   color: var(--g-ink);
-  border-color: var(--g-led);
-  background: var(--g-led-wash);
 }
-.seq li[data-on="1"] span {
+.mockQueue li[data-on="1"] em {
   color: var(--g-led);
 }
+.mockProgress {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(239, 233, 221, 0.08);
+  overflow: hidden;
+}
+.mockProgress span {
+  display: block;
+  height: 100%;
+  background: var(--g-led);
+  transition: width 0.08s linear;
+}
 
+/* The pack's patterns, playing: Play's deck, fanned out, */
 .fan {
   position: relative;
-  height: 120px;
-  margin: 8px 0 0;
+  height: 172px;
 }
 .fanCard {
   position: absolute;
   left: 50%;
   bottom: 0;
-  width: 132px;
-  padding: 6px;
-  border-radius: 10px;
+  width: 200px;
+  padding: 7px;
+  border-radius: 12px;
   background: #121110;
   border: 1px solid var(--g-hair-2);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
   transform-origin: 50% 180%;
-  transform: translateX(-50%) rotate(calc(var(--i) * 8deg));
-  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transform: translateX(-50%) rotate(calc(var(--i) * 9deg));
 }
-.step[data-on="0"] .fanCard {
-  transform: translateX(-50%) rotate(0deg);
-}
-.fanCard canvas {
+.fanCard canvas,
+.band canvas {
   display: block;
   width: 100%;
   aspect-ratio: 2 / 1;
@@ -1457,415 +658,65 @@
   image-rendering: pixelated;
   background: #000;
 }
-/* Make with no desk (a phone, a small window): four of the pack's patterns
-   playing at the head of the page, as a row of panels — the page's light,
-   where there is no stage to give one. */
-.band {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  margin: 0 0 28px;
-}
-.band canvas {
-  display: block;
-  width: 100%;
-  aspect-ratio: 2 / 1;
-  border-radius: 4px;
-  image-rendering: pixelated;
-  background: #000;
-  box-shadow:
-    0 0 0 1px var(--g-hair),
-    0 10px 30px -12px rgba(0, 0, 0, 0.8);
-}
-@media (max-width: 560px) {
-  .band {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-bottom: 22px;
-  }
-}
 .deckMeta {
   display: flex;
   justify-content: center;
   align-items: baseline;
-  gap: 8px;
-  margin: 14px 0 0;
+  gap: 9px;
+  margin-top: 18px;
+  font-size: 17px;
 }
 .deckName {
   font-weight: 600;
 }
 .deckCount {
-  font-family: var(--g-num);
-  font-size: 12.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font: 600 15px var(--g-num);
   color: var(--g-led);
 }
-
-
-/* ── next ────────────────────────────────────────────────────────────────── */
-
-.next {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 120px 6vw;
-}
-.nextInner {
-  width: min(520px, 44vw);
-}
-.nextTitle {
-  --at: 60ms;
-  margin: 0 0 14px;
-  text-wrap: balance;
-  font-size: clamp(40px, 4.4vw, 64px);
-  line-height: 1;
-  font-weight: 600;
-  letter-spacing: -0.04em;
-}
-/* The end's lines come after its title's words. */
-.nextInner [data-line] {
-  --at: 260ms;
-}
-.nextLede {
-  margin: 0 0 26px;
-  text-wrap: pretty;
-  font-size: 16px;
-  line-height: 1.6;
-  color: var(--g-ink-2);
-}
-.soonGroup {
-  margin: 0 0 22px;
-}
-.soonLabel {
-  margin: 0 0 6px;
-  font-family: var(--pf-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--g-led);
-}
-.soonGroup[data-later] .soonLabel {
-  color: var(--g-ink-3);
-}
-.soon {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.soon li {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--g-hair);
-  font-size: 15px;
-  color: var(--g-ink);
-}
-/* What comes later is a list of names, three across. */
-.soonGroup[data-later] .soon {
+/* and a row of panels at the head of Make where there is no desk (a phone, a
+   small window): the page's light, where there is no stage to give one. */
+.band {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: 18px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 26px;
 }
-.soonGroup[data-later] .soon li {
-  font-size: 14px;
-  color: var(--g-ink-3);
-}
-/* A guide that is already here: the group is a link to its page. */
-.soonLink {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 0 -14px;
-  padding: 2px 14px;
-  border: 1px solid var(--g-hair);
-  border-radius: 12px;
-  color: inherit;
-  text-decoration: none;
-  transition:
-    border-color 0.2s,
-    background 0.2s;
-}
-.soonLink .soon {
-  flex: 1;
-  min-width: 0;
-}
-.soonLink .soon li:last-child {
-  border-bottom: 0;
-}
-.soonArrow {
-  font-size: 18px;
-  color: var(--g-led);
-  transition: transform 0.5s var(--g-out);
-}
-.soonLink:hover,
-.soonLink:focus-visible {
-  border-color: var(--g-led);
-  background: var(--g-led-wash);
-  text-decoration: none;
-}
-.soonLink:hover .soonArrow,
-.soonLink:focus-visible .soonArrow {
-  transform: translate3d(5px, 0, 0);
-}
-.nextUntil {
-  margin: 8px 0 12px;
-  font-size: 14.5px;
-  color: var(--g-ink-2);
-}
-.nextLinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.nextLink {
-  display: inline-flex;
-  gap: 6px;
-  padding: 10px 16px;
-  border-radius: 999px;
-  border: 1px solid var(--g-hair-2);
-  color: var(--g-ink);
-  text-decoration: none;
-  font-size: 14px;
-  transition:
-    border-color 0.3s,
-    background 0.3s,
-    transform 0.4s var(--g-out);
-}
-.nextLink span {
-  display: inline-block;
-  color: var(--g-ink-3);
-  transition:
-    transform 0.45s var(--g-out),
-    color 0.3s;
-}
-.nextLink:hover,
-.nextLink:focus-visible {
-  border-color: var(--g-led);
-  background: var(--g-led-wash);
-  text-decoration: none;
-}
-.nextLink:hover span,
-.nextLink:focus-visible span {
-  color: var(--g-led);
-  transform: translate3d(2px, -2px, 0);
-}
-/* A way on inside the site: its → goes on, not up and out like ↗. */
-.nextLink[data-in]:hover span,
-.nextLink[data-in]:focus-visible span {
-  transform: translate3d(2px, 0, 0);
-}
-.nextLink:active {
-  transform: scale(0.97);
-  transition-duration: 0.08s;
-}
-
-/* ── narrow screens: the stage on top, the story underneath ─────────────── */
-
-@media (max-width: 899px) {
-  .rail {
-    display: none;
-  }
-  .opening,
-  .next {
-    align-items: flex-end;
-    padding: 50vh 16px 48px;
-  }
-  .openingInner,
-  .nextInner {
-    width: 100%;
-  }
-  .openingInner,
-  .nextInner {
-    padding: 22px;
-    border-radius: 18px;
-    background: rgba(10, 9, 8, 0.78);
-    backdrop-filter: blur(12px);
-  }
-  .chapterHead {
-    min-height: 70vh;
-    justify-content: flex-end;
-    padding: 50vh 16px 40px;
-  }
-  .chapterHead > * {
-    text-shadow: 0 2px 20px rgba(0, 0, 0, 0.8);
-  }
-  .chapterHead > .chapterNum {
-    text-shadow: none;
-  }
-  .step {
-    min-height: 100vh;
-    align-items: flex-end;
-    justify-content: center;
-    padding: 50vh 16px 6vh;
-  }
-  .card {
-    width: 100%;
-    padding: 20px 20px 18px;
-    /* Over the stage here, not beside it: the DevKit's white cable hangs
-       down behind the card, and at 0.86 it was a pale bar through the words.
-       All but opaque, so there is nothing for the glass to blur: a phone is
-       spared the pass. */
-    background: rgba(18, 16, 14, 0.95);
-    backdrop-filter: none;
-  }
-  /* The panel is above the card here: its light comes down onto the top edge. */
-  .step[data-on="1"] .card {
-    box-shadow:
-      0 30px 80px rgba(0, 0, 0, 0.35),
-      0 -30px 80px -52px rgb(var(--g-led-rgb) / calc(0.08 + 0.28 * var(--g-lit)));
-  }
-  .card::before {
-    background: linear-gradient(186deg, rgb(var(--g-led-rgb) / 0.8), rgb(var(--g-led-rgb) / 0.2) 8%, rgb(var(--g-led-rgb) / 0) 30%);
-  }
-  .card::after {
-    background: radial-gradient(90% 46% at 50% 0%, rgb(var(--g-led-rgb) / 0.07), transparent 72%);
-  }
-  .stepTitle {
-    font-size: 24px;
-  }
-  .body {
-    font-size: 15px;
-    line-height: 1.6;
-  }
-  .extra {
-    margin-top: 14px;
-  }
-  .mockTall {
-    min-height: 112px;
-  }
-  .step[data-dwell] {
-    min-height: calc(var(--dwell, 1) * 100vh);
-    align-items: flex-end;
-  }
-  .step[data-dwell] .card {
-    top: auto;
-    bottom: 6vh;
-  }
-  .fanCard {
-    width: 110px;
-  }
-  /* The last card is the page's end: it can't scroll any lower, so it keeps
-     short to leave the board above it whole. */
-  .next {
-    padding-bottom: 24px;
-  }
-  .nextTitle {
-    font-size: 34px;
-  }
-  .nextLede {
-    margin-bottom: 16px;
-    font-size: 15px;
-  }
-  .soonGroup {
-    margin-bottom: 14px;
-  }
-  .soon li {
-    padding: 6px 0;
-    font-size: 14px;
-  }
-  .soonGroup[data-later] .soon li {
-    font-size: 13px;
-  }
-  .nextLink {
-    padding: 8px 13px;
-    font-size: 13px;
+@media (max-width: 560px) {
+  .band {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 18px;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .chapterNum {
-    transform: none;
-  }
-  .card,
-  .card::before,
-  .card::after,
-  .fanCard,
-  .railMarker,
-  .railMarker::after,
-  .action,
-  .action span,
-  .report,
-  .report span,
-  .nextLink,
-  .nextLink span,
-  .openingChapters a,
-  .openingChapters a::after,
-  .openingBack a span {
-    transition: none;
-  }
-  .step:not([data-seen]) .card > * {
-    opacity: 1;
-  }
-  .step[data-seen] .card > *,
-  .openingInner > *,
-  .openingChapters li {
-    animation: none;
-  }
-  .action:hover,
-  .action:focus-visible,
-  .action:hover span,
-  .report:hover span,
-  .nextLink:hover span,
-  .nextLink[data-in]:hover span,
-  .openingBack a:hover span {
-    transform: none;
-  }
-  .scrollLine {
-    animation: none;
-  }
-  .soonArrow {
-    transition: none;
-  }
-  .soonLink:hover .soonArrow {
-    transform: none;
-  }
-  .tourNote,
-  .tourNote[data-on="1"] {
-    transition: none;
-  }
-}
-
-/* ── the console tour: a tab per page over one live window ─────────────── */
-
+/* The console tour: a tab per page over one live window. */
 .tour {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
+  gap: 7px;
+  margin-bottom: 12px;
 }
 .tourTab {
-  padding: 7px 12px;
-  border: 1px solid var(--g-hair-2);
-  border-radius: 999px;
-  background: transparent;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #44413c;
+  border-radius: 8px;
   color: var(--g-ink-2);
-  font: 500 12.5px/1.2 var(--pf-sans);
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    border-color 0.2s,
-    color 0.2s;
+  font-size: 15px;
+  font-weight: 520;
+  line-height: 1.3;
 }
-.tourTab:hover:not([aria-pressed="true"]) {
-  border-color: var(--g-ink-3);
-  color: var(--g-ink);
-}
-.tourTab[aria-pressed="true"] {
-  border-color: var(--g-led);
+.tourTab:is(:hover, [aria-pressed="true"]) {
+  color: #ff936c;
   background: var(--g-led-wash);
-  color: var(--g-ink);
-}
-.tourTab:focus-visible {
-  outline: 2px solid var(--g-led);
-  outline-offset: 2px;
+  border-color: var(--g-led);
 }
 .tourNotes {
   display: grid;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 .tourNote {
   grid-area: 1 / 1;
-  margin: 0;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.5;
   color: var(--g-ink-2);
   opacity: 0;
@@ -1881,852 +732,46 @@
     opacity 0.25s ease 0.08s,
     visibility 0s;
 }
-
-/* ── the make page (/guide/make): a desk of windows, or no stage at all ──
-
-   On a screen big enough for the desk (desk/query.ts; the same query is in
-   desk/Desk.module.css — change all three together) the story is a column on
-   the right and the desk takes the rest: the real Pattern Lab and the
-   practice windows, which show what the cards say. The cards' screenshots
-   are for screens without the desk (.offDesk). Below it there is no stage:
-   one column of cards, screenshots in them. Play and Build are untouched. */
-
-@media (min-width: 1340px) and (min-height: 640px), (min-width: 1280px) and (min-height: 660px), (min-width: 1180px) and (min-height: 700px) {
-  .page[data-page="make"] {
-    /* The story's column; the desk is everything left of it. */
-    --desk-col: clamp(330px, 27vw, 410px);
-  }
-  .page[data-page="make"] .story {
-    width: calc(var(--desk-col) + 48px);
-    margin-left: auto;
-  }
-  .page[data-page="make"] .opening,
-  .page[data-page="make"] .next {
-    padding: 104px 24px 64px;
-  }
-  .page[data-page="make"] .openingInner,
-  .page[data-page="make"] .nextInner,
-  .page[data-page="make"] .card {
-    width: 100%;
-  }
-  .page[data-page="make"] .openingTitle {
-    font-size: clamp(46px, 4.4vw, 66px);
-  }
-  .page[data-page="make"] .openingLede {
-    font-size: 16px;
-  }
-  .page[data-page="make"] .chapterHead {
-    min-height: 72vh;
-    padding: 104px 24px 32px;
-  }
-  .page[data-page="make"] .chapterNum {
-    font-size: clamp(110px, 11vw, 170px);
-  }
-  .page[data-page="make"] .chapterTitle {
-    font-size: clamp(36px, 3.3vw, 50px);
-  }
-  .page[data-page="make"] .chapterLede {
-    font-size: 16px;
-  }
-  .page[data-page="make"] .step {
-    padding: 10vh 24px 8vh;
-  }
-  .page[data-page="make"] .card {
-    padding: 22px 22px 20px;
-  }
-  .page[data-page="make"] .stepTitle {
-    font-size: 23px;
-  }
-  .page[data-page="make"] .body {
-    font-size: 15px;
-    line-height: 1.6;
-  }
-  .page[data-page="make"] .offDesk {
-    display: none;
-  }
-}
-
-/* The desk on a short screen (a 1366 × 768 laptop's 640-odd px of page): the
-   longest Lab cards were a few px taller than the room under the top bar.
-   Their type sets a little closer, and a card sits a little lower in its
-   block, clear of the language switch. */
-@media (min-width: 1340px) and (min-height: 640px) and (max-height: 719.98px), (min-width: 1280px) and (min-height: 660px) and (max-height: 719.98px), (min-width: 1180px) and (min-height: 700px) and (max-height: 719.98px) {
-  .page[data-page="make"] .step {
-    padding: 13vh 24px 5vh;
-  }
-  .page[data-page="make"] .card {
-    padding: 18px 20px 16px;
-  }
-  .page[data-page="make"] .kicker {
-    margin-bottom: 9px;
-  }
-  .page[data-page="make"] .stepTitle {
-    margin-bottom: 9px;
-    font-size: 21.5px;
-  }
-  .page[data-page="make"] .body {
-    margin-bottom: 8px;
-    font-size: 14px;
-    line-height: 1.55;
-  }
-  .page[data-page="make"] .warn {
-    margin-top: 10px;
-    padding: 8px 11px;
-    font-size: 13.5px;
-    line-height: 1.5;
-  }
-  .page[data-page="make"] .note {
-    margin-top: 12px;
-    padding-top: 10px;
-    font-size: 15px;
-    line-height: 1.42;
-  }
-  .page[data-page="make"]:lang(ko) .note {
-    font-size: 14px;
-  }
-  .page[data-page="make"] .report {
-    margin-top: 11px;
-  }
-}
-
-/* The desk query's opposite, spelled out (a query list can't be negated as a whole). */
-@media (max-width: 1179.98px), (max-height: 639.98px), (max-width: 1279.98px) and (max-height: 699.98px), (max-width: 1339.98px) and (max-height: 659.98px) {
-  .page[data-page="make"] .story {
-    max-width: 640px;
-    margin: 0 auto;
-  }
-  .page[data-page="make"] .opening,
-  .page[data-page="make"] .next {
-    justify-content: center;
-    padding: 112px 24px 72px;
-  }
-  .page[data-page="make"] .openingInner,
-  .page[data-page="make"] .nextInner,
-  .page[data-page="make"] .card {
-    width: 100%;
-  }
-  .page[data-page="make"] .chapterHead {
-    min-height: 60vh;
-    align-items: flex-start;
-    text-align: left;
-    padding: 104px 24px 28px;
-  }
-  .page[data-page="make"] .step {
-    min-height: 90vh;
-    justify-content: center;
-    padding: 8vh 24px;
-  }
-}
-
-@media (max-width: 899px) {
-  .page[data-page="make"] .opening,
-  .page[data-page="make"] .next {
-    align-items: center;
-    padding: 88px 16px 40px;
-  }
-  .page[data-page="make"] .chapterHead {
-    min-height: 56vh;
-    justify-content: flex-end;
-    padding: 88px 16px 24px;
-  }
-  .page[data-page="make"] .step {
-    min-height: 88vh;
-    align-items: center;
-    padding: 6vh 16px;
-  }
-}
-
-/* ── Play on a short screen ───────────────────────────────────────────────
-   A laptop with 640–760 px of page: Play's tallest cards (the flasher's
-   screens, the console) ran from under the header to past the bottom. Their
-   type sets a little closer there; the flasher's screens and the console's
-   miniatures size themselves to the height (FlasherShots, ConsoleWindow). */
-@media (min-width: 900px) and (max-height: 759px) {
-  .page:is([data-page="play"], [data-page="audio"]) .step {
-    padding-top: 14vh;
-    padding-bottom: 6vh;
-  }
-  .page:is([data-page="play"], [data-page="audio"]) .card {
-    padding: 18px 24px 16px;
-  }
-  .page:is([data-page="play"], [data-page="audio"]) .kicker {
-    margin-bottom: 9px;
-  }
-  .page:is([data-page="play"], [data-page="audio"]) .stepTitle {
-    margin-bottom: 9px;
-    font-size: 23px;
-  }
-  .page:is([data-page="play"], [data-page="audio"]) .body {
-    margin-bottom: 8px;
-    font-size: 14.5px;
-    line-height: 1.58;
-  }
-  .page:is([data-page="play"], [data-page="audio"]) .warn {
-    margin-top: 10px;
-    padding: 8px 11px;
-    font-size: 13.5px;
-    line-height: 1.5;
-  }
-  .page:is([data-page="play"], [data-page="audio"]) .extra {
-    margin-top: 10px;
-  }
-  .page:is([data-page="play"], [data-page="audio"]) .note {
-    margin-top: 12px;
-    padding-top: 10px;
-    font-size: 15px;
-    line-height: 1.42;
-  }
-  .page:is([data-page="play"], [data-page="audio"]):lang(ko) .note {
-    font-size: 14px;
-  }
-  .page:is([data-page="play"], [data-page="audio"]) .report {
-    margin-top: 9px;
-  }
-}
-
-/* ── Play's closing in a laptop's window ──────────────────────────────────
-   The closing names two guides now, Make and Audio, and with the second it
-   was 660 px tall where it had been 570: under the end's 120 px above and
-   below it no longer stood in a window 720–800 px high, and scrolled to the
-   end its title was behind the chapter rail or off the top. Two things give
-   the height back. What is still to come is four names: they stand four
-   across, on one row, not three and one (a little closer together: at
-   900 px of window the longest, "Performance", is as wide as a quarter of
-   the column less the usual gaps). And where the section would be taller
-   than the window its padding closes up — more above than below, so the
-   title stops under the rail. */
 @media (min-width: 900px) {
-  .page[data-page="play"] .soonGroup[data-later] .soon {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    column-gap: 12px;
+  .tourNote {
+    font-size: 16px;
   }
-}
-@media (min-width: 900px) and (max-height: 859px) {
-  .page[data-page="play"] .next {
-    padding-top: 84px;
-    padding-bottom: 28px;
-  }
-}
-/* Shorter still (a 1366×768 laptop has a page of about 650): the end's own
-   type and spaces close up too. */
-@media (min-width: 900px) and (max-height: 699px) {
-  .page[data-page="play"] .next {
-    padding-top: 76px;
-    padding-bottom: 20px;
-  }
-  .page[data-page="play"] .nextTitle {
-    font-size: clamp(36px, 3.5vw, 48px);
-  }
-  .page[data-page="play"] .nextLede {
-    margin-bottom: 18px;
-  }
-  .page[data-page="play"] .soonGroup {
-    margin-bottom: 16px;
-  }
-}
-
-/* On a phone a chapter's title stands over the stage, and in Play that is
-   often the white case (02's knobs, close up): cream words on a white wall.
-   A dark ground rises behind them, as Build's does. */
-@media (max-width: 899px) {
-  .page:is([data-page="play"], [data-page="audio"]) .chapterHead {
-    position: relative;
-    background: linear-gradient(rgba(10, 9, 8, 0) 42%, rgba(10, 9, 8, 0.74) 68%, rgba(10, 9, 8, 0.82));
-  }
-  /* …and lets go below them, rather than stopping at a line. */
-  .page:is([data-page="play"], [data-page="audio"]) .chapterHead::after {
-    content: "";
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    height: 16vh;
-    pointer-events: none;
-    background: linear-gradient(rgba(10, 9, 8, 0.82), rgba(10, 9, 8, 0));
-  }
-}
-
-/* ── the Audio guide: chapters with no number ─────────────────────────────
-   One chapter comes first (the edition) and the other three are in no order
-   (pages.ts): no numeral in a chapter's head, none in the rail or in the
-   opening's list. What stands in for the order is said once: the opening
-   lists the first chapter by itself, the rail sets it apart with a hairline,
-   and each section's head says what it needs, with the way there. */
-
-/* The opening's list, in two groups under their labels. (The groups' own
-   lines come in one by one, as a list's do: the box itself does not.) */
-.openingGroups {
-  margin: 0 0 40px;
-  animation: none;
-}
-.openingGroup + .openingGroup {
-  margin-top: 16px;
-}
-.openingGroupLabel {
-  margin: 0 0 8px;
-  font-family: var(--pf-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--g-ink-3);
-  animation: lineIn 0.85s var(--g-out) backwards;
-  animation-delay: 400ms;
-}
-.openingGroups .openingChapters {
-  margin: 0;
-}
-/* The rest come in after the first, in their turn. */
-.openingGroup + .openingGroup .openingGroupLabel {
-  animation-delay: 470ms;
-}
-.openingGroup + .openingGroup .openingChapters li {
-  animation-delay: calc(490ms + var(--k, 0) * 50ms);
 }
 @media (prefers-reduced-motion: reduce) {
-  .openingGroupLabel {
-    animation: none;
-  }
-}
-/* The chapter that comes first has the row to itself, from edge to edge:
-   one name over the three it opens. */
-.openingGroups .openingChapters li:only-child {
-  grid-column: 1 / -1;
-}
-/* The live mapping exercise sits beside MIDI. */
-.page[data-page="audio"] .openingGroup + .openingGroup .openingChapters {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.page[data-page="audio"] .openingChapters a[href="#browser-4"] {
-  border-color: #9a553d;
-  background: #36241d;
-  color: #ff996f;
-  align-items: center;
-}
-/* A laptop's height: the opening has a sentence for a title and two lists
-   under it, and set as Play's is it ran off the first screen. It closes up
-   as Build's does, with Build's sizes — from a little taller a window than
-   Build's (860 px), because at the title's full size this opening is 770 px
-   and needs a window of 900 to stand in. */
-@media (min-width: 900px) and (max-height: 899px) {
-  .page[data-page="audio"] .opening {
-    padding-top: 92px;
-    padding-bottom: 40px;
-  }
-  .page[data-page="audio"] .openingTitle {
-    font-size: clamp(44px, 5vw, 76px);
-    margin-bottom: 18px;
-  }
-  .page[data-page="audio"] .openingLede {
-    margin-bottom: 24px;
-    font-size: 16px;
-  }
-  .page[data-page="audio"] .openingGroups {
-    margin-bottom: 34px;
-  }
-}
-/* A narrow phone: the English names are too long to stand two to a row
-   ("MIDI & your DAW" needs 151 px of pill, and half the card is 146 at
-   375 px), so there they stand one under the other. Korean's fit. */
-@media (max-width: 387px) {
-  .page[data-page="audio"]:lang(en) .openingGroup + .openingGroup .openingChapters {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-/* A phone has no rail: the opening's two lists are its only way around, and
-   under a sentence of seven lines the first of them began below the first
-   screen (Play's begins on it). There the sentence sets a size down and the
-   spaces over the lists close up, and the first chapter is on the first
-   screen again. */
-@media (max-width: 899px) {
-  .page[data-page="audio"] .openingKicker {
-    margin-bottom: 14px;
-  }
-  .page[data-page="audio"] .openingTitle {
-    margin-bottom: 16px;
-  }
-  .page[data-page="audio"] .openingLede {
-    margin-bottom: 20px;
-    font-size: 15.5px;
-    line-height: 1.55;
-  }
-  .page[data-page="audio"] .openingGroup + .openingGroup {
-    margin-top: 12px;
-  }
-  .page[data-page="audio"] .openingGroupLabel {
-    margin-bottom: 6px;
-  }
-}
-.railRule {
-  flex: none;
-  align-self: center;
-  width: 1px;
-  height: 14px;
-  margin: 0 4px;
-  background: var(--g-hair-2);
-}
-.page[data-page="audio"] .railItem {
-  white-space: nowrap;
-}
-.chapterNeeds {
-  --at: 520ms;
-  margin: 14px 0 0;
-  font-size: 13.5px;
-}
-.chapterNeeds a {
-  display: inline-flex;
-  gap: 8px;
-  color: var(--g-ink-3);
-  text-decoration: none;
-  border-bottom: 1px solid var(--g-hair-2);
-  padding-bottom: 2px;
-  transition:
-    color 0.2s,
-    border-color 0.2s;
-}
-.chapterNeeds a:hover,
-.chapterNeeds a:focus-visible {
-  color: var(--g-ink);
-  border-color: var(--g-led);
-}
-
-/* ── Audio's cards ────────────────────────────────────────────────────────
-   Nearly every Audio card holds a capture, or the editor, and the words that
-   go with it: set as a card is elsewhere its fullest (the editor, the rtpMIDI
-   session) are 850–890 px tall, and half of them are taller than a laptop's
-   page. So they set closer, with the sizes Play's cards take on a short
-   screen (above), from a taller window than Play's: under about 980 px of
-   page, where the fullest no longer fits under the header. The frames and
-   the editor's miniature size themselves (AudioShots, EditorWindow). */
-@media (min-width: 900px) and (max-height: 979px) {
-  .page[data-page="audio"] .card {
-    padding: 18px 24px 16px;
-  }
-  .page[data-page="audio"] .kicker {
-    margin-bottom: 9px;
-  }
-  .page[data-page="audio"] .stepTitle {
-    margin-bottom: 9px;
-    font-size: 23px;
-  }
-  .page[data-page="audio"] .body {
-    margin-bottom: 8px;
-    font-size: 14.5px;
-    line-height: 1.58;
-  }
-  .page[data-page="audio"] .warn {
-    margin-top: 10px;
-    padding: 8px 11px;
-    font-size: 13.5px;
-    line-height: 1.5;
-  }
-  .page[data-page="audio"] .extra {
-    margin-top: 10px;
-  }
-  .page[data-page="audio"] .note {
-    margin-top: 12px;
-    padding-top: 10px;
-    font-size: 15px;
-    line-height: 1.42;
-  }
-  .page[data-page="audio"]:lang(ko) .note {
-    font-size: 14px;
-  }
-  .page[data-page="audio"] .report {
-    margin-top: 9px;
-  }
-}
-/* A card that holds while its block passes (.step[data-dwell]) stops where a
-   card 500 px tall would stand in the middle of the screen. Audio's three
-   are 650–800 px: stopped there, the foot of the card — the editor itself,
-   the row that steps through the rtpMIDI screens — was below the screen for
-   as long as it held. They stop under the header instead. */
-@media (min-width: 900px) {
-  .page[data-page="audio"] .step[data-dwell] .card {
-    top: max(72px, calc(50vh - 440px));
-  }
-}
-/* A phone, the editor's step. The card comes up from under the board, and in
-   the page's order — three paragraphs, then the editor — the editor was a
-   screen below the card's top: by the time it was in view the card had
-   covered the board it drives, and closing the opened window left the reader
-   there. So on a phone the editor stands right under the step's title and
-   the words come after it: as the card comes up, the board (the top third of
-   the screen) and the editor moving it are on one screen, and they are again
-   when the window is closed. Reading on covers the board, as every card does
-   here; dragging a box while watching the knob is a wide screen's.
-   (The screen's order only: the page's, and a screen reader's, is still
-   title, words, editor. EditorWindow marks its figure [data-editor-window].) */
-@media (max-width: 899px) {
-  .page[data-page="audio"] .card:has(> [data-editor-window]) {
-    display: flex;
-    flex-direction: column;
-  }
-  .page[data-page="audio"] .card:has(> [data-editor-window]) > :is(.kicker, .stepTitle) {
-    order: -2;
-  }
-  .page[data-page="audio"] .card > [data-editor-window] {
-    order: -1;
-    /* It arrives with the first paragraph, not after the last. */
-    --n: 2;
-    margin: 4px 0 16px;
-  }
-  /* A column's items take its width: the link at the card's foot keeps to its words. */
-  .page[data-page="audio"] .card:has(> [data-editor-window]) > .report {
-    align-self: flex-start;
+  .seq li,
+  .tourNote,
+  .tourNote[data-on="1"] {
+    transition: none;
   }
 }
 
-/* The reader keeps the device in sight while a thumb scrolls a long card.
-   With no desk on Make, the example and its caption share the whole page. */
-@media (min-width: 900px) {
-  .story :is([id], a, button, summary, [tabindex]) {
-    scroll-margin-top: 76px;
-  }
-  .page[data-page="play"] .step[data-dwell] .card {
-    top: max(76px, calc(50vh - 375px));
-  }
-}
-.world:has(.page[data-paged]) {
-  min-height: 100dvh;
-}
-.page[data-paged] {
-  --bar: 54px;
-  --pad: clamp(16px, 5vw, 28px);
-  --foot: calc(80px + env(safe-area-inset-bottom));
-  --view: clamp(146px, 34dvh, 480px);
-  display: grid;
-  grid-template-areas: "." "stage" "place" "reader" "foot";
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: var(--bar) var(--view) 40px minmax(0, 1fr) var(--foot);
-  min-height: 0;
-  height: 100dvh;
-  overflow: clip;
-  background: #10100f;
-}
-.page[data-paged][data-opening] {
-  --view: clamp(142px, 100dvh - 544px, 436px);
-}
-.page[data-paged][data-page="audio"][data-opening] {
-  --view: clamp(122px, 100dvh - 595px, 420px);
-}
-/* A quick tap must land on the same link when the phone reader takes
-   over from the full story between pointerdown and pointerup. */
-@media (max-width: 899px) and (scripting: enabled) {
-  .page[data-page="make"]:not([data-paged]) .openingInner > nav,
-  .page[data-page="audio"]:not([data-paged]) .openingGroups {
-    visibility: hidden;
-  }
-}
-.page[data-paged][data-page="make"] {
-  --view: 0px;
-}
-.page[data-paged] [data-guide-stage] {
-  grid-area: stage;
-  pointer-events: none;
-}
-.location {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  grid-area: place;
-  z-index: 2;
-  color: var(--g-ink-2);
-  padding-inline: var(--pad);
-  background: #10100f;
-  border-block: 1px solid var(--g-hair);
-  font-size: 14px;
-  font-weight: 560;
-}
-.location span:first-child {
-  color: var(--g-led-fixed);
-}
-.location strong {
-  border-left: 1px solid var(--g-hair-2);
-  padding-left: 10px;
-  font-weight: 550;
-}
-.location strong + span {
-  margin-left: auto;
-  font: 14px var(--g-num);
-}
-.spokenTitle {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.page[data-paged][data-page] .story {
-  grid-area: reader;
-  min-height: 0;
-  min-width: 0;
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scroll-padding-block: 10px;
-  background: #171614;
-  pointer-events: auto;
-}
-.page[data-paged] [data-scene][hidden],
-.page[data-paged] .scene > [hidden] {
-  display: none;
-}
-.page[data-paged][data-page] :is(.opening, .next, .step, .chapterHead):not([hidden]) {
-  padding: 0;
-  width: 100%;
-  min-height: 0;
-  max-width: 650px;
-  margin: 0 auto;
-  display: block;
-}
-.page[data-paged][data-page] :is(.openingInner, .nextInner, .step .card, .chapterHead:not([hidden])) {
-  position: static;
-  width: 100%;
-  box-shadow: none;
-  border: none;
-  border-radius: 0;
-  background: none;
-  backdrop-filter: none;
-  padding: 18px var(--pad) 32px;
-  text-align: left;
-  transform: none;
-}
-.page[data-paged] .step .card::before,
-.page[data-paged] .step .card::after,
-.page[data-paged] .openingKicker {
-  display: none;
-}
-.page[data-paged] .step[data-seen] .card > *,
-.page[data-paged] .openingInner > *,
-.page[data-paged] .openingChapters li {
-  animation: none;
-}
-.page[data-paged] .openingTitle,
-.page[data-paged] .chapterTitle,
-.page[data-paged] .nextTitle {
-  max-width: none;
-  font-size: clamp(28px, 8vw, 42px);
-  line-height: 1.12;
-  margin: 0 0 12px;
-  text-align: left;
-}
-.page[data-paged] .chapterHead .chapterNum {
-  font-size: 54px;
-  transform: none;
-  margin-bottom: 18px;
-}
-.page[data-paged] .openingLede,
-.page[data-paged] .chapterLede,
-.page[data-paged] .nextLede {
-  max-width: none;
-  font-size: 16px;
-  line-height: 1.5;
-  margin: 0 0 16px;
-}
-.page[data-paged] :is(.openingGroups,.openingChapters) {
-  margin: 0;
-}
-.page[data-paged] .openingGroup + .openingGroup {
-  margin-top: 10px;
-}
-.page[data-paged] .openingChapters {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0,1fr));
-  gap: 7px;
-}
-.page[data-paged] .openingGroups .openingChapters li:only-child {
-  grid-column: 1/-1;
-}
-.page[data-paged] .openingChapters a {
-  min-height: 46px;
-  font-size: 15px;
-  padding: 8px 10px;
-  line-height: 1.25;
-  border: 1px solid #45433f;
-  border-radius: 8px;
-  background: #1e1d1b;
-}
-.page[data-paged] .openingGroupLabel {
-  margin-bottom: 5px;
-  font-size: 13px;
-  letter-spacing: 0.02em;
-  color: var(--g-ink-2);
-}
-.page[data-paged] .stepTitle {
-  font-size: clamp(22px, 6vw, 29px);
-  margin-bottom: 12px;
-}
-.page[data-paged] .warn {
-  padding: 10px 12px;
-  border-radius: 7px;
-  color: #ffd5ae;
-  background: #36261a;
-  border: none;
-  font-size: 15px;
-  line-height: 1.45;
-  margin: 0 0 14px;
-}
-.page[data-paged] .report {
-  min-height: 44px;
-}
-.page[data-paged] .body {
-  font-size: 16px;
-  line-height: 1.57;
-}
-@media (max-height: 670px) {
-  .page[data-paged] {
-    --pad: 14px;
-    --bar: 46px;
-    --foot: calc(64px + env(safe-area-inset-bottom));
-  }
-  .page[data-paged] .step .card {
-    padding-top: 10px;
-  }
-}
-@media (min-width: 460px) and (max-height: 540px) {
-  .world:not([data-failed]) .page[data-paged]:not([data-page="make"]) {
-    grid-template-areas: ". ." "stage place" "stage reader" "stage foot";
-    grid-template-columns: minmax(0,1fr) clamp(320px, 57vw, 430px);
-    grid-template-rows: var(--bar) 32px minmax(0, 1fr) var(--foot);
-  }
-}
-
-/* Keep the warning beside the pins in a short landscape viewport. */
-@media (min-width: 460px) and (max-height: 420px) {
-  .page[data-paged][data-page="audio"] .step:has(.warn) .kicker {
-    letter-spacing: 0.04em;
-    margin-bottom: 5px;
-  }
-  .page[data-paged][data-page="audio"] .step:has(.warn) .steps {
+/* Make's screenshots, and the band over its opening, are for a window with no
+   room for the desk (desk/query.ts has the same query; Desk.module.css and
+   build/BuildGuide.module.css too: change them all together). */
+@media (min-width: 1180px) and (min-height: 640px) {
+  .offDesk {
     display: none;
   }
-  .page[data-paged][data-page="audio"] .step:has(.warn) .stepTitle {
-    font-size: 20px;
-    line-height: 1.12;
-    margin-bottom: 7px;
-  }
-  .page[data-paged][data-page="audio"] .warn {
-    line-height: 1.36;
-    padding: 7px 10px;
-  }
-}
-@media (max-width: 459px) and (max-height: 420px) {
-  .world .page[data-paged][data-page]:not([data-page="make"]) {
-    --view: clamp(82px, 28dvh, 116px);
-  }
-}
-.world[data-failed] .page[data-paged][data-page] {
-  --view: 0px;
-}
-@media (min-width: 900px) {
-  .world[data-failed] .page:is([data-page="play"], [data-page="audio"]) :is(.opening, .step, .next) {
-    justify-content: center;
-  }
-  .world[data-failed] .page:is([data-page="play"], [data-page="audio"]) .chapterHead {
-    align-items: center;
-    text-align: center;
-  }
 }
 
-/* Keep the instructions in view while the reader follows the flasher. */
-@media (min-width: 1180px) {
-  .page[data-page="play"] .step:is([data-extra="flashButton"], [data-extra="wifiShots"]) .card {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    width: min(760px, 51vw);
-    column-gap: 22px;
-  }
-  .page[data-page="play"] .step:is([data-extra="flashButton"], [data-extra="wifiShots"]) .card > * {
-    grid-column: 1;
-  }
-  .page[data-page="play"] .step:is([data-extra="flashButton"], [data-extra="wifiShots"]) .card > .extra {
-    margin-top: 0;
-    grid-column: 2;
-    grid-row: 1 / span 10;
-  }
-}
-
-/* The controls are the four knobs on the simulated board. */
+/* The controls are the four knobs on the simulated board: no board, no
+   controls, and nothing that says to turn them. */
 .world[data-failed] [data-play-pad],
 .world[data-failed] [data-model-help],
-.world[data-failed] .page[data-page="play"] .openingLede,
 .world:not([data-failed]) [data-model-offline] {
   display: none;
 }
-@media (min-width: 900px) {
-  .page[data-page="play"] .openingTitle {
-    font-size: clamp(58px, 5.7vw, 90px);
-    margin-bottom: 15px;
-  }
-  .page[data-page="play"] .openingLede {
-    margin-bottom: 16px;
-  }
-  .page[data-page="play"] .openingChapters {
-    margin-top: 14px;
-  }
-  .page[data-page="play"] .openingBack {
+
+/* Without scripts there is no board either, no desk, and nothing to play the
+   patterns over Make's first words. */
+@media (scripting: none) {
+  .world [data-play-pad],
+  .world [data-model-help],
+  .band {
     display: none;
   }
-  .page[data-page="play"] .scrollCue {
-    margin-top: 14px;
-  }
-}
-.page[data-page="play"][data-paged][data-opening] {
-  --view: clamp(140px, 100dvh - 621px, 412px);
-}
-.page[data-page="play"][data-paged] .openingLede {
-  margin-bottom: 8px;
-}
-.page[data-page="play"][data-paged] .opening .openingInner {
-  padding-block: 13px 10px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .world :global(.guide-knob-tag) {
-    transition: none;
-  }
-}
-
-/* Never fade the card that holds keyboard focus, even before it has
-   crossed the middle of the screen. */
-.page .step:focus-within .card,
-.page .step:focus-within .card > * {
-  opacity: 1;
-  transform: none;
-  transition: none;
-  animation: none;
-}
-.page :is(.stepTitle, .chapterTitle, .openingTitle, .nextTitle):focus-visible {
-  outline: 2px solid #fff6e7;
-  outline-offset: 4px;
-}
-.page[data-paged][data-page] .chapterHead > .chapterNum {
-  width: fit-content;
-  max-width: 100%;
-}
-.page[data-paged] .chapterNum::before {
-  inset-inline: 0;
-}
-.page[data-paged] .chapterHead::after {
-  display: none;
-}
-.page[data-paged][data-page] .story:focus-visible {
-  outline: 2px solid #fff6e7;
-  outline-offset: -3px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .page .step[data-on="0"] .card {
-    opacity: 1;
-    transform: none;
-  }
-  .railItem,
-  .railNum,
-  .seq li,
-  .kickerDot,
-  .steps i {
-    transition: none;
+  .world:not([data-failed]) [data-model-offline],
+  .offDesk {
+    display: block;
   }
 }

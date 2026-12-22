@@ -24,7 +24,7 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  /* At its end, the wheel stops here: it doesn't scroll the story (and the step) under the reader. */
+  /* At its end, the wheel stops here. */
   overscroll-behavior: contain;
   padding: 14px 14px 8px;
   scrollbar-width: thin;

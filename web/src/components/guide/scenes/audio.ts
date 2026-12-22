@@ -10,7 +10,7 @@ import type { DemoAction, SceneDef, Step } from "../scenes";
 //                      install's check on; the Director returns the board to
 //                      the core firmware on any step that does not say it.
 //   lanes: "editor"    the knob values follow the extension's editor in the
-//                      step's card (EditorWindow) — the one step that has it.
+//                      step (EditorWindow) — the one step that has it.
 //
 // The pack is Origin throughout: a step edge from Origin to Basics is the
 // "install complete" flash (stage/Fx.tsx), and nothing is installed here.
@@ -28,7 +28,7 @@ const bench: Pick<Step, "power" | "pack" | "mode" | "esp"> = { power: false, pac
 // Hold K2: the NETWORK screen with the edition's two rows. K3 turns the AUD
 // row off and on again — left off, right on — and K2 closes the screen. The
 // screen closes itself after eight idle seconds, so the loop opens it again
-// for as long as the card is read (Play's hold-K2 step does the same). Each
+// for as long as the step is read (Play's hold-K2 step does the same). Each
 // loop ends with AUD on, where the edition starts.
 const holdK2: DemoAction[] = [
   { at: 0, mode: "run" },
@@ -52,7 +52,7 @@ export const AUDIO_SCENES: SceneDef[] = [
     steps: [
       // 0 — an edition: the same board, more firmware
       { ...core, view: "hero", mode: "run" },
-      // 1 — Install to my panel (the card links the shelf): over Wi-Fi, the board still on the core firmware
+      // 1 — Install to my panel (the step links the shelf): over Wi-Fi, the board still on the core firmware
       { ...core, view: "wide", mode: "run", wifi: "device" },
       // 2 — hold K2: the OSC and AUD rows; K3 switches AUD
       { ...audio, view: "screenKnobs", mode: "run", focus: 1, demo: holdK2, period: HOLD_K2_PERIOD },
@@ -68,18 +68,18 @@ export const AUDIO_SCENES: SceneDef[] = [
       // 2 — not Live: "Aud off" is the AUD row on hold K2
       { ...audio, view: "screenKnobs", mode: "run", focus: 1, demo: holdK2, period: HOLD_K2_PERIOD },
       // 3 — the editor drives the four values; a hand on a knob has it for five seconds
-      { ...audio, view: "screenKnobs", mode: "run", labels: true, lanes: "editor", dwell: 1.6 },
+      { ...audio, view: "screenKnobs", mode: "run", labels: true, lanes: "editor" },
     ],
   },
   {
     id: "mic",
     steps: [
       // 0 — the part; the board from behind, where it will go
-      { ...audio, view: "back", mode: "run" },
-      // 1 — the ESP32 comes out, at its own pace once the card is up (micLiftStep)
+      { ...audio, view: "backShut", mode: "run" },
+      // 1 — the ESP32 comes out, at its own pace (micLiftStep)
       { ...bench, view: "esp", espTags: [] },
       // 2 — five leads, four places, on the module's top side
-      { ...bench, view: "espMic", espTags: [], dwell: 1.4 },
+      { ...bench, view: "espMic", espTags: [] },
       // 3 — the right port (UART) stays empty: it shares TX and RX with the microphone.
       // UART gets its own warning under the port (stage/MicLabels).
       { ...bench, view: "espPorts", espTags: ["usb"] },
@@ -95,13 +95,13 @@ export const AUDIO_SCENES: SceneDef[] = [
     id: "midi",
     steps: [
       // 0 — a network MIDI session: the board on the same Wi-Fi
-      { ...audio, view: "wide", mode: "run", wifi: "device", dwell: 1.4 },
+      { ...audio, view: "wide", mode: "run", wifi: "device" },
       // 1 — Live: tick Remote, then map a knob — Ctrl-M, click, turn
       { ...audio, view: "knobs", mode: "run", labels: true, focus: 0 },
       // 2 — channel 1 and the numbers: K1–K4, by name
       { ...audio, view: "knobs", mode: "run", labels: true },
       // 3 — the console's MIDI page
-      { ...audio, view: "front", mode: "run", wifi: "device" },
+      { ...audio, view: "wide", mode: "run", wifi: "device" },
       // 4 — Use this computer: the board calls the session itself
       { ...audio, view: "wide", mode: "run", wifi: "device" },
     ],
@@ -114,11 +114,11 @@ export const AUDIO_SCENES: SceneDef[] = [
 
 // The microphone section takes the ESP32 out once and puts it back once, and
 // the stage plays those two as Play plays its own (stage/Device.tsx
-// choreoSpeed, stage/GuideCanvas.tsx CameraRig): the lift at its own pace
-// once the step's card is on screen, the way back watched from behind until
-// the board is whole and the panel comes on.
+// choreoSpeed, stage/GuideCanvas.tsx CameraRig): the lift at its own pace,
+// the way back watched from behind until the board is whole and the panel
+// comes on.
 
-/** "Lift it out.": mic, step 1. */
+/** "Lift out the ESP32.": mic, step 1. */
 export function micLiftStep(page: string, scene: string, step: number) {
   return page === "audio" && scene === "mic" && step === 1;
 }

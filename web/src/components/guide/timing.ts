@@ -1,6 +1,6 @@
 // Clocks and hand-offs shared between the page and the stage.
 //
-// The BOOT/RST sequence is drawn twice: as three chips in the card
+// The BOOT/RST sequence is drawn twice: as three chips in the step
 // (Extras.tsx, BootSeq) and as the buttons, rings and tags on the 3D DevKit
 // (stage/KitFx.tsx). Both read the same loop off the same clock,
 // performance.now() modulo the period, so they can't drift apart.

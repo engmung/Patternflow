@@ -1,28 +1,5 @@
 .route {
-  margin-top: 22px;
-  text-align: left;
-}
-.route p,
-.list legend {
-  font-size: 14px;
-  font-weight: 550;
-  color: var(--g-ink-2);
-  padding: 0 0 7px;
-  margin: 0;
-}
-.route a,
-.list label {
-  display: flex;
-  align-items: center;
-  min-height: 46px;
-  gap: 12px;
-  padding-block: 10px;
-  border-top: 1px solid var(--g-hair-2);
-  color: var(--g-ink);
-  font-size: 15px;
-  text-decoration: none;
-  line-height: 1.5;
-  cursor: pointer;
+  margin-top: 8px;
 }
 .route code {
   min-width: 2.4em;
@@ -33,22 +10,16 @@
   color: #ff946e;
   background: #36261d;
 }
-.route a span {
-  margin-left: auto;
-  color: var(--g-ink-2);
-}
-.route a:hover,
-.route a:hover span {
-  color: #ff946e;
-}
 .list {
-  margin: 15px 0;
-  padding: 0;
   min-width: 0;
-  border: 0;
+  margin-top: 18px;
 }
 .list legend {
   width: 100%;
+  padding-bottom: 8px;
+  font-size: 15px;
+  font-weight: 550;
+  color: var(--g-ink-2);
 }
 .list legend span {
   float: right;
@@ -56,14 +27,20 @@
   color: #ff946e;
 }
 .list label {
-  align-items: flex-start;
-  padding-inline: 5px;
+  display: flex;
+  gap: 12px;
+  padding: 11px 5px;
+  border-top: 1px solid var(--g-hair-2);
+  color: #dedad1;
+  font-size: 17px;
+  line-height: 1.55;
+  cursor: pointer;
 }
 .list input {
   flex: none;
   width: 20px;
   height: 20px;
-  margin: 2px 0 0;
+  margin-top: 3px;
   accent-color: var(--g-led-fixed);
   cursor: pointer;
 }
@@ -72,20 +49,4 @@
 }
 .list label:focus-within {
   outline: 2px solid var(--g-led-fixed);
-}
-.open {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 6px;
-  font-size: 15px;
-  color: #ff946e;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-@media (max-width: 899px) {
-  .list label {
-    font-size: 16px;
-  }
 }

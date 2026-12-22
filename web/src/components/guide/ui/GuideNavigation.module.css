@@ -7,13 +7,13 @@
   color: var(--g-ink);
   font-family: var(--pf-sans);
 }
-.bar:not([data-guide="build"]) {
+/* The hub scrolls under its bar. A guide's bar is a row of its screen. */
+.bar[data-guide="hub"] {
   position: fixed;
   inset: 0 0 auto;
   height: 68px;
   z-index: 20;
 }
-.bar button,
 .controls button,
 .sheet button {
   color: inherit;
@@ -21,19 +21,6 @@
   cursor: pointer;
   background: transparent;
 }
-.bar > button {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 15px;
-  color: var(--g-ink-2);
-  min-height: 44px;
-}
-.bar > button + a {
-  margin-left: 0;
-}
-.bar button:hover,
 .sheet a:hover,
 .sheet a[aria-current] {
   color: #ff936c;
@@ -84,32 +71,17 @@
     padding-block: 5px calc(5px + env(safe-area-inset-bottom));
   }
 }
-.bar > nav {
-  margin-left: auto;
-}
-.bar > nav a {
-  min-height: 32px;
-}
 @media (min-width: 900px) and (max-width: 1120px) {
   .bar[data-guide] {
     padding-inline: 16px;
     gap: 12px;
   }
-  .bar > nav a {
-    padding-inline: 7px;
-  }
-  .bar > nav + button {
-    font-size: 0;
-    gap: 0;
-    padding: 8px;
-  }
 }
 @media (max-width: 899px) {
-  .bar:not([data-guide="build"]) {
-    height: var(--bar, 54px);
-    padding-inline: var(--pad, 16px);
+  .bar[data-guide="hub"] {
+    height: 54px;
+    padding-inline: 16px;
   }
-  .bar > button { display: none; }
 }
 @media (max-width: 375px), (max-height: 540px) {
   .controls a small {
@@ -121,18 +93,6 @@
 .sheet h3 a svg {
   flex: none;
   white-space: nowrap;
-}
-.bar[data-guide] > button + a {
-  margin-left: 0;
-}
-.bar[data-guide] > nav {
-  margin-inline: auto;
-}
-.bar[data-guide] > nav + button {
-  margin-left: 0;
-}
-.bar[data-guide] > nav a {
-  min-height: 36px;
 }
 
 /* The short name alone can mean two different steps. Show the action
@@ -177,7 +137,7 @@
 }
 .sheet [href]:focus-visible,
 .sheet button:focus-visible,
-.bar :is(a, button):focus-visible,
+.bar a:focus-visible,
 .controls :is(a, button):focus-visible {
   outline: 2px solid #fff6e7;
   outline-offset: 2px;

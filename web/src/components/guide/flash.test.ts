@@ -13,14 +13,12 @@ const langs = ["en", "ko"] as const;
 const flash = SCENES.find((s) => s.id === "flash")!.steps as Step[];
 
 describe("Play 01 Flash", () => {
-  it("puts download mode before the flasher, and the flasher's button on the Wi-Fi card too", () => {
+  it("puts download mode before the flasher, and the flasher's button on the Wi-Fi step too", () => {
     for (const lang of langs) {
       expect(COPY[lang].flash.steps.map((s) => s.extra ?? null)).toEqual([null, null, null, "bootSeq", "flashButton", "wifiShots", null, null]);
     }
     expect(flash.findIndex((s) => s.bootSeq)).toBe(3);
     expect(flash.findIndex((s) => s.flashing)).toBe(4);
-    // BOOT and RST loop on the stage: the step has room to watch them.
-    expect(flash[3].dwell).toBeGreaterThan(1);
     expect(COPY.en.flash.steps[3].title).toBe("Hold BOOT, tap RST, let go.");
   });
 

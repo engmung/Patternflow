@@ -21,7 +21,7 @@ import { BUILD_MODELS, DEVICE_MODELS, DRACO_FILES } from "../stage/files";
 // the camera and the loaded models carry over.
 //
 //   <div .world data-screen data-leaving data-going data-foot data-cut>
-//     <div .stage>   the room's glow · the canvas (world/WorldStage) · grain
+//     <div .stage>   the hub's glow · the canvas (world/WorldStage) · its grain
 //     {children}     the page: GuideHub or GuideExperience
 //
 // What is here and what is the page's:
@@ -40,16 +40,16 @@ import { BUILD_MODELS, DEVICE_MODELS, DRACO_FILES } from "../stage/files";
 const WorldStage = dynamic(() => import("./WorldStage"), { ssr: false });
 
 // A browser that cannot give the stage a WebGL 2 context (turned off, an old
-// machine, a blocked GPU) gets the guide without it: the words, the cards and
-// the pictures are all there. Asked (lib/webgl) before the stage's chunk is;
+// machine, a blocked GPU) gets the guide without it: the words and the
+// pictures are all there. Asked (lib/webgl) before the stage's chunk is;
 // the stage used to be loaded regardless, throw as it made its renderer, and
 // leave the page waiting on a canvas that would never draw.
 
 /**
  * The stage is the guide's picture, not the guide. If it throws as it is
  * made or drawn — the context refused after all, a model that did not arrive
- * — it is taken off and the page stays whole: the words, the cards and the
- * figures never depended on it. (Uncaught, the error went up to the site's
+ * — it is taken off and the page stays whole: the words and the figures
+ * never depended on it. (Uncaught, the error went up to the site's
  * error screen and took the page with it.) Whoever waits for the stage is
  * told, as where there is no WebGL at all.
  */
@@ -90,14 +90,18 @@ function World({ screen, children }: { screen: GuideScreen; children: ReactNode 
   const slotLang = useGuideStore((s) => s.entered && stageSlot(s) ? s.lang : null);
   const canvas = useRef<HTMLDivElement>(null);
 
-  // Build and the phone layouts of Play and Audio leave a rectangle for
-  // the device. The reader can scroll the words without moving the canvas.
+  // Build, Play and Audio leave a rectangle for the device. The reader can
+  // scroll the words without moving the canvas. The hub gives it the whole
+  // window, and on the way to Make the device fades where it stood.
   useLayoutEffect(() => {
-    if (screen !== page || !slotLang) return;
     const box = canvas.current;
     const world = box?.closest("[data-guide-world]");
-    if (!box || !world) return;
-    const selector = page === "build" ? "[data-build-stage]" : "[data-guide-stage]";
+    if (screen !== page || !box || !world) return;
+    if (!slotLang) {
+      if (page === "hub") Object.assign(box.style, { left: "", top: "", width: "", height: "" });
+      return;
+    }
+    const selector = "[data-guide-stage]";
     let slot = world.querySelector<HTMLElement>(selector);
     const fit = () => {
       if (!slot) return;
@@ -109,11 +113,6 @@ function World({ screen, children }: { screen: GuideScreen; children: ReactNode 
         width: `${width}px`,
         height: `${height}px`,
       });
-      const counter = world.querySelector<HTMLElement>("[data-preloader]");
-      counter?.style.setProperty("--at-x", `${left + width / 2}px`);
-      counter?.style.setProperty("--at-y", `${top + height / 2}px`);
-      counter?.style.setProperty("--slot-width", `${width}px`);
-      counter?.style.setProperty("--slot-height", `${height}px`);
     };
     const size = new ResizeObserver(fit);
     const expanded = new MutationObserver(fit);
@@ -123,7 +122,7 @@ function World({ screen, children }: { screen: GuideScreen; children: ReactNode 
       expanded.observe(slot, { attributes: true, attributeFilter: ["data-expanded"] });
       fit();
     };
-    // On a direct visit the phone layout can mount after the world.
+    // On a direct visit the page can mount after the world.
     const pending = new MutationObserver(() => {
       slot = world.querySelector<HTMLElement>(selector);
       if (slot) {
@@ -145,12 +144,6 @@ function World({ screen, children }: { screen: GuideScreen; children: ReactNode 
       pending.disconnect();
       expanded.disconnect();
       size.disconnect();
-      Object.assign(box.style, { left: "", top: "", width: "", height: "" });
-      const counter = world.querySelector<HTMLElement>("[data-preloader]");
-      counter?.style.removeProperty("--at-x");
-      counter?.style.removeProperty("--at-y");
-      counter?.style.removeProperty("--slot-width");
-      counter?.style.removeProperty("--slot-height");
     };
   }, [screen, page, slotLang]);
 
@@ -237,7 +230,6 @@ function World({ screen, children }: { screen: GuideScreen; children: ReactNode 
       data-cut={cut !== cutShown ? "1" : undefined}
     >
       <div className={styles.stage} aria-hidden="true" style={hubTop > 0 ? ({ "--hub-top": `${hubTop}px` } as CSSProperties) : undefined}>
-        <div className={styles.stageGlow} />
         <div className={styles.hubGlow} />
         <div ref={canvas} className={styles.canvasBox}>
           {staged && !failed && (

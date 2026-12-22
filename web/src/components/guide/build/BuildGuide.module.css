@@ -1,5 +1,6 @@
-/* The canvas belongs to GuideWorld, at z-index 1. Only the controls and
-   text sit above it. The bench stays put while a parts list scrolls. */
+/* The four guides' screen (ui/GuideShell). The canvas belongs to GuideWorld,
+   at z-index 1. Only the controls and text sit above it. The bench stays put
+   while a parts list scrolls. */
 .guide {
   --paper: #171614;
   --edge: #36332f;
@@ -26,7 +27,7 @@
 .guide[data-opening="true"] {
   --view: clamp(150px, 100dvh - var(--bar) - var(--foot) - 405px, 450px);
 }
-.guide button {
+:where(.guide) button {
   appearance: none;
   border: none;
   background: none;
@@ -34,7 +35,7 @@
   color: inherit;
   cursor: pointer;
 }
-.guide a:hover {
+:where(.guide) a:hover {
   text-decoration: none;
 }
 .guide :where(a, button, summary) {
@@ -169,9 +170,31 @@
 }
 @media (scripting: none) {
   .guide .viewer,
-  .guide .chapters,
-  .guide .controls {
+  .guide .controls,
+  .guide > .chapters,
+  .guide[data-page="build"] .chapters {
     display: none;
+  }
+  .guide:has(.stop) {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+  .guide .reading:has(.stop) {
+    container-type: normal;
+    overflow: visible;
+  }
+  .guide .reading > div:has(.stop) {
+    max-width: 760px;
+    margin-inline: auto;
+  }
+  .guide .stop[data-on] {
+    display: block;
+  }
+  .guide .stop + .stop,
+  .guide [data-scene],
+  .guide [data-scene] + .stop {
+    margin-top: 56px;
   }
   .noScript {
     display: grid;
@@ -267,6 +290,9 @@
   min-height: 0;
 }
 .reading {
+  /* What is only for a screen reader is placed absolutely: it stays in here,
+     and does not make the page itself scroll. */
+  position: relative;
   container-type: size;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -281,14 +307,15 @@
 .reading > div {
   padding: 14px var(--pad) 16px;
 }
-.reading h1 {
+.reading h1,
+.stop > :is(h2, h3) {
   font-size: clamp(23px, 6.3vw, 30px);
   letter-spacing: -0.04em;
   font-weight: 680;
   line-height: 1.22;
   text-wrap: balance;
 }
-.reading > div > p {
+:is(.reading > div, .stop) > p {
   color: #dedad1;
   font-size: 17px;
   letter-spacing: -0.01em;
@@ -417,6 +444,9 @@
   color: #ffac66;
   margin-top: 1px;
 }
+.whole {
+  white-space: nowrap;
+}
 .report {
   display: inline-flex;
   align-items: center;
@@ -452,6 +482,16 @@
   flex: none;
   margin-left: auto;
 }
+.play b {
+  font-weight: 600;
+}
+.play small {
+  display: block;
+  margin-top: 2px;
+  color: var(--quiet);
+  font-size: 14px;
+  font-weight: 450;
+}
 .play a:is(:hover, :focus-visible) {
   color: #ff9976;
 }
@@ -466,6 +506,80 @@
   margin-top: 12px;
 }
 
+/* Play, Make and Audio have every stop in the page. One is on. */
+.stop {
+  scroll-margin-top: 60px;
+}
+.stop[data-on="false"] {
+  display: none;
+}
+.outline {
+  display: grid;
+  margin-top: 16px;
+  border-bottom: 1px solid var(--edge);
+}
+.outline a,
+.needs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 8px 0;
+  font-size: 16px;
+  font-weight: 520;
+  line-height: 1.35;
+}
+.outline a {
+  border-top: 1px solid var(--edge);
+}
+.outline a > span {
+  flex: none;
+  min-width: 1.5em;
+  font: 500 14px var(--g-num);
+  color: var(--g-led);
+}
+.outline svg {
+  margin-left: auto;
+  color: var(--quiet);
+}
+.needs {
+  width: fit-content;
+  gap: 8px;
+  margin-top: 8px;
+}
+.needs,
+.outline a:is(:hover, :focus-visible) {
+  color: #ff936c;
+}
+.note {
+  margin-top: 20px;
+  padding-left: 14px;
+  border-left: 2px solid #5b564e;
+  color: #cbc5ba;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.note > :first-child {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--quiet);
+  font-size: 14px;
+}
+.group,
+.later {
+  margin-top: 18px;
+  color: var(--quiet);
+  font-size: 15px;
+}
+.group + .chapters {
+  margin-top: 8px;
+}
+.later b {
+  display: block;
+  color: var(--g-ink);
+  font-weight: 600;
+}
+
 /* The opening lists the chapters. On a wide bench they stay below the device. */
 .chapters {
   display: grid;
@@ -478,7 +592,7 @@
   background: #1e1d1b;
   border-color: #3c3935;
 }
-.chapters a:last-child {
+.chapters a:where(:last-child:nth-child(odd)) {
   grid-column: 1 / -1;
 }
 .chapters span,
@@ -666,11 +780,12 @@
   .reading > div {
     padding-block: clamp(24px, 4vh, 48px);
   }
-  .reading h1 {
+  .reading h1,
+  .stop > :is(h2, h3) {
     font-size: clamp(29px, 2.5vw, 40px);
     line-height: 1.17;
   }
-  .reading > div > p,
+  :is(.reading > div, .stop) > p,
   .guide[data-opening="true"] h1 + p {
     font-size: 18px;
     line-height: 1.65;
@@ -700,6 +815,23 @@
   }
   .progress .meter {
     margin-top: 6px;
+  }
+  .outline {
+    margin-top: 26px;
+  }
+  .outline a {
+    min-height: 50px;
+    font-size: 17px;
+    gap: 14px;
+  }
+  .note {
+    margin-top: 26px;
+    padding-left: 18px;
+    font-size: 17px;
+  }
+  .group {
+    margin-top: 26px;
+    font-size: 16px;
   }
   .parts {
     gap: 8px;
@@ -735,7 +867,7 @@
     grid-area: rail;
     margin: 0;
     border-top: 1px solid var(--edge);
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--chapters), minmax(0, 1fr));
     padding: 10px 18px;
     gap: 4px;
   }
@@ -917,7 +1049,8 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .reading > div {
+  .reading > div,
+  .stop {
     animation: enter 180ms ease-out;
   }
   @keyframes enter {
@@ -947,5 +1080,78 @@
   }
   .tools button.switchView {
     margin-right: auto;
+  }
+}
+
+/* Make has no 3D view. The words take the screen, or stand beside the desk
+   (desk/DeskStage) where the window has room for one. The query is
+   desk/query.ts's, and it is in Desk.module.css and Guide.module.css too:
+   change them all together. */
+.guide[data-page="make"] {
+  grid-template-rows: var(--bar) minmax(0, 1fr) var(--foot);
+  grid-template-areas: "header" "reader" "foot";
+}
+@media (min-width: 900px), (min-width: 540px) and (max-height: 540px) {
+  .guide[data-page="make"] {
+    grid-template-columns: minmax(0, 1fr) clamp(360px, 40%, 560px);
+    grid-template-areas: "header header" "reader reader" "rail foot";
+  }
+  .guide[data-page="make"] .reader {
+    border-left: none;
+  }
+  .guide[data-page="make"] :is(.progress, .reading > div) {
+    width: 100%;
+    max-width: 760px;
+    margin-inline: auto;
+  }
+}
+/* Where the chapters' row is not up, on the opening and on a phone on its
+   side, the buttons take its place too, under the words. */
+@media (min-width: 900px) and (max-width: 1179px), (min-width: 900px) and (max-height: 639px) {
+  .guide[data-page="make"][data-opening="true"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "header" "reader" "foot";
+  }
+  .guide[data-page="make"][data-opening="true"] .controls {
+    padding-inline: max(var(--pad), calc(50% - 380px + var(--pad)));
+  }
+}
+@media (min-width: 540px) and (max-height: 540px) {
+  .guide[data-page="make"]:not([data-expanded="true"]):not([data-failed="true"]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "header" "reader" "foot";
+  }
+  .guide[data-page="make"] .controls {
+    padding-inline: max(var(--pad), calc(50% - 380px + var(--pad)));
+  }
+}
+@media (min-width: 1180px) and (min-height: 640px) {
+  .guide[data-page="make"] {
+    --pad: 28px;
+    grid-template-columns: minmax(0, 1fr) clamp(370px, 31%, 500px);
+    grid-template-areas: "header header" "view reader" "rail foot";
+  }
+  .guide[data-page="make"] .reader {
+    border-left: 1px solid var(--edge);
+  }
+  .guide[data-page="make"] .reading :is(h1, h2, h3) {
+    font-size: clamp(27px, 2.1vw, 34px);
+  }
+  .guide[data-page="make"][data-opening="true"] h1 {
+    font-size: clamp(38px, 3.2vw, 52px);
+  }
+  /* The words' column can be 370px: room for the map's name on one line. */
+  .guide[data-page="make"] .controls {
+    padding-inline: 16px;
+    gap: 8px;
+  }
+  .guide[data-page="make"] .controls:not([data-start="true"]) {
+    grid-template-columns: minmax(76px, 0.9fr) minmax(max-content, 1fr) minmax(112px, 1.7fr);
+  }
+}
+/* A laptop's window: the desk takes the chapters' row as well. */
+@media (min-width: 1180px) and (max-height: 750px) {
+  .guide[data-page="make"] > .chapters {
+    display: none;
   }
 }

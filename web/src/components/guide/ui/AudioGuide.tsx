@@ -1,3 +1,5 @@
+import shell from "../build/BuildGuide.module.css";
+import Icon from "../build/BuildIcon";
 import { AUDIO_COPY } from "../copy/audio";
 import type { GuideLang } from "../store";
 import css from "./AudioGuide.module.css";
@@ -22,12 +24,14 @@ export function AudioRoutes({ lang }: { lang: GuideLang }) {
   const labels = AUDIO_COPY[lang].opening.chapters;
   const title = words[lang].choose;
   return (
-    <nav className={css.routes} aria-label={title}>
-      <p>{title}</p>
-      {["browser", "mic", "midi"].map((scene, i) => (
-        <a key={scene} href={`#${scene}`}>{labels[i + 1]}<span aria-hidden="true">→</span></a>
-      ))}
-    </nav>
+    <>
+      <div className={shell.group}>{title}</div>
+      <nav className={`${shell.outline} ${css.routes}`} aria-label={title}>
+        {["browser", "mic", "midi"].map((scene, i) => (
+          <a key={scene} href={`#${scene}`}>{labels[i + 1]}<Icon name="go" size={16} /></a>
+        ))}
+      </nav>
+    </>
   );
 }
 

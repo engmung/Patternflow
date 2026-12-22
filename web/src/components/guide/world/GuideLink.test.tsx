@@ -30,11 +30,11 @@ it("puts the current chapter or step in the language link itself, leaving saved 
   </>);
   const language = screen.getByRole("link", { name: "English" });
   expect(language).toHaveAttribute("href", "/guide/make");
-  act(() => s.setScroll("lab", 0, 0, false));
+  act(() => s.setPlace("lab", 0, false));
   expect(language).toHaveAttribute("href", "/guide/make#lab");
-  act(() => s.setScroll("lab", 0.6, 6));
+  act(() => s.setPlace("lab", 6));
   expect(language).toHaveAttribute("href", "/guide/make#lab-7");
-  act(() => s.setScroll("next", 0, 0));
+  act(() => s.setPlace("next", 0));
   expect(language).toHaveAttribute("href", "/guide/make#next");
   expect(screen.getByRole("link", { name: "Resume" })).toHaveAttribute("href", "/guide/build/ko#solder-3");
 });
@@ -71,7 +71,7 @@ it.each(["/guide/play#flash-3", "/guide/play/ko?other=1#flash-3"])("never transf
 it("cancels the delayed language switch on Back and still follows the next request", () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   renderHook(() => useGuidePage("audio", "en"));
-  useGuideStore.getState().setScroll("mic", 0.2, 1);
+  useGuideStore.getState().setPlace("mic", 1);
   render(<GuideLink to="audio" lang="ko" keepPlace>한국어</GuideLink>);
   const link = screen.getByRole("link");
   fireEvent.click(link);

@@ -6,12 +6,12 @@ import { focusDesk, useDeskStore } from "./deskStore";
 import { DESK_WORDS } from "./words";
 import styles from "./Desk.module.css";
 
-// A line in a make-page step's card, under a step with a tutorial: where the
-// pointer is ("Follow the pointer", its hint while it waits for the reader,
-// "Done"), a "Show me again" button, and — for the keyboard — a way into the
-// window the pointer is working in (deskStore focusDesk). Only on a screen with the desk (Desk.module.css hides it
-// elsewhere, so a card doesn't jump when the desk comes up); a step without
-// a tutorial has none.
+// A line under a make-page step that has a tutorial: where the pointer is
+// ("Follow the pointer", its hint while it waits for the reader, "Done"), a
+// "Show me again" button, and — for the keyboard — a way into the window the
+// pointer is working in (deskStore focusDesk). Only on a screen with the desk
+// (Desk.module.css hides it elsewhere, so nothing jumps when the desk comes
+// up).
 
 export default function DeskCue({ scene, index, lang }: { scene: string; index: number; lang: GuideLang }) {
   const key = `${scene}.${index}`;

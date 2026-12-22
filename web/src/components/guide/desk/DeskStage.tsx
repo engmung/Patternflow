@@ -15,13 +15,13 @@ import type { BigWin, DeskWin } from "./types";
 import styles from "./Desk.module.css";
 
 // The make page's stage (/guide/make, 01–02): a desk of app windows in the
-// space left of the story, instead of the 3D device. A large window holds the
+// space left of the words, instead of the 3D device. A large window holds the
 // reader's real Pattern Lab (/pattern-lab, same origin, its real storage); a
 // practice community and a small practice AI (desk/apps/*) sit with it. Each
 // step of the page says which windows are on the desk and which is in front
 // (scenes/community.ts, scenes/lab.ts `desk`); windows come forward and
 // recede with calm motion, and each is created once and kept alive — the Lab
-// is never reloaded by scrolling.
+// is never reloaded by a change of step.
 //
 // Over the windows, the guiding pointer (pointer.ts) plays the step's
 // tutorial (tutorials/*.ts, runner.ts): it shows the way, then waits for the
@@ -379,6 +379,8 @@ export default function DeskStage({ lang }: { lang: GuideLang }) {
   const words = DESK_WORDS[lang];
   const scene = useGuideStore((s) => s.scene);
   const step = useGuideStore((s) => s.step);
+  // On a chapter's own page its first step's windows are up, and nothing is pointed at yet.
+  const begun = useGuideStore((s) => s.cardIn);
   const key = `${scene}.${step}`;
   const raised = useDeskStore((s) => (s.raised && s.raised.key === key ? s.raised.win : null));
   const layout = useMemo(() => deskLayout(scene, step, raised), [scene, step, raised]);
@@ -420,7 +422,7 @@ export default function DeskStage({ lang }: { lang: GuideLang }) {
     return () => ro.disconnect();
   }, []);
 
-  // The desk is up (the card's cue line shows), and the card can put focus in
+  // The desk is up (the step's cue line shows), and the step can put focus in
   // it: in the window the pointer is working in now — on the control it
   // points at, when the keyboard can reach that — else the window in front.
   useEffect(() => {
@@ -512,8 +514,8 @@ export default function DeskStage({ lang }: { lang: GuideLang }) {
   }, []);
 
   useEffect(() => {
-    tutorial.current?.start(key, beatsFor(scene, step));
-  }, [key, scene, step]);
+    tutorial.current?.start(key, begun ? beatsFor(scene, step) : []);
+  }, [key, scene, step, begun]);
 
   const onLabReady = useCallback((r: boolean) => {
     labReady.current = r;

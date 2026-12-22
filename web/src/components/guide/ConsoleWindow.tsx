@@ -17,11 +17,11 @@ import styles from "./ConsoleWindow.module.css";
 // and the board's state goes back to the console, so a knob turned on the
 // model and a slider dragged in the window act on the same device.
 //
-// In the card the window is a live miniature: its pages run and follow the
-// board, but the card scrolls with the story, so it takes no input. A click
-// lifts it — a full-size window floats over the page beside the board, with
-// a frame of its own on the same board — until Esc, the close button or a
-// click beside it.
+// In a step the window is a live miniature: its pages run and follow the
+// board, but it takes no input, so the step scrolls under a finger on it. A
+// click lifts it — a full-size window floats over the page beside the board,
+// with a frame of its own on the same board — until Esc, the close button or
+// a click beside it.
 
 export type ConsoleVariant = "desktop" | "phone";
 export type ConsolePage = "home" | "patterns" | "wifi" | "knobs" | "update";
@@ -47,15 +47,18 @@ const DEVICE_PATH: Record<string, string> = {
 };
 // A laptop opens the name; a phone, as the guide says, the address from K2.
 const HOST: Record<Variant, string> = { desktop: "patternflow.local", phone: SIM_IP };
-// The page's viewport in CSS pixels. The miniature scales it into the card;
-// the lifted phone shows it at this size, the lifted desktop at the window's.
+// The page's viewport in CSS pixels. The miniature scales it into the step
+// (640 wide, the console sets in one column that still reads there); the
+// lifted phone shows it at this size, the lifted desktop at the window's.
 const VIEW: Record<Variant, { w: number; h: number }> = {
-  desktop: { w: 1024, h: 640 },
+  desktop: { w: 640, h: 570 },
   phone: { w: 390, h: 720 },
 };
+/** The miniature phone stops here: Now playing and the sliders are above it. */
+const MINI_PHONE_H = 480;
 // The lifted phone: bezel, the browser's top (status row + address bar), and
 // the home indicator strip, around VIEW.phone.
-// The miniature phone's bezel, in card pixels.
+// The miniature phone's bezel, in the page's pixels.
 const MINI_BEZEL = 7;
 const PHONE_BEZEL = 10;
 const PHONE_TOP = 92;
@@ -315,9 +318,9 @@ function PhoneTop({ host, file, end }: { host: string; file: string; end: ReactN
 type Box = { x: number; y: number; w: number; h: number };
 
 // Where the lifted window stands: beside the board, not on it. On a wide
-// screen the board holds the left of the stage and the story the right, so
-// the window centres on the card it came from as far as the screen allows,
-// which leaves the board in view; on a narrow screen it takes the screen.
+// screen the board is on the left and the words on the right, so the window
+// centres on the miniature it came from as far as the screen allows, which
+// leaves the board in view; on a narrow screen it takes the screen.
 function placement(variant: Variant, from: DOMRect, vw: number, vh: number, narrow: boolean): { box: Box; scale: number } {
   const m = narrow ? 10 : 24;
   const cx = narrow ? vw / 2 : from.left + from.width / 2;
@@ -375,7 +378,7 @@ function Lifted({
   useEffect(() => {
     const onResize = () => setGeo(measure());
     window.addEventListener("resize", onResize);
-    // One frame laid out at the card, then the move.
+    // One frame laid out at the miniature, then the move.
     let r2 = 0;
     const r1 = requestAnimationFrame(() => {
       r2 = requestAnimationFrame(() => setShown(true));
@@ -397,9 +400,8 @@ function Lifted({
     return () => window.clearTimeout(t);
   }, [closing, onClosed, reduced]);
 
-  // The story must not move under the window — its step, and with it the
-  // board, would change. Wheel and touch on the backdrop are held; so are the
-  // scrolling keys; focus stays in the window.
+  // The page must not move under the window. Wheel and touch on the backdrop
+  // are held; so are the scrolling keys; focus stays in the window.
   useEffect(() => {
     const el = layer.current;
     if (!el) return;
@@ -430,7 +432,7 @@ function Lifted({
     };
   }, [frame]);
 
-  // From the card to its place, and back.
+  // From the miniature to its place, and back.
   const at = shown && !closing;
   const k = geo.src.width / box.w;
   const travel: CSSProperties = reduced
@@ -629,7 +631,7 @@ export default function ConsoleWindow({ variant, page = "home", lang }: { varian
     };
   }, [near]);
 
-  // The miniature scales with the card.
+  // The miniature scales with the column.
   useEffect(() => {
     const el = opener.current;
     if (!el) return;
@@ -675,9 +677,9 @@ export default function ConsoleWindow({ variant, page = "home", lang }: { varian
   // The desktop page fills the window's width; the phone's sits in its bezel.
   const inner = Math.max(0, width - (variant === "desktop" ? 2 : 2 * MINI_BEZEL + 2));
   const scale = inner / view.w;
-  // The height is the page's proportion, set in CSS, so the card has its size
+  // The height is the page's proportion, set in CSS, so the step has its size
   // before anything is measured.
-  const ratio = { aspectRatio: `${view.w} / ${view.h}` };
+  const ratio = { aspectRatio: `${view.w} / ${variant === "phone" ? MINI_PHONE_H : view.h}` };
   const ui = UI[lang];
   const chip = (
     <span className={styles.openChip} aria-hidden="true">

@@ -8,14 +8,13 @@ import { BUILD_VIEWS } from "./build/views";
 // 2.5 wide, 3.2 tall and 0.55 deep, centred on the origin, facing +z).
 //
 // A view is a target, the direction the camera looks at it from, and a frame:
-// the points that must be on screen, inside the part of it the copy leaves
-// free (left of the card on a wide screen, above it on a narrow one). The
-// camera rig (GuideCanvas) backs off along the direction until the frame
-// fits that area at the screen's own aspect — the fov is vertical, so on a
-// phone in portrait it is the width that decides — and never comes closer
-// than `minR`. On a desktop the device views sit at their authored distance
-// (their frame fits well inside it); the DevKit views are sized by their
-// frame everywhere.
+// the points that must be on screen, inside the part of the canvas that is
+// clear (stage/viewport.ts). The camera rig (GuideCanvas) backs off along the
+// direction until the frame fits that area at its own aspect — the fov is
+// vertical, so on a phone in portrait it is the width that decides — and
+// never comes closer than `minR`. On a desktop the device views sit at their
+// authored distance (their frame fits well inside it); the DevKit views are
+// sized by their frame everywhere.
 
 export type View = {
   target: THREE.Vector3;
@@ -112,18 +111,19 @@ export const VIEWS: Record<ViewName, View> = {
     0.94,
   ),
   // The DevKit held up right of the device (parts.ts DEVKIT_PRESENT), seen
-  // nearly square to its face, a little from the right and level: from the
-  // left the device's own side comes into the shot, and from higher up the
-  // back cover lying on the floor behind (parts.ts) does. One framing for
-  // holding it, flashing and Wi-Fi — the whole board, the arcs over the
-  // antenna and the RST tag — so those steps don't move the camera.
-  esp: kitView([0.004, 0.006, 0], 17, 0, kitBox([-0.022, -0.036, -0.009], [0.034, 0.05, 0.004]), 0.8),
+  // nearly square to its face, a little from the right and level: from
+  // further round, or in a wider frame, the edge of the device's back stands
+  // at the left of the shot, and from higher up the back cover lying on the
+  // floor behind (parts.ts) does. One framing for holding it, flashing and
+  // Wi-Fi — the whole board, the arcs over the antenna and the RST tag — so
+  // those steps don't move the camera.
+  esp: kitView([0.004, 0.006, 0], 8, 0, kitBox([-0.022, -0.036, -0.009], [0.034, 0.05, 0.004]), 0.8),
   // The four joints in the microphone photo, antenna up.
   espMic: kitView([0, 0.0175, 0.0025], 4, 0, kitBox([-0.0145, 0, 0], [0.0145, 0.035, 0.004]), 0.96),
   // The ports, low in the frame with the whole board above them: both ports,
   // their tags either side and the plug going in — from a touch below, so the
   // port mouths show.
-  espPorts: kitView([0, -0.014, 0], 17, -5, kitBox([-0.038, -0.064, -0.006], [0.038, 0.037, 0.004]), 0.97),
+  espPorts: kitView([0, -0.014, 0], 8, -5, kitBox([-0.038, -0.064, -0.006], [0.038, 0.037, 0.004]), 0.97),
   // BOOT and RST, with the module above and the ports below for bearings.
   espButtons: kitView([0.008, -0.003, 0], 17, 1, kitBox([-0.018, -0.032, -0.004], [0.036, 0.026, 0.004]), 0.72),
   // The Build guide's: the bench, the print plates, the case from behind.

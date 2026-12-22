@@ -7,7 +7,7 @@ import styles from "./EditorWindow.module.css";
 
 // Audio · A browser tab, "Each knob is a box on the spectrum." — the
 // extension's real mapping editor (tools/patternflow-audio-extension), on its
-// own demo source, in a browser window in the card; what it maps drives the
+// own demo source, in a browser window in the step; what it maps drives the
 // board on the stage.
 //
 // The window holds public/guide/audio-editor/ (written by
@@ -20,10 +20,10 @@ import styles from "./EditorWindow.module.css";
 // nothing here knows which step is on stage; a lane no longer written lets go
 // by itself, as a real board's does.
 //
-// In the card the window is a live miniature and takes no input (the card
-// scrolls with the story). A click lifts it: a full-size window over the
+// In the step the window is a live miniature and takes no input (the words
+// scroll under a finger on it). A click lifts it: a full-size window over the
 // page, beside the board, with a frame of its own, until Esc or the close
-// button. Beside it the board is still the reader's: the card says to take a
+// button. Beside it the board is still the reader's: the step says to take a
 // knob, so the stage left of the window takes the pointer as it does with no
 // window up, and the rest of the page (the top bar, what shows round the
 // window) does not. On a phone the window covers the screen, and a click
@@ -65,7 +65,7 @@ export const EDITOR_WINDOW_WORDS: Record<GuideLang, Words> = {
 
 const SRC = "/guide/audio-editor/index.html";
 const TITLE = "Patternflow Audio — Mapping";
-// The miniature's viewport in CSS pixels, scaled into the card: the editor
+// The miniature's viewport in CSS pixels, scaled into the step: the editor
 // down to its four knob tabs — the source bar, the toolbar and the plot.
 const VIEW = { w: 760, h: 480 };
 const LIFT_MS = 440;
@@ -194,8 +194,8 @@ function Lifted({
 }) {
   const narrow = useGuideStore((s) => s.narrow);
   // The viewport a fixed layer spans: without the scrollbar. And where the
-  // guide's top bar ends (the page's first child): its rail would move the
-  // story, so it is kept under the guard.
+  // guide's top bar ends (the page's first child): its links leave the page,
+  // so it is kept under the guard.
   const measure = useCallback(
     () => ({
       vw: document.documentElement.clientWidth,
@@ -215,7 +215,7 @@ function Lifted({
   useEffect(() => {
     const onResize = () => setGeo(measure());
     window.addEventListener("resize", onResize);
-    // One frame laid out at the card, then the move.
+    // One frame laid out at the miniature, then the move.
     let r2 = 0;
     const r1 = requestAnimationFrame(() => {
       r2 = requestAnimationFrame(() => setShown(true));
@@ -237,12 +237,10 @@ function Lifted({
     return () => window.clearTimeout(t);
   }, [closing, onClosed, reduced]);
 
-  // The story must not move under the window — its step, and with it the
-  // board, would change. Wheel and touch are held wherever on the page they
-  // land (the stage beside the window is under the pointer, and would scroll
-  // it); the editor's own never come here, and its frame keeps what is left
-  // of a scroll at its end to itself (bridge.js). So are the scrolling keys;
-  // focus stays in the window.
+  // The page must not move under the window. Wheel and touch are held
+  // wherever on it they land; the editor's own never come here, and its frame
+  // keeps what is left of a scroll at its end to itself (bridge.js). So are
+  // the scrolling keys; focus stays in the window.
   useEffect(() => {
     const el = layer.current;
     if (!el) return;
@@ -293,7 +291,7 @@ function Lifted({
     };
   }, [frame]);
 
-  // From the card to its place, and back.
+  // From the miniature to its place, and back.
   const at = shown && !closing;
   const k = geo.src.width / box.w;
   const travel: CSSProperties = reduced
@@ -345,7 +343,7 @@ function Lifted({
 
 // ── the window ──────────────────────────────────────────────────────────────
 
-export default function EditorWindow({ lang, step }: { lang: GuideLang; step: number }) {
+export default function EditorWindow({ lang }: { lang: GuideLang }) {
   const words = EDITOR_WINDOW_WORDS[lang];
   const root = useRef<HTMLElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -399,9 +397,9 @@ export default function EditorWindow({ lang, step }: { lang: GuideLang; step: nu
     return () => window.removeEventListener("message", onMessage);
   }, [close]);
 
-  // The frame runs only near the screen: loaded when its card is about to be
-  // on it, gone again when the reader is well past (the mapping is kept, so
-  // coming back finds the same editor).
+  // The frame runs only near the screen: loaded when its step is opened, gone
+  // again when the reader has left it (the mapping is kept, so coming back
+  // finds the same editor).
   useEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -419,7 +417,7 @@ export default function EditorWindow({ lang, step }: { lang: GuideLang; step: nu
     };
   }, []);
 
-  // The miniature scales with the card.
+  // The miniature scales with the column.
   useEffect(() => {
     const el = opener.current;
     if (!el) return;
@@ -470,7 +468,7 @@ export default function EditorWindow({ lang, step }: { lang: GuideLang; step: nu
   );
 
   return (
-    <figure ref={root} className={styles.root} data-editor-window="" data-extra="editorLive" data-step-index={step}>
+    <figure ref={root} className={styles.root}>
       <button
         ref={opener}
         type="button"

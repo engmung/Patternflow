@@ -9,11 +9,10 @@ import { AUDIO_SCENES } from "./scenes/audio";
 import type { BuildBeat } from "./stage/build/beats";
 import type { BuildViewName } from "./stage/build/views";
 
-// The script. Each scene is a band of the page; each step is one block of
-// copy inside it, and the step whose block crosses the middle of the viewport
-// is the one on stage. The page (GuideExperience) renders the copy and the
-// DOM motion, the stage (GuideCanvas) reads the step here and moves the
-// device, the camera and the effects to match.
+// The script. Each scene is a chapter; each step is one stop of the reader's,
+// and the one the address names is on stage. The page (GuideExperience,
+// build/BuildGuide) renders the words, the stage (GuideCanvas) reads the step
+// here and moves the device, the camera and the effects to match.
 //
 // Knobs are logical: 0..3 = K1..K4, as the device numbers them.
 //
@@ -64,7 +63,7 @@ export type Step = {
    * the step's beat, from `from` (0…1 through it) on. For a step whose two
    * halves happen in two places — the lead through the case's hole, then
    * into J4 on the board held behind it — which one view shows only as a
-   * few pixels each in the strip a phone leaves above the card.
+   * few pixels each in the strip a phone leaves above the words.
    */
   narrowLate?: { from: number; view: ViewName };
   /** Radians per second the device turns on its own (the opening). */
@@ -84,7 +83,7 @@ export type Step = {
   /**
    * The Audio guide: what drives the four lanes — the knob values, moved
    * without the knobs turning, as sound does on the board. "editor" is the
-   * extension's editor in this step's card (EditorWindow, sim.setLane); a
+   * extension's editor in this step's words (EditorWindow, sim.setLane); a
    * hand on a knob takes it for five seconds. The Director opens the lanes
    * at the step's edge (sim.setLaneSource) and a step that does not declare
    * them has none: they are released and the values are what they were.
@@ -103,7 +102,7 @@ export type Step = {
   bootSeq?: boolean;
   /**
    * Point out RST and press it once a loop (timing.ts) — only while the
-   * card's flasher screens are at the one that says to, or none are on
+   * step's flasher screens are at the one that says to, or none are on
    * screen (stage/KitFx.tsx reads which from the store).
    */
   rstPulse?: boolean;
@@ -121,11 +120,6 @@ export type Step = {
   demo?: DemoAction[];
   period?: number;
   /**
-   * How long this step's block is, in viewport heights (default 1): a step
-   * the reader has to watch loop — BOOT and RST — gets more scroll to stay on.
-   */
-  dwell?: number;
-  /**
    * The Build guide only: which beat of the build this step shows (the
    * storyboard's step id, stage/build/beats.ts). The build stage
    * (stage/build/BuildStage.tsx) plays the beats in order and holds each
@@ -139,11 +133,7 @@ export type Step = {
  * and which is in front (desk/types.ts DeskPlacement). What the pointer does
  * in them is the chapter's tutorial (tutorials/*.ts), by the same index.
  */
-export type DeskStep = {
-  desk: DeskPlacement;
-  /** As Step's: a longer block for the step to stay on, in viewport heights. */
-  dwell?: number;
-};
+export type DeskStep = { desk: DeskPlacement };
 
 /** A step of either page's script. */
 export type AnyStep = Step | DeskStep;
@@ -180,13 +170,13 @@ export const SCENES: SceneDef[] = [
       // 2 — the LEFT port
       { view: "espPorts", power: false, pack: "origin", mode: "off", esp: 1, cable: 1, espTags: ["usb", "uart"] },
       // 3 — download mode first, every first flash: BOOT + RST, slowly,
-      // with room to watch it (and the reader's own finger on them: Device.tsx)
-      { view: "espButtons", power: false, pack: "origin", mode: "off", esp: 1, cable: 1, bootSeq: true, espTags: ["boot", "rst"], dwell: 1.6 },
+      // for as long as the step is read (and the reader's own finger on them: Device.tsx)
+      { view: "espButtons", power: false, pack: "origin", mode: "off", esp: 1, cable: 1, bootSeq: true, espTags: ["boot", "rst"] },
       // 4 — Flash Patternflow: data up the cable
       { view: "esp", power: false, pack: "origin", mode: "off", esp: 1, cable: 1, flashing: true },
       // 5 — Wi-Fi, which after a flash from download mode usually takes a
       // second go: RST once, right here, then the flasher again. RST is
-      // pressed while the card's first screens say to (or none are up), and
+      // pressed while the step's first screens say to (or none are up), and
       // never under the Wi-Fi form, where it would cut the setup off; the
       // arcs leave the antenna once it is past RST (KitFx reads which
       // flasher screen is up from the store)
@@ -324,7 +314,7 @@ export const SCENES: SceneDef[] = [
       { ...base, view: "front", mode: "run", stream: true },
       // 2 — install, format, done
       { ...base, view: "front", mode: "run", stream: true },
-      // 3 — 1 / 34
+      // 3 — hold K4, turn: the pack's list
       {
         view: "screenKnobs",
         power: true,
@@ -364,7 +354,7 @@ export const SCENES: SceneDef[] = [
         period: 9000,
       },
       // 2 — what is in it
-      { view: "front", power: true, pack: "basics", mode: "run", wifi: "device" },
+      { view: "wide", power: true, pack: "basics", mode: "run", wifi: "device" },
     ],
   },
   {
@@ -391,7 +381,7 @@ export const MAKE_SCENES: SceneDef<DeskStep>[] = [
 ];
 
 // The hub (/guide): the device as Play's opening shows it, turning slowly
-// beside the three guides. The hub has no scroll story, so this is all it plays.
+// over the four guides. The hub has no steps, so this is all it plays.
 const HUB_SCENES: SceneDef[] = [SCENES[0]];
 
 // The scripts the 3D stage plays, by page. The stage is one for the whole
@@ -427,7 +417,7 @@ export function deskStepOf(scene: string, step: number): DeskStep {
 // A step as the stage should play it right now. The one difference from the
 // script: while the USB-C cable is still on the DevKit, the DevKit stays out
 // where it is (esp held at 1) — the plug has to come out and the cable go
-// before it can travel anywhere, whichever step the reader has scrolled to.
+// before it can travel anywhere, whichever step the reader has gone to.
 const heldSteps = new WeakMap<Step, Step>();
 
 export function stepOf(scene: string, step: number): Step {

@@ -1,17 +1,17 @@
-// How the stage frames the device on a page: the part of the screen it may
-// take, and how far back the camera stands. The stage is one canvas over the
-// whole window for every page of the guide (world/GuideWorld); what differs
-// from page to page is this, and the camera (GuideCanvas CameraRig) eases
-// from one framing to the next.
+// How the stage frames the device on a page: the part of the canvas it may
+// take, and how far back the camera stands. The stage is one canvas for every
+// page of the guide (world/GuideWorld); what differs from page to page is
+// this, and the camera (GuideCanvas CameraRig) eases from one framing to the
+// next.
 //
-//   a guide   the card's left on a wide screen, above it on a narrow one —
-//             measured off the page by the rig (GuideCanvas freeArea), scale 1
-//   the hub   above the three choices (hubFraming)
+//   a guide   the canvas is a frame beside the words, or above them on a
+//             narrow screen, and the device may take all of it (CameraRig)
+//   the hub   above its choices (hubFraming), on a canvas as big as the window
 //   Make      no device: it stands far back while the desk is up (AWAY_SCALE)
 //
 // Pure arithmetic, so it can be tested without a canvas.
 
-/** The free part of the screen, in CSS px. */
+/** The free part of the canvas, in CSS px. */
 export type Free = { l: number; r: number; t: number; b: number };
 
 export type Framing = {

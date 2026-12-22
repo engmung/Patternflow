@@ -1,6 +1,6 @@
 "use client";
 
-// Make · 01 Community — the community as it really is, inside a step's card: crops
+// Make · 01 Community — the community as it really is, inside a step: crops
 // of the live public site (community.patternflow.work, logged out), captured
 // at 2x by community_shots.py into web/public/guide/community/, shown one
 // after another the way FlasherShots shows the flasher's dialog. A ring marks
@@ -17,6 +17,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useGuideStore, type GuideLang } from "./store";
+import { unbroken } from "./ui/GuideShell";
 import ShotZoom from "./ui/ShotZoom";
 import zoom from "./ui/ShotZoom.module.css";
 import styles from "./CommunityShots.module.css";
@@ -415,7 +416,6 @@ export default function CommunityShots({ lang, step }: { lang: GuideLang; step: 
       ref={rootRef}
       className={styles.shots}
       aria-label={ui.label}
-      data-extra="communityShots"
       data-reduced={reduced ? "1" : "0"}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -456,7 +456,7 @@ export default function CommunityShots({ lang, step }: { lang: GuideLang; step: 
           rings={on.rings} index={active} count={n} select={select} />
       </div>
 
-      <figcaption className={styles.caption}>
+      <figcaption>
         <div className={styles.dots} role="group" aria-label={ui.label}>
           {shots.map((s, i) => (
             <button
@@ -482,8 +482,8 @@ export default function CommunityShots({ lang, step }: { lang: GuideLang; step: 
         <div className={styles.texts} aria-live={running ? "off" : "polite"}>
           {shots.map((s, i) => (
             <p key={`${s.file}:${i}`} className={styles.text} data-on={i === active ? "1" : "0"} aria-hidden={i === active ? undefined : true}>
-              <b>{s.title}</b>
-              <span>{s[lang]}</span>
+              <b>{unbroken(s.title)}</b>
+              <span>{unbroken(s[lang])}</span>
             </p>
           ))}
         </div>

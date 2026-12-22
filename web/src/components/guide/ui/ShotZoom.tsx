@@ -124,7 +124,7 @@ export default function ShotZoom(props: Props) {
     if (button.closest("[data-guide-step]")) button.scrollIntoView({ behavior: "instant", block: "center", inline: "nearest" });
   }, [open]);
   const label = words[props.lang].open;
-  const top = props.rings.some((r) => r.x + r.w > 0.8 && r.y + r.h > 0.68);
+  const top = props.rings.some((r) => r.x + r.w > 0.8 && r.y + r.h > 0.78);
   return (
     <>
       <button ref={opener} className={css.open} type="button" aria-haspopup="dialog" aria-expanded={open} aria-label={`${label} · ${props.title}`} title={label}

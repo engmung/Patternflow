@@ -194,7 +194,7 @@ function OnHub({ within, chosen, onChoose }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [within, engine, onChoose]);
 
-  return <Figure el={el} path={path} engine={engine} scale={SCALE} place="hub" />;
+  return <Figure el={el} path={path} engine={engine} scale={SCALE} />;
 }
 
 export default function HubResident(props: Props) {

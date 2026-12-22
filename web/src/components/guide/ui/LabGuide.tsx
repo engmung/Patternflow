@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import shell from "../build/BuildGuide.module.css";
+import Icon from "../build/BuildIcon";
 import type { GuideLang } from "../store";
 import { LAB_WINDOW_WORDS } from "../LabWindow";
 import css from "./LabGuide.module.css";
@@ -14,24 +16,22 @@ const targets = [["JS", "lab-3"], [".h", "lab-6"], ["K4", "lab-7"]];
 export function LabPath({ lang }: { lang: GuideLang }) {
   const text = words[lang];
   return (
-    <nav className={css.route} aria-label={text.route}>
-      <p>{text.route}</p>
-      {targets.map(([badge, id], i) => (
-        <a key={id} href={`#${id}`}>
-          <code>{badge}</code>
-          {text.steps[i]}
-          <span aria-hidden="true">→</span>
-        </a>
-      ))}
-    </nav>
+    <>
+      <div className={shell.group}>{text.route}</div>
+      <nav className={`${shell.outline} ${css.route}`} aria-label={text.route}>
+        {targets.map(([badge, id], i) => (
+          <a key={id} href={`#${id}`}><code>{badge}</code>{text.steps[i]}<Icon name="go" size={16} /></a>
+        ))}
+      </nav>
+    </>
   );
 }
 
 export function LabLink({ lang }: { lang: GuideLang }) {
   return (
-    <a className={css.open} href="/pattern-lab" target="_blank" rel="noopener">
-      {LAB_WINDOW_WORDS[lang].phoneOpen}<span aria-hidden="true">↗</span>
-    </a>
+    <div className={shell.links}>
+      <a href="/pattern-lab" target="_blank" rel="noopener">{LAB_WINDOW_WORDS[lang].phoneOpen} ↗</a>
+    </div>
   );
 }
 

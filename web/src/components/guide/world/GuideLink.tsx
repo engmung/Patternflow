@@ -11,10 +11,11 @@ import { useGuideStore, type GuideLang, type GuideScreen } from "../store";
 //
 // It is a real link (its address is right for a new tab, a copied link, a
 // reader without scripts). Followed in place, the page does not just swap:
-// the words leave first (store.leaveFor — Guide.module.css fades the story
-// on .world[data-leaving], and the stage holds what it is showing: on the
-// hub, the chosen guide's answer), and then the next page comes in over a
-// stage that never went away and plays its way there.
+// the hub's words and Make's desk leave first (store.leaveFor —
+// Guide.module.css fades what is marked [data-leaves] on
+// .world[data-leaving], and the stage holds what it is showing: on the hub,
+// the chosen guide's answer), and then the next page comes in round a stage
+// that never went away and plays its way there.
 //
 // `keepPlace` is for the same guide in the other language: the address
 // carries the step the reader is on, so they land where they were and the
@@ -41,7 +42,7 @@ type Props = Omit<ComponentProps<typeof Link>, "href"> & {
 export default function GuideLink({ to, lang, keepPlace, anchor = "", onNavigate, ...rest }: Props) {
   const router = useRouter();
   // A long press, a copied address and a new tab all use href without
-  // running onNavigate. Only the step changes this string as we scroll.
+  // running onNavigate, so it always names the step the reader is on.
   const place = useGuideStore((s) =>
     keepPlace && s.page === to ? placeAnchor(s.scene, s.step, s.cardIn) : anchor,
   );
