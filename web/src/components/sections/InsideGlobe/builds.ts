@@ -757,6 +757,24 @@ export const builds: Build[] = [
       { src: '/builds/jackyli/digital-rain.jpg', alt: 'The same Patternflow with the Digital Rain pattern, columns of blue characters falling down the panel' },
     ],
   },
+  {
+    id: 'uk-marcusk',
+    title: 'Norns bridge',
+    category: 'projects',
+    slug: 'marcusk-uk',
+    kind: 'build',
+    location: { lat: 51.4545, lng: -2.5879, label: 'Bristol, United Kingdom' },
+    maker: 'Marcus K',
+    date: '2026-12',
+    description:
+      'patternome connects a norns to Patternflow over Wi-Fi, so each can control the other. The pattern moves with the music, or the panel becomes four rings that the knobs turn, like a monome arc.',
+    links: [{ href: 'https://github.com/sunwukung/patternome', label: 'patternome on GitHub' }],
+    images: [
+      { src: '/builds/marcusk/rings.jpg', alt: "From above: four rings on Marcus K's white Patternflow, with a norns and a lit grid controller beside it" },
+      { src: '/builds/marcusk/turning.jpg', alt: 'A hand turning a knob, and the first of the four rings lit halfway round' },
+      { src: '/builds/marcusk/visuals.jpg', alt: 'A red and green cell pattern on the panel, with the norns connected beside it' },
+    ],
+  },
 ];
 
 // One order for the text list and the globe's previous/next controls.

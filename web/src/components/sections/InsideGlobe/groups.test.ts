@@ -77,13 +77,13 @@ describe('grouping builds that sit too close to tell apart', () => {
     expect(backwards.map((group) => group.id).sort()).toEqual(forwards.map((group) => group.id).sort());
   });
 
-  it('reads the real map: Seoul is seven, the UK three, France two, northern California four, Ajman three, Moscow two, Milan and Switzerland two', () => {
+  it('reads the real map: Seoul is seven, the UK four, France two, northern California four, Ajman three, Moscow two, Milan and Switzerland two', () => {
     const multi = idsOf(groupBuilds(builds))
       .filter((ids) => ids.length > 1)
       .map((ids) => [...ids].sort());
     expect(multi).toHaveLength(7);
     expect(multi).toContainEqual(['seoul-anbu', 'seoul-ddp', 'seoul-hongdae', 'seoul-hongik', 'seoul-sdf', 'seoul-sdsc', 'seoul-v1']);
-    expect(multi).toContainEqual(['uk-nath', 'uk-saladman', 'uk-slowrush']);
+    expect(multi).toContainEqual(['uk-marcusk', 'uk-nath', 'uk-saladman', 'uk-slowrush']);
     expect(multi).toContainEqual(['france-day', 'paris-v1']);
     expect(multi).toContainEqual(['california-lopez', 'sf-swartz', 'usa-jof-patternflood', 'usa-jon']);
     expect(multi).toContainEqual(['uae-simonepda', 'uae-simonepda-lasercut', 'uae-simonepda-mqtt']);
@@ -94,7 +94,7 @@ describe('grouping builds that sit too close to tell apart', () => {
   it('follows the filter: a group is only the entries on show', () => {
     const builtOnly = builds.filter((build) => build.category === 'builds');
     const multi = idsOf(groupBuilds(builtOnly)).filter((ids) => ids.length > 1).map((ids) => [...ids].sort());
-    // France and Ajman lose their projects, California its sale, Seoul its showings.
+    // France, Ajman and the UK lose their projects, California its sale, Seoul its showings.
     expect(multi).toContainEqual(['uk-nath', 'uk-saladman', 'uk-slowrush']);
     expect(multi).toContainEqual(['california-lopez', 'usa-jof-patternflood', 'usa-jon']);
     expect(multi).toContainEqual(['uae-simonepda', 'uae-simonepda-lasercut']);
