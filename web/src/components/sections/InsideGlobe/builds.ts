@@ -786,6 +786,7 @@ export const builds: Build[] = [
     date: '2026-12',
     description:
       'Roobydog built it with teenage sons as a gift for their uncle. The case is printed from files Philipppp shared, with the knobs and the power switch on the side.',
+    links: [{ href: '/inside/philipppp-germany', label: "Philipppp's build" }],
     images: [
       { src: '/builds/roobydog/green.jpg', alt: "Roobydog's black Patternflow on a wooden table, a green and white pattern on the panel, four knobs and a power switch on the side" },
       { src: '/builds/roobydog/wave.jpg', alt: 'The same Patternflow showing a blue wave' },
