@@ -3325,29 +3325,6 @@
   color: var(--pfc-led);
 }
 
-/* The shipped pack carries its own actions, because unlike a deck card it is
-   not a link to a detail page — there is nowhere else for it to go. Pushed to
-   the bottom of the panel so its height still matches the deck cards beside
-   it whatever the description wraps to. */
-.packActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 4px;
-}
-
-.packActions a {
-  text-decoration: none;
-  text-align: center;
-}
-
-.packHint {
-  font-size: 11.5px;
-  line-height: 1.5;
-  color: var(--pfc-ink-faint);
-}
-
 /* ── Zip downloads (deck page, pattern page, send modal) ──────────────────
    Progress and the reasons a slot was left out sit directly under the row
    that started the download, never behind a modal: the person watching it is

@@ -241,11 +241,11 @@ export const COMMUNITY_TUTORIAL: Tutorial = [
     },
     {
       win: C,
-      target: '[data-pc="basics-install"]',
+      target: '[data-pc-deck="basics"]',
       do: "point",
       until: 2000,
       skipIf: (ctx) => at(ctx).kind !== "decks",
-      say: { en: "Basics, from Play's 03: Install to my board", ko: "연주 03의 Basics: Install to my board" },
+      say: { en: "Basics, from Play's 03", ko: "연주 03에서 본 Basics" },
     },
     {
       win: C,

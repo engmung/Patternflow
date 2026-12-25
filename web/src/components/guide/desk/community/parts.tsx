@@ -1,6 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type HTMLAttributes,
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import HeartIcon from "@/components/community/HeartIcon";
 import { knobSetupFromCode } from "@/lib/community/knobs";
 import { knobWheelValue, normalizeKnob, wheelCarry, wheelNotch } from "@/lib/pattern/controls";
 import { describeMatrixShape, matrixFromCode } from "@/lib/pattern/matrix";
@@ -9,7 +19,7 @@ import { deskSignal } from "../deskStore";
 import type { GuideLang } from "../../store";
 import { COMMUNITY_SIGNAL } from "./handle";
 import { attachScreen, type ScreenCtl } from "./live";
-import { DECK_MAX, type PracticePattern } from "./data";
+import { DECK_MAX, patternById, type PracticeDeck, type PracticePattern } from "./data";
 import { usePractice } from "./state";
 import { PRACTICE_WORDS, type NoteKey } from "./words";
 import ps from "./Practice.module.css";
@@ -110,28 +120,50 @@ export function Screen({
   );
 }
 
-// The card's two corner marks, as PatternCard draws them.
-const ICON = { viewBox: "0 0 16 16", width: 15, height: 15 } as const;
-
-function HeartIcon({ filled }: { filled: boolean }) {
+// The card's + and −, as PatternCard draws them.
+function PlusMinusIcon({ minus }: { minus: boolean }) {
   return (
-    <svg {...ICON} aria-hidden="true" focusable="false">
-      <path
-        d="M8 13.55 3.05 8.6a3.05 3.05 0 0 1 4.31-4.31L8 4.93l.64-.64a3.05 3.05 0 0 1 4.31 4.31z"
-        fill={filled ? "currentColor" : "none"}
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinejoin="round"
-      />
+    <svg viewBox="0 0 16 16" width={15} height={15} aria-hidden="true" focusable="false">
+      <path d={minus ? "M3.6 8h8.8" : "M3.6 8h8.8M8 3.6v8.8"} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
   );
 }
 
-function PlusMinusIcon({ minus }: { minus: boolean }) {
+/** The heart in a card's corner, a pattern's or a deck's. The card is a link, so it keeps its press to itself. */
+function Heart({ id, kind, className }: { id: string; kind: "pattern" | "deck"; className: string }) {
+  const liked = usePractice((s) => Boolean(s.liked[id]));
   return (
-    <svg {...ICON} aria-hidden="true" focusable="false">
-      <path d={minus ? "M3.6 8h8.8" : "M3.6 8h8.8M8 3.6v8.8"} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-    </svg>
+    <button
+      type="button"
+      className={`${cs.cardDeckBtn} ${ps.cornerBtn} ${className} ${liked ? cs.cardLikeBtnOn : ""}`}
+      title={liked ? "Liked — click to unlike" : `Like this ${kind}`}
+      aria-pressed={liked}
+      aria-label={liked ? `Unlike this ${kind}` : `Like this ${kind}`}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        usePractice.getState().toggleLike(id);
+      }}
+    >
+      <HeartIcon filled={liked} />
+    </button>
+  );
+}
+
+/** The count and its press on a pattern's or a deck's page (LikeButton). Only the reader is here to like anything. */
+export function LikeButton({ id, kind }: { id: string; kind: "pattern" | "deck" }) {
+  const liked = usePractice((s) => Boolean(s.liked[id]));
+  return (
+    <button
+      type="button"
+      className={`${cs.likeButton}${liked ? ` ${cs.likeButtonOn}` : ""}`}
+      aria-pressed={liked}
+      aria-label={liked ? `Unlike this ${kind}` : `Like this ${kind}`}
+      onClick={() => usePractice.getState().toggleLike(id)}
+    >
+      <span aria-hidden="true">LIK</span>
+      <span>{String(liked ? 1 : 0).padStart(2, "0")}</span>
+    </button>
   );
 }
 
@@ -145,13 +177,37 @@ function turnKnob(id: string, ranges: Array<[number, number]>, k: number, dir: 1
   deskSignal(COMMUNITY_SIGNAL.turned);
 }
 
+/** The card's outer box: a link to the pattern's page, or a plain box for one that has none. */
+function CardRoot({
+  linked,
+  boxRef,
+  children,
+  ...rest
+}: HTMLAttributes<HTMLElement> & { linked: boolean; boxRef: RefObject<HTMLElement | null> }) {
+  if (!linked) {
+    return (
+      <div ref={boxRef as RefObject<HTMLDivElement | null>} {...rest}>
+        {children}
+      </div>
+    );
+  }
+  return (
+    <a ref={boxRef as RefObject<HTMLAnchorElement | null>} href="#practice" {...rest}>
+      {children}
+    </a>
+  );
+}
+
 /**
  * One wall card, as components/community/PatternCard.tsx: it plays while the
  * mouse is on it, the wheel over its screen turns the knob under the pointer
  * (the screen is K1–K4, left to right), + puts a pattern with a .h in the
  * deck, and the card drags onto the deck bar. The heart is local.
+ *
+ * Not `linked` is a pattern in Basics: it plays and turns its knobs, and has
+ * no page to open, no + and no heart.
  */
-export function PatternCard({ p }: { p: PracticePattern }) {
+export function PatternCard({ p, linked = true }: { p: PracticePattern; linked?: boolean }) {
   const setup = useMemo(() => knobSetupFromCode(p.code), [p.code]);
   const knobs = usePractice((s) => s.knobs[p.id]) ?? setup.values;
   const inDeck = usePractice((s) => s.deck.includes(p.id));
@@ -162,7 +218,7 @@ export function PatternCard({ p }: { p: PracticePattern }) {
   const [overlayPos, setOverlayPos] = useState<"bottom" | "top">("bottom");
   const [activeKnob, setActiveKnob] = useState(0);
   const [deckNote, setDeckNote] = useState<string | null>(null);
-  const rootRef = useRef<HTMLAnchorElement>(null);
+  const rootRef = useRef<HTMLElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
   const live = useRef({ activeKnob });
   useEffect(() => {
@@ -208,6 +264,7 @@ export function PatternCard({ p }: { p: PracticePattern }) {
   const value = knobs[k] ?? 0;
   const norm = normalizeKnob(value, setup.ranges[k] ?? [0, 1]);
 
+  const canCollect = linked && p.hasCpp;
   const open = () => usePractice.getState().go({ kind: "pattern", id: p.id });
   const stop = (e: MouseEvent) => {
     e.preventDefault();
@@ -215,12 +272,13 @@ export function PatternCard({ p }: { p: PracticePattern }) {
   };
 
   return (
-    <a
-      ref={rootRef}
-      href="#practice"
+    <CardRoot
+      linked={linked}
+      boxRef={rootRef}
       className={`${cs.card} ${lit ? ps.lit : ""}`}
       data-pc-card={p.id}
       onClick={(e) => {
+        if (!linked) return;
         e.preventDefault();
         open();
       }}
@@ -237,7 +295,7 @@ export function PatternCard({ p }: { p: PracticePattern }) {
         setOverlayPos("bottom");
       }}
       onDragStart={(e) => {
-        if (!p.hasCpp) return;
+        if (!canCollect) return;
         e.dataTransfer.setData(PRACTICE_DRAG_TYPE, p.id);
         e.dataTransfer.effectAllowed = "copy";
       }}
@@ -260,7 +318,7 @@ export function PatternCard({ p }: { p: PracticePattern }) {
         )}
         <Screen skey={p.id} code={p.code} knobs={knobs} playing={lit} />
 
-        {p.hasCpp && (
+        {canCollect && (
           <button
             type="button"
             className={`${cs.cardDeckBtn} ${ps.cornerBtn} ${edge} ${inDeck ? cs.cardDeckBtnOn : ""}`}
@@ -284,19 +342,7 @@ export function PatternCard({ p }: { p: PracticePattern }) {
             <PlusMinusIcon minus={inDeck} />
           </button>
         )}
-        <button
-          type="button"
-          className={`${cs.cardDeckBtn} ${ps.cornerBtn} ${p.hasCpp ? cs.cardLikeBtnBeside : ""} ${edge} ${liked ? cs.cardLikeBtnOn : ""}`}
-          title={liked ? "Liked — click to unlike" : "Like this pattern"}
-          aria-pressed={liked}
-          aria-label={liked ? "Unlike this pattern" : "Like this pattern"}
-          onClick={(e) => {
-            stop(e);
-            usePractice.getState().toggleLike(p.id);
-          }}
-        >
-          <HeartIcon filled={liked} />
-        </button>
+        {linked && <Heart id={p.id} kind="pattern" className={`${canCollect ? cs.cardLikeBtnBeside : ""} ${edge}`} />}
         {deckNote && <span className={`${cs.cardDeckNote} ${noteEdge}`}>{deckNote}</span>}
 
         <div
@@ -332,32 +378,60 @@ export function PatternCard({ p }: { p: PracticePattern }) {
           </span>
         </div>
         <div className={cs.cardByline}>
-          <span className={cs.userLink}>@{p.handle}</span>
-          <span className={cs.cardStats}>{liked && <span title="1 likes">LIK 01</span>}</span>
+          <span className={cs.userLink}>
+            {linked && "@"}
+            {p.handle}
+          </span>
+          <span className={cs.cardStats}>{liked && <span title="1 like">LIK 01</span>}</span>
         </div>
       </div>
-    </a>
+    </CardRoot>
   );
 }
 
-/** A deck's strip of its first patterns (DeckCard, ShippedPackCard): five cells, stills. */
-export function DeckStrip({ cells, total }: { cells: { key: string; skey?: string; code: string }[]; total: number }) {
-  const shown = cells.slice(0, 4);
-  const more = total - shown.length;
+/** A deck on the shelf, as components/community/DeckCard.tsx: five cells of its first patterns, stills, and a heart. */
+export function DeckCard({ d }: { d: PracticeDeck }) {
+  const liked = usePractice((s) => Boolean(s.liked[d.id]));
+  const shown = d.patterns.slice(0, 4);
+  const more = d.patterns.length - shown.length;
   const blanks = Math.max(0, 5 - shown.length - (more > 0 ? 1 : 0));
   return (
-    <div className={cs.deckStrip}>
-      {shown.map((c) => (
-        <div key={c.key} className={cs.deckStripSlot}>
-          {/* Keyed by pattern where it has one, so a pattern's still is made once for every strip it is in. */}
-          <Screen skey={c.skey ?? c.key} code={c.code} />
-        </div>
-      ))}
-      {more > 0 && <span className={cs.deckStripMore}>+{more}</span>}
-      {Array.from({ length: blanks }, (_, i) => (
-        <span key={`blank-${i}`} className={cs.deckStripBlank} aria-hidden="true" />
-      ))}
-    </div>
+    <a
+      href="#practice"
+      className={cs.deckCard}
+      data-pc-deck={d.id}
+      onClick={(e) => {
+        e.preventDefault();
+        usePractice.getState().go({ kind: "deck", id: d.id });
+      }}
+    >
+      <div className={cs.deckStrip}>
+        {shown.map((id, i) => (
+          <div key={`${i}-${id}`} className={cs.deckStripSlot}>
+            {/* Keyed by pattern, so its still is made once for every strip and card it is on. */}
+            <Screen skey={id} code={patternById(id)!.code} />
+          </div>
+        ))}
+        {more > 0 && <span className={cs.deckStripMore}>+{more}</span>}
+        {Array.from({ length: blanks }, (_, i) => (
+          <span key={`blank-${i}`} className={cs.deckStripBlank} aria-hidden="true" />
+        ))}
+        <Heart id={d.id} kind="deck" className={cs.deckBottom} />
+      </div>
+      <div className={cs.deckCardMeta}>
+        <span className={cs.deckCardTitleRow}>
+          <span className={cs.deckCardTitle}>{d.title}</span>
+          <span className={cs.deckCardSlots}>
+            {d.patterns.length} slot{d.patterns.length === 1 ? "" : "s"}
+          </span>
+        </span>
+        {d.description && <span className={cs.deckCardDesc}>{d.description}</span>}
+        <span className={cs.deckCardByline}>
+          <span className={cs.deckCardUser}>{d.by}</span>
+          <span className={cs.deckCardStats}>{liked && <span title="1 like">LIK 01</span>}</span>
+        </span>
+      </div>
+    </a>
   );
 }
 

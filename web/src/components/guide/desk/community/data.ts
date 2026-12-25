@@ -4,8 +4,8 @@ import { BASICS_PACK, packPreviews } from "@/lib/pattern/packs";
 // What hangs in the practice community (Make · 01): placeholders, as the maker
 // allowed — Origin, and three patterns named only "Pattern 1", "Pattern 2",
 // "Pattern 3", each alive through a real JS preset (the names stay generic;
-// the code is the preset's own, credit and all). Two placeholder decks. The
-// shipped Basics pack is the real one (lib/pattern/packs.ts), because it is
+// the code is the preset's own, credit and all). Two placeholder decks, and
+// Basics among them. That one is real (lib/pattern/packs.ts), because it is
 // the same object the real Decks page shows.
 //
 // Nothing here is fetched and nothing is sent: the practice community is
@@ -25,7 +25,9 @@ export type PracticePattern = {
 export type PracticeDeck = {
   id: string;
   title: string;
-  handle: string;
+  /** Who made it, as the real card writes it: a handle, or Basics' publisher. */
+  by: string;
+  description?: string;
   /** Pattern ids, in running order. */
   patterns: string[];
 };
@@ -49,26 +51,39 @@ export const PATTERNS: PracticePattern[] = [
 /** Newest first, as the wall comes by default (the practice's own order). */
 export const NEWEST = ["pattern-3", "pattern-2", "pattern-1", "origin"];
 
+/** What is in Basics. Not on the wall: on the real site these have no page either. */
+const BASICS_PATTERNS: PracticePattern[] = packPreviews(BASICS_PACK, livePresets, BASICS_PACK.order.length).map((p) => ({
+  id: `basics-${p.slug}`,
+  title: p.title,
+  code: p.code,
+  hasCpp: true,
+  handle: p.author ?? BASICS_PACK.publisher,
+  license: BASICS_PACK.licenses[0],
+}));
+
+/** Basics comes last, as it does on the real shelf: newest first, and it is the oldest there. */
 export const DECKS: PracticeDeck[] = [
-  { id: "deck-1", title: "Deck 1", handle: "engmung", patterns: ["pattern-3", "origin", "pattern-1"] },
-  { id: "deck-2", title: "Deck 2", handle: "engmung", patterns: ["origin", "pattern-3"] },
+  { id: "deck-1", title: "Deck 1", by: "@engmung", patterns: ["pattern-3", "origin", "pattern-1"] },
+  { id: "deck-2", title: "Deck 2", by: "@engmung", patterns: ["origin", "pattern-3"] },
+  {
+    id: BASICS_PACK.id,
+    title: BASICS_PACK.name,
+    by: BASICS_PACK.publisher,
+    description: BASICS_PACK.description,
+    patterns: BASICS_PATTERNS.map((p) => p.id),
+  },
 ];
 
+/** The deck that ships with Patternflow, which the real site lays out a little differently. */
+export const isBasics = (deck: PracticeDeck) => deck.id === BASICS_PACK.id;
+
 export function patternById(id: string): PracticePattern | undefined {
-  return PATTERNS.find((p) => p.id === id);
+  return PATTERNS.find((p) => p.id === id) ?? BASICS_PATTERNS.find((p) => p.id === id);
 }
 
 export function deckById(id: string): PracticeDeck | undefined {
   return DECKS.find((d) => d.id === id);
 }
-
-/** The Basics card's strip: its first patterns, drawn from their JS twins (as the decks page does). */
-export const BASICS = BASICS_PACK;
-export const BASICS_STRIP = packPreviews(BASICS_PACK, livePresets).map((e) => ({
-  key: `basics-${e.slug}`,
-  code: e.code,
-  title: e.title,
-}));
 
 /** The deck bar's cap and the public-deck cap the Decks page states: the real community's. */
 export { DECK_MAX, PUBLIC_DECKS_MAX } from "@/lib/community/deck";
