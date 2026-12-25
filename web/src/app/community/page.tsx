@@ -10,6 +10,7 @@ import {
 } from "@/lib/community/server/queries";
 import { toCardItem } from "@/lib/community/server/serialize";
 import { FEED_FIRST_PAINT } from "@/lib/community/feedView";
+import { newSeed, parseSeed } from "@/lib/community/shuffle";
 import CommunityFeedClient from "@/components/community/CommunityFeedClient";
 import Marquee from "@/components/community/Marquee";
 
@@ -31,18 +32,21 @@ export default async function CommunityHomePage(props: {
     sort?: string;
     hw?: string;
     q?: string | string[];
+    seed?: string | string[];
   }>;
 }) {
   if (!communityEnabled()) return null; // layout already rendered notice
 
-  const { sort: rawSort, hw, q: rawQ } = await props.searchParams;
+  const { sort: rawSort, hw, q: rawQ, seed: rawSeed } = await props.searchParams;
   const sort = parseFeedSort(rawSort);
   const hardwareOnly = hw === "1";
   // A repeated ?q= arrives as an array; the first one is the search.
   const q = (Array.isArray(rawQ) ? rawQ[0] : rawQ ?? "").trim();
+  // The Random tab sends a seed; a bare ?sort=random gets one here.
+  const seed = sort === "random" ? parseSeed(rawSeed) ?? newSeed() : 0;
 
   const [items, total, picked, topLiked] = await Promise.all([
-    listFeed({ sort, hardwareOnly, limit: FEED_FIRST_PAINT, q }),
+    listFeed({ sort, hardwareOnly, limit: FEED_FIRST_PAINT, q, seed }),
     // Same view as the list above it; no viewer here, so "liked" counts 0
     // exactly as listFeed lists nothing.
     countFeed(hardwareOnly, { q, sort }),
@@ -76,9 +80,10 @@ export default async function CommunityHomePage(props: {
       <CommunityFeedClient
         // Remount on a sort/filter change so the accumulated list restarts.
         // Not on a search — see /community/patterns.
-        key={`${sort}-${hardwareOnly}`}
+        key={`${sort}-${seed}-${hardwareOnly}`}
         items={items.map((item) => toCardItem(item, likedIds))}
         sort={sort}
+        seed={seed}
         hardwareOnly={hardwareOnly}
         total={total}
         q={q}

@@ -83,6 +83,8 @@ export default function CommunityFeedClient({
 }: {
   items: PatternCardItem[];
   sort?: string;
+  /** The order of a random wall (lib/community/shuffle.ts). */
+  seed?: number;
   hardwareOnly?: boolean;
   total?: number;
   /** Whether to offer the "Liked" tab — it lists the viewer's own likes. */
@@ -167,44 +169,67 @@ export default function CommunityFeedClient({
     commit("");
   };
 
+  // Another sort, filter or shuffle. The row of tabs follows you down the
+  // wall, so this starts from anywhere in it: back to the first row at once,
+  // dimmed until the server has the new view.
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const go = (href: string) => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = null;
+    setAsked([q]);
+    const top = rootRef.current?.getBoundingClientRect().top ?? 0;
+    if (top < 0) window.scrollBy(0, top);
+    startTransition(() => router.push(href, { scroll: false }));
+  };
+  // The box's own search is out, and not one of the tabs.
+  const searching = pending && asked[asked.length - 1] !== q;
+
   return (
-    <div className={styles.feedWrapper} id="wall">
-      <form
-        role="search"
-        className={styles.feedSearch}
-        onSubmit={(event) => {
-          // Enter runs it now instead of after the pause.
-          event.preventDefault();
-          commit(text);
-        }}
-      >
-        <input
-          type="search"
-          className={`${styles.textInput} ${styles.feedSearchInput}`}
-          placeholder="Search titles or @author"
-          aria-label="Search patterns by title, or by author with @name"
-          value={text}
-          maxLength={SEARCH_MAX}
-          spellCheck={false}
-          autoComplete="off"
-          enterKeyHint="search"
-          onChange={(event) => onType(event.target.value)}
-        />
-        {pending && (
-          <span className={styles.feedSearchBusy} aria-live="polite">
-            Searching…
-          </span>
-        )}
-      </form>
+    <div ref={rootRef} className={styles.feedWrapper} id="wall">
+      <div className={styles.feedTop}>
+        <form
+          role="search"
+          className={styles.feedSearch}
+          onSubmit={(event) => {
+            // Enter runs it now instead of after the pause.
+            event.preventDefault();
+            commit(text);
+          }}
+        >
+          <input
+            type="search"
+            className={`${styles.textInput} ${styles.feedSearchInput}`}
+            placeholder="Search titles or @author"
+            aria-label="Search patterns by title, or by author with @name"
+            value={text}
+            maxLength={SEARCH_MAX}
+            spellCheck={false}
+            autoComplete="off"
+            enterKeyHint="search"
+            onChange={(event) => onType(event.target.value)}
+          />
+          {searching && (
+            <span className={styles.feedSearchBusy} aria-live="polite">
+              Searching…
+            </span>
+          )}
+        </form>
+        {/* These gestures have no widgets, so the hint IS their
+            discoverability. A phone has none of the three (.zoomHint). */}
+        <span className={styles.zoomHint}>
+          Hover to play · scroll on a screen to turn its knobs · Ctrl + scroll to resize
+        </span>
+      </div>
 
       <FeedWall
         // Remount on a new search, sort or filter so the accumulated list
         // restarts from the batch the server just rendered for it.
-        key={`${wall.sort ?? "new"}-${wall.hardwareOnly ? "hw" : "all"}-${q}`}
+        key={`${wall.sort ?? "new"}-${wall.seed ?? 0}-${wall.hardwareOnly ? "hw" : "all"}-${q}`}
         {...wall}
         q={q}
         stale={pending}
         onClearSearch={clearSearch}
+        onGo={go}
       />
     </div>
   );
@@ -242,22 +267,26 @@ function useResponsiveCardsPerRow(
 function FeedWall({
   items: initialItems,
   sort = "new",
+  seed = 0,
   hardwareOnly = false,
   total: initialTotal = 0,
   signedIn = false,
   q,
   stale,
   onClearSearch,
+  onGo,
 }: {
   items: PatternCardItem[];
   sort?: string;
+  seed?: number;
   hardwareOnly?: boolean;
   total?: number;
   signedIn?: boolean;
   q: string;
-  /** A new search is out; these cards are about to be replaced. */
+  /** Another view is on its way; these cards are about to be replaced. */
   stale: boolean;
   onClearSearch: () => void;
+  onGo: (href: string) => void;
 }) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -342,6 +371,7 @@ function FeedWall({
       const size = Math.min(MAX_FEED_PAGE_SIZE, wanted);
       const params = new URLSearchParams({ offset: String(have), size: String(size) });
       if (sort !== "new") params.set("sort", sort);
+      if (sort === "random") params.set("seed", String(seed));
       if (hardwareOnly) params.set("hw", "1");
       if (q) params.set("q", q);
       const response = await fetch(
@@ -368,17 +398,23 @@ function FeedWall({
     } finally {
       busyRef.current = false;
     }
-  }, [cardsPerRow, batchRows, sort, hardwareOnly, q]);
+  }, [cardsPerRow, batchRows, sort, seed, hardwareOnly, q]);
 
-  // Where you were, per view: sort, filter and search each make a different
-  // feed, and a position in one means nothing in another.
-  const placeKey = `${PLACE_KEY_PREFIX}:${sort}:${hardwareOnly ? "hw" : "all"}:${q}`;
+  // Where you were, per view: sort, seed, filter and search each make a
+  // different feed, and a position in one means nothing in another.
+  const placeKey = `${PLACE_KEY_PREFIX}:${sort}:${seed}:${hardwareOnly ? "hw" : "all"}:${q}`;
 
   // Opening a pattern is the only thing that writes a place. Captured on the
   // way down so it runs before the router leaves, and read off the event
   // rather than bound per card — the grid is rebuilt on every append.
   const rememberPlace = (event: React.MouseEvent) => {
-    const link = (event.target as HTMLElement).closest?.("a[href]");
+    // A new tab leaves this one where it is, and so do a card's heart and its
+    // +, which sit inside the card's link. A place noted then would throw the
+    // next visit to the wall 3,000px down it.
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const pressed = event.target as HTMLElement;
+    if (pressed.closest?.("button")) return;
+    const link = pressed.closest?.("a[href]");
     if (!link?.getAttribute("href")?.startsWith("/community/p/")) return;
     const place: FeedPlace = { count: itemsRef.current.length, y: window.scrollY };
     try {
@@ -514,6 +550,7 @@ function FeedWall({
         total={total}
         signedIn={signedIn}
         q={searched}
+        onGo={onGo}
       />
 
       {total === 0 && searched ? (

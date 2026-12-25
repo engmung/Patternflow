@@ -103,10 +103,10 @@ What the wall does:
 - **Ctrl + scroll** resizes the cards
 - **Search** above the wall finds a pattern by its title, or by its author
   with `@name`
-- Sorting: Newest · Oldest · Most liked · Most forked · In decks, plus the **`.h`
-  Flashable now** filter — an `.h` badge means the author uploaded a firmware
-  header they verified on a real device, so the pattern can go straight onto
-  yours
+- Sorting: Newest · Oldest · Random · Most liked · Most forked · In decks, plus
+  the **`.h` Flashable now** filter — an `.h` badge means the author uploaded a
+  firmware header they verified on a real device, so the pattern can go straight
+  onto yours
 
 ![Hovering a card](docs/images/pattern-guide/04-card-hover-knobs.png)
 

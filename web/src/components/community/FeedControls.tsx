@@ -1,19 +1,21 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { newSeed } from "@/lib/community/shuffle";
+import ShuffleIcon from "./ShuffleIcon";
 import styles from "./Community.module.css";
 
 // The wall's one control row: how many patterns there are, how they are
 // ordered, and whether to show only the ones a board can play tonight.
 //
-// Everything except card size is a plain link carrying a query param, so a
-// view is a server-rendered, shareable, back-button-friendly URL. Card size is
-// not here: that is the Ctrl+scroll zoom, a per-browser preference, and the
-// hint on the right is its only UI. The search box is not here either — it
-// sits above this row, outside the list that remounts on every search (see
-// CommunityFeedClient) — but its ?q= rides along on every link below, so a
-// re-sort keeps the search.
+// Everything here is a plain link carrying a query param, so a view is a
+// server-rendered, shareable, back-button-friendly URL. Card size is not here:
+// that is the Ctrl+scroll zoom, a per-browser preference, and the hint above
+// this row is its only UI. The search box is up there too, outside the list
+// that remounts on every search (see CommunityFeedClient), but its ?q= rides
+// along on every link below, so a re-sort keeps the search.
 
 // "Liked" is a filter rather than an ordering, and it only means anything to
 // someone signed in — so it is the one tab that appears conditionally. It is
@@ -23,6 +25,8 @@ const SORTS = [
   // Newest turned around: the early work, which a newest-first wall of a
   // couple of hundred patterns had put out of reach.
   { id: "old", label: "Oldest" },
+  // Third, so a phone shows it without scrolling the row of tabs.
+  { id: "random", label: "Random" },
   { id: "top", label: "Most liked" },
   { id: "forks", label: "Most forked" },
   { id: "decks", label: "In decks" },
@@ -48,6 +52,8 @@ export function feedHref(
     if (value === null) next.delete(key);
     else next.set(key, value);
   }
+  // A seed is the random order's, and means nothing to the others.
+  if (next.get("sort") !== "random") next.delete("seed");
   const query = next.toString();
   return query ? `${pathname}?${query}` : pathname;
 }
@@ -58,6 +64,7 @@ export default function FeedControls({
   total,
   signedIn = false,
   q = "",
+  onGo,
 }: {
   sort: string;
   hardwareOnly: boolean;
@@ -66,14 +73,45 @@ export default function FeedControls({
   signedIn?: boolean;
   /** The search the list answers — the count says so when there is one. */
   q?: string;
+  /** Opens another view of the wall. The wall does it, so it can dim while the
+   *  server answers. A new tab or a copied link still uses the plain href. */
+  onGo: (href: string) => void;
 }) {
   const pathname = usePathname();
   const params = useSearchParams();
 
   const hrefWith = (patch: Record<string, string | null>) => feedHref(pathname, params, patch);
+  const opens = (href: () => string) => (event: { preventDefault: () => void }) => {
+    event.preventDefault();
+    onGo(href());
+  };
+  const tab = (id: string) => {
+    const href = hrefWith({ sort: id === "new" ? null : id, seed: null });
+    return {
+      href,
+      scroll: false,
+      "data-active": sort === id,
+      "aria-current": sort === id ? ("true" as const) : undefined,
+      onNavigate: opens(() =>
+        // Dealt at the press, so pressing it again deals another.
+        id === "random" ? hrefWith({ sort: id, seed: String(newSeed()) }) : href,
+      ),
+    };
+  };
+  const filterHref = hrefWith({ hw: hardwareOnly ? null : "1" });
+
+  // On a phone the row scrolls sideways, and a view opened from its far end
+  // (In decks, Liked) came back with its own tab out of sight. Set by hand:
+  // scrollIntoView would also move the page to the row.
+  const rowRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const row = rowRef.current;
+    const active = row?.querySelector<HTMLElement>('[data-active="true"]');
+    if (row && active) row.scrollLeft = active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2;
+  }, [sort]);
 
   return (
-    <div className={styles.feedControls}>
+    <div ref={rowRef} className={styles.feedControls}>
       {typeof total === "number" && (
         <span className={styles.feedCount} aria-live="polite">
           {q
@@ -86,18 +124,16 @@ export default function FeedControls({
         {SORTS.map((option) => (
           <Link
             key={option.id}
-            href={hrefWith({ sort: option.id === "new" ? null : option.id })}
-            data-active={sort === option.id}
-            scroll={false}
+            {...tab(option.id)}
+            title={option.id === "random" ? "A new order every time you press it" : undefined}
           >
             {option.label}
+            {option.id === "random" && <ShuffleIcon />}
           </Link>
         ))}
         {signedIn && (
           <Link
-            href={hrefWith({ sort: "liked" })}
-            data-active={sort === "liked"}
-            scroll={false}
+            {...tab("liked")}
             title="The patterns you liked — your list, on any device you sign in from"
           >
             Liked
@@ -109,24 +145,15 @@ export default function FeedControls({
 
       <Link
         className={styles.filterChip}
-        href={hrefWith({ hw: hardwareOnly ? null : "1" })}
+        href={filterHref}
         data-active={hardwareOnly}
         scroll={false}
+        onNavigate={opens(() => filterHref)}
         title="Only patterns that ship a verified .h firmware header — ready to flash to a board"
       >
         {/* Same badge as the one on the cards, so the filter names its own mark. */}
         <span className={styles.hwChip}>.h</span> Flashable now
       </Link>
-
-      {/* Desktop only (hidden with the rest of the pointer furniture on
-          mobile): these gestures have no widgets, so the hint IS their
-          discoverability. */}
-      <span className={styles.zoomHint}>
-        Ctrl + scroll to resize · scroll on a screen to turn its knobs · hover to play
-      </span>
-
-      {/* No mobile twin: on a phone every card on screen is already playing,
-          so there is no gesture left to advertise. */}
     </div>
   );
 }

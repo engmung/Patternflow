@@ -21,26 +21,45 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => search,
 }));
 
-// A plain anchor: the tabs are asserted by their href, not by navigating.
+// An anchor that calls onNavigate on a click, as Link does before it goes.
 vi.mock("next/link", () => ({
   default: ({
     href,
     children,
+    onNavigate,
     ...rest
-  }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; scroll?: boolean; children: ReactNode }) => {
+  }: AnchorHTMLAttributes<HTMLAnchorElement> & {
+    href: string;
+    scroll?: boolean;
+    onNavigate?: (event: { preventDefault: () => void }) => void;
+    children: ReactNode;
+  }) => {
     // `scroll` is Link's own prop, not an attribute an anchor takes.
     delete (rest as { scroll?: boolean }).scroll;
     return (
-      <a href={href} {...rest}>
+      <a
+        href={href}
+        {...rest}
+        onClick={(event) => {
+          event.preventDefault();
+          onNavigate?.(event);
+        }}
+      >
         {children}
       </a>
     );
   },
 }));
 
-// The card runs pattern code in sandboxes; a title is all these tests read.
+// The card runs pattern code in sandboxes; these tests read a title, and press
+// the link with the heart inside it.
 vi.mock("./PatternCard", () => ({
-  default: ({ item }: { item: PatternCardItem }) => <div data-testid="card">{item.title}</div>,
+  default: ({ item }: { item: PatternCardItem }) => (
+    <a data-testid="card" href={`/community/p/${item.id}`}>
+      {item.title}
+      <button type="button" aria-label="Like" />
+    </a>
+  ),
 }));
 
 const card = (id: string, title: string): PatternCardItem => ({
@@ -203,6 +222,75 @@ describe("wall search", () => {
 // The server cannot know the screen, so whatever it renders is what a phone
 // paints until the page has run. When that markup carried a column count, a
 // phone drew six 46px columns and then three 114px ones.
+describe("the Random tab", () => {
+  const random = () => screen.getByRole("link", { name: "Random" });
+
+  it("deals a new seed on every press, and keeps the search and the filter", () => {
+    search = new URLSearchParams("sort=random&seed=5&hw=1&q=wave");
+    render(
+      <CommunityFeedClient items={[card("a", "Wave")]} total={1} sort="random" seed={5} hardwareOnly q="wave" />,
+    );
+    const roll = vi.spyOn(Math, "random");
+    roll.mockReturnValueOnce(0.25);
+    fireEvent.click(random());
+    expect(push).toHaveBeenLastCalledWith(
+      "/community/patterns?sort=random&seed=250000&hw=1&q=wave",
+      { scroll: false },
+    );
+    roll.mockReturnValueOnce(0.5);
+    fireEvent.click(random());
+    expect(push.mock.lastCall?.[0]).toBe("/community/patterns?sort=random&seed=500000&hw=1&q=wave");
+    roll.mockRestore();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("leaves the seed behind when another order is picked", () => {
+    search = new URLSearchParams("sort=random&seed=5");
+    render(<CommunityFeedClient items={[card("a", "Aurora")]} total={1} sort="random" seed={5} />);
+    expect(random()).toHaveAttribute("aria-current", "true");
+    // The address a new tab opens has no seed; the server deals that one.
+    expect(random()).toHaveAttribute("href", "/community/patterns?sort=random");
+    fireEvent.click(screen.getByRole("link", { name: "Most liked" }));
+    expect(push).toHaveBeenCalledWith("/community/patterns?sort=top", { scroll: false });
+    fireEvent.click(screen.getByRole("link", { name: "Newest" }));
+    expect(push.mock.lastCall?.[0]).toBe("/community/patterns");
+  });
+
+  it("asks for the next batch with the seed the wall was dealt with", async () => {
+    vi.useRealTimers();
+    const fetched = vi.fn<(url: string) => Promise<Response>>(() =>
+      Promise.resolve(Response.json({ items: [card("b", "Wave")], total: 2 })),
+    );
+    vi.stubGlobal("fetch", fetched);
+    search = new URLSearchParams("sort=random&seed=42");
+    render(<CommunityFeedClient items={[card("a", "Aurora")]} total={2} sort="random" seed={42} />);
+    expect(await screen.findByText("Wave")).toBeInTheDocument();
+    const asked = new URL(fetched.mock.calls[0][0], "http://wall").searchParams;
+    expect(asked.get("sort")).toBe("random");
+    expect(asked.get("seed")).toBe("42");
+    expect(asked.get("offset")).toBe("1");
+  });
+});
+
+describe("the place a pattern is opened from", () => {
+  const kept = () => Object.keys(sessionStorage).filter((key) => key.startsWith("pf-feed-place"));
+
+  it("is noted when a pattern opens here, and not for the heart or a new tab", () => {
+    sessionStorage.clear();
+    vi.stubGlobal("scrollY", 3200);
+    render(<CommunityFeedClient items={[card("a", "Tide")]} sort="new" hardwareOnly={false} total={1} seed={0} />);
+    fireEvent.click(screen.getByRole("button", { name: "Like" }));
+    expect(kept()).toEqual([]);
+    fireEvent.click(screen.getByTestId("card"), { ctrlKey: true });
+    fireEvent.click(screen.getByTestId("card"), { shiftKey: true });
+    expect(kept()).toEqual([]);
+    fireEvent.click(screen.getByTestId("card"));
+    expect(kept()).toHaveLength(1);
+    expect(JSON.parse(sessionStorage.getItem(kept()[0])!)).toEqual({ count: 1, y: 3200 });
+    sessionStorage.clear();
+  });
+});
+
 describe("the wall's first paint", () => {
   const grid = (root: ParentNode) => root.querySelector<HTMLElement>(".feedGrid")!;
 
