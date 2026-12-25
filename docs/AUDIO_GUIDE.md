@@ -144,9 +144,7 @@ port** (that port's bridge chip shares the TX/RX pins — use the native USB
 port, which is the one the console uses anyway). And the mic leads run near
 the panel's ribbon lines; in practice this is fine (the assembled device
 reads clean with the panel running), but if you ever see the picture in the
-audio, shorter leads routed away from the ribbon are the first fix. On some
-DevKits an empty UART port isn't enough: see
-[If something's off](#if-somethings-off).
+audio, shorter leads routed away from the ribbon are the first fix.
 
 Stick the mic wherever sound reaches it. Done.
 
@@ -178,15 +176,6 @@ and input gain; it leaves the Microphone switch and Auto range as they are.
   gain**, then check the lead from SEL to GND.
 - **The chip says `not detected`** → the firmware sees nothing on the data
   pin. Check the leads from DAT to RX and from SEL to GND. Nothing is driven.
-- **Still `not detected`, and the wiring is right** → the DevKit's own USB
-  chip may be holding RX high. Its TXD output sits on the same pin, and it
-  runs off the board's 3.3 V, so it drives the pin even with nothing in the
-  UART port. On some DevKits the mic gets through anyway, on others it can't.
-  On Espressif's ESP32-S3-DevKitC-1 v1.1 the resistor between the two is R7,
-  0 Ω ([schematic](https://dl.espressif.com/dl/schematics/SCH_ESP32-S3-DevKitC-1_V1.1_20221130.pdf)).
-  A clone may number it differently, so trace it from the USB chip's TXD to RX
-  first. Removing it got the mic working on one builder's board. The UART port
-  can't flash the ESP32 after that. The native USB port still can.
 - **The chip says `not answering`** → the microphone was there and has
   stopped returning samples, or its driver did not start. The knobs are left
   alone in this state too. `source` in `GET /api/audio-in` and in
