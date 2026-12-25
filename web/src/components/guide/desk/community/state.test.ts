@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { COMMUNITY_TUTORIAL } from "../../tutorials/community";
 import { DECKS, PATTERNS } from "./data";
 import { usePractice } from "./state";
@@ -38,6 +38,18 @@ describe("practice community", () => {
     expect(usePractice.getState().deck).toEqual(["pattern-1", "pattern-3", "origin"]);
     st.remove("pattern-3");
     expect(usePractice.getState().deck).toEqual(["pattern-1", "origin"]);
+  });
+
+  it("deals a new order on each press of Random, and keeps it on the other tabs", () => {
+    const st = usePractice.getState();
+    const roll = vi.spyOn(Math, "random").mockReturnValueOnce(0.25).mockReturnValueOnce(0.5);
+    st.setSort("random");
+    expect(usePractice.getState()).toMatchObject({ sort: "random", seed: 250_000 });
+    st.setSort("random");
+    st.setSort("old");
+    expect(usePractice.getState()).toMatchObject({ sort: "old", seed: 500_000 });
+    expect(roll).toHaveBeenCalledTimes(2);
+    roll.mockRestore();
   });
 
   it("copies a shared deck in, in its order, replacing the working one", () => {

@@ -165,6 +165,7 @@ export default function Dock({ inert }: { inert: boolean }) {
     <div
       className={`${cs.deckDock} ${ps.dock}`}
       inert={inert}
+      data-empty={deck.length === 0}
       data-dragging={drag !== null}
       data-settling={settling}
       data-dropping={dropping}

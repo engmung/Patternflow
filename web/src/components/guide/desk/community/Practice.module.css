@@ -95,21 +95,19 @@
   padding: 14px 0 24px;
 }
 /* The real frame is up to 320 × 640; in a window it is as tall as leaves
-   the knobs and the buttons under it in view. */
+   the knobs and Pause under it in view. */
 .root .frame {
   width: auto;
   max-width: none;
-  height: clamp(200px, calc(var(--pc-view-h, 640px) - 340px), 640px);
+  height: clamp(200px, calc(var(--pc-view-h, 640px) - 300px), 640px);
 }
 .root .knobsBox {
   margin-top: 14px;
 }
-.root .actions {
-  margin-top: 14px;
-}
+/* It ends about where the knobs do. */
 .root .editorWrap {
   min-height: 0;
-  max-height: calc(var(--pc-view-h, 640px) - 110px);
+  max-height: max(220px, calc(var(--pc-view-h, 640px) - 320px));
 }
 .root .editor {
   min-height: 0;

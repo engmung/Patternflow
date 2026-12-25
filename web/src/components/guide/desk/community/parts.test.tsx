@@ -5,7 +5,7 @@
 // middle of that range as 15%.
 
 import { beforeEach, describe, expect, it } from "vitest";
-import { fireEvent, render } from "@testing-library/react";
+import { createEvent, fireEvent, render } from "@testing-library/react";
 import { knobWheelValue } from "@/lib/pattern/controls";
 import type { PracticePattern } from "./data";
 import { PatternCard } from "./parts";
@@ -40,6 +40,24 @@ describe("practice wall card", () => {
     const turned = usePractice.getState().knobs.fine[0];
     expect(turned).toBe(0.000262);
     expect(turned).toBe(knobWheelValue(0.00025, [0.0001, 0.0004], 1));
+  });
+
+  it("turns the knob under the pointer by the wheel, and the practice wall stays", () => {
+    const { container, el } = card();
+    const pane = container.querySelector<HTMLElement>('[data-pc-screen="fine"]')!;
+    pane.getBoundingClientRect = () => new DOMRect(0, 0, 200, 400);
+    const wheel = (target: Element, init: WheelEventInit) => {
+      const event = createEvent.wheel(target, init);
+      fireEvent(target, event);
+      return !event.defaultPrevented;
+    };
+    fireEvent.mouseMove(pane, { clientX: 125, clientY: 300 });
+    expect(wheel(pane, { deltaY: -100 })).toBe(false);
+    expect(usePractice.getState().knobs.fine).toEqual([0.00025, 0.0015, 0.54, 5.05]);
+    // The title turns nothing, and Ctrl + wheel is the wall's zoom.
+    expect(wheel(el, { deltaY: -100 })).toBe(false);
+    expect(wheel(pane, { deltaY: -100, ctrlKey: true })).toBe(true);
+    expect(usePractice.getState().knobs.fine[2]).toBe(0.54);
   });
 
   it("stops a fine knob at the bottom of its range, not at 0", () => {
