@@ -35,7 +35,12 @@ export type DeckCardItem = {
   createdAt: string; // ISO
   username: string | null;
   displayUsername: string | null;
+  /** Who put it out, for a deck with no account behind it: Basics. */
+  publisher?: string;
   patternCount: number;
+  likeCount: number;
+  /** Whether the signed-in viewer already liked it, as on a pattern's card. */
+  viewerLiked?: boolean;
   /** First few patterns in running order. */
   preview: { id: string; title: string; code: string }[];
 };

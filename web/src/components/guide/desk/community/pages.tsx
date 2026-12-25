@@ -7,8 +7,8 @@ import cs from "@/components/community/Community.module.css";
 import ShuffleIcon from "@/components/community/ShuffleIcon";
 import { deskSignal } from "../deskStore";
 import { COMMUNITY_SIGNAL } from "./handle";
-import { BASICS, BASICS_STRIP, DECKS, NEWEST, PUBLIC_DECKS_MAX, deckById, patternById, type PracticeDeck } from "./data";
-import { DeckStrip, PLink, PatternCard, Screen } from "./parts";
+import { DECKS, NEWEST, PUBLIC_DECKS_MAX, deckById, isBasics, patternById } from "./data";
+import { DeckCard, LikeButton, PLink, PatternCard, Screen } from "./parts";
 import { usePractice, type Sort } from "./state";
 import ps from "./Practice.module.css";
 
@@ -18,8 +18,9 @@ import ps from "./Practice.module.css";
 //   Header        app/community/layout.tsx, CommunityNav, AuthStatus
 //   Wall          CommunityFeedClient + FeedControls (/community/patterns)
 //   PatternPage   app/community/p/[id]/PatternDetailClient.tsx
-//   DecksPage     app/community/decks/page.tsx, ShippedPackCard, DeckCard
-//   DeckPage      app/community/d/[id]/DeckDetailClient.tsx
+//   DecksPage     app/community/decks/page.tsx, DeckCard
+//   DeckPage      app/community/d/[id]/DeckDetailClient.tsx, and
+//                 ShippedDeckClient.tsx for Basics
 //
 // Smaller than the real pages where a window is smaller than a browser (no
 // comments, no performances, no owner tools); never different in what a
@@ -263,7 +264,6 @@ export function PatternPage({ id, reduced }: { id: string; reduced: boolean }) {
   const setup = useMemo(() => knobSetupFromCode(p?.code ?? ""), [p]);
   const knobs = usePractice((s) => s.knobs[id]) ?? setup.values;
   const inDeck = usePractice((s) => s.deck.includes(id));
-  const liked = usePractice((s) => Boolean(s.liked[id]));
   const [play, setPlay] = useState<boolean | null>(null);
   const running = play ?? !reduced;
   const [tab, setTab] = useState<"js" | "h">("js");
@@ -278,16 +278,7 @@ export function PatternPage({ id, reduced }: { id: string; reduced: boolean }) {
         <div className={cs.detailHead}>
           <div className={cs.metaTitleRow}>
             <div className={`${cs.metaTitle} ${ps.metaTitle}`}>{p.title}</div>
-            <button
-              type="button"
-              className={`${cs.likeButton}${liked ? ` ${cs.likeButtonOn}` : ""}`}
-              aria-pressed={liked}
-              aria-label={liked ? "Unlike this pattern" : "Like this pattern"}
-              onClick={() => st().toggleLike(id)}
-            >
-              <span aria-hidden="true">LIK</span>
-              <span>{String(liked ? 1 : 0).padStart(2, "0")}</span>
-            </button>
+            <LikeButton id={id} kind="pattern" />
           </div>
           <div className={cs.metaByline}>
             <span>by @{p.handle}</span>
@@ -435,60 +426,7 @@ export function PatternPage({ id, reduced }: { id: string; reduced: boolean }) {
 
 // ── decks ───────────────────────────────────────────────────────────────────
 
-function stripOf(d: PracticeDeck) {
-  return d.patterns.map((id, i) => ({ key: `${d.id}-${i}-${id}`, skey: id, code: patternById(id)!.code }));
-}
-
-function ShippedPack() {
-  const st = usePractice.getState;
-  const [host, setHost] = useState("patternflow.local");
-  return (
-    <div className={cs.deckCard}>
-      <DeckStrip cells={BASICS_STRIP} total={BASICS.patterns} />
-      <div className={cs.deckCardMeta}>
-        <span className={cs.deckCardTitleRow}>
-          <span className={cs.deckCardTitle}>{BASICS.name}</span>
-          <span className={cs.deckCardSlots}>{BASICS.patterns} slots</span>
-          <span className={cs.visChip}>shipped</span>
-        </span>
-        <span className={cs.deckCardDesc}>
-          The set a board arrives with. Install it on a device with nothing on it yet, or after a wipe — no account, no build queue. Needs firmware 3.5.1 or later; update an older board first.
-        </span>
-        <span className={cs.deckCardByline}>
-          <span className={cs.deckCardUser}>{BASICS.publisher}</span>
-          <span className={cs.deckCardStats}>
-            <span>{(BASICS.bytes / 1024).toFixed(0)} KB</span>
-            <span>{BASICS.licenses.join(", ")}</span>
-          </span>
-        </span>
-      </div>
-      <div className={cs.packActions}>
-        <button type="button" className={cs.btnPrimary} data-pc="basics-install" onClick={() => st().say("installBasics", BASICS.patterns)}>
-          Install to my board
-        </button>
-        <button type="button" className={cs.btn} onClick={() => st().say("zip")}>
-          Download .zip
-        </button>
-      </div>
-      <label className={cs.packHint}>
-        Device address:{" "}
-        <input
-          type="text"
-          className={cs.zipHostField}
-          value={host}
-          onChange={(e) => setHost(e.target.value)}
-          spellCheck={false}
-          aria-label="Device address"
-        />{" "}
-        (Android can’t resolve <code>.local</code> — use the IP from the device’s NETWORK screen, hold K2.) Or download the .zip and drop it
-        on your device’s Patterns page — same result.
-      </label>
-    </div>
-  );
-}
-
 export function DecksPage() {
-  const go = usePractice((s) => s.go);
   return (
     <div className={`${cs.decksPage} ${ps.decks}`}>
       <div className={cs.sectionHead}>
@@ -501,44 +439,12 @@ export function DecksPage() {
 
       <section className={cs.deckSection}>
         <div className={cs.sectionHead}>
-          <span className={cs.sectionKicker}>Ships with Patternflow</span>
-          <span className={cs.sectionLede}>Start here if your board is empty.</span>
-        </div>
-        <div className={cs.deckGrid}>
-          <ShippedPack />
-        </div>
-      </section>
-
-      <section className={cs.deckSection}>
-        <div className={cs.sectionHead}>
           <span className={cs.sectionKicker}>Community decks</span>
           <span className={cs.sectionLede}>{DECKS.length} public decks</span>
         </div>
         <div className={cs.deckGrid}>
           {DECKS.map((d) => (
-            <a
-              key={d.id}
-              href="#practice"
-              className={cs.deckCard}
-              data-pc-deck={d.id}
-              onClick={(e) => {
-                e.preventDefault();
-                go({ kind: "deck", id: d.id });
-              }}
-            >
-              <DeckStrip cells={stripOf(d)} total={d.patterns.length} />
-              <div className={cs.deckCardMeta}>
-                <span className={cs.deckCardTitleRow}>
-                  <span className={cs.deckCardTitle}>{d.title}</span>
-                  <span className={cs.deckCardSlots}>
-                    {d.patterns.length} slot{d.patterns.length === 1 ? "" : "s"}
-                  </span>
-                </span>
-                <span className={cs.deckCardByline}>
-                  <span className={cs.deckCardUser}>@{d.handle}</span>
-                </span>
-              </div>
-            </a>
+            <DeckCard key={d.id} d={d} />
           ))}
         </div>
       </section>
@@ -555,6 +461,7 @@ export function DeckPage({ id }: { id: string }) {
   const st = usePractice.getState;
   if (!d) return null;
   const n = d.patterns.length;
+  const basics = isBasics(d);
 
   return (
     <div className={cs.deckPage}>
@@ -564,32 +471,36 @@ export function DeckPage({ id }: { id: string }) {
           <div className={cs.deckHeadTitle}>
             <div className={ps.deckTitle}>{d.title}</div>
             <span className={cs.deckByline}>
-              <span>by @{d.handle}</span>
+              <span>by {d.by}</span>
               <span>
                 · {n} {n === 1 ? "slot" : "slots"}
               </span>
             </span>
           </div>
           <span className={cs.ownerBarSpacer} />
-          <button
-            type="button"
-            className={cs.btn}
-            title="Load these patterns, in this order, into your own working deck"
-            data-pc="deck-copy"
-            onClick={() => {
-              // Both overwrite the visitor's own deck, so a full one asks twice.
-              if (st().deck.length > 0 && !confirmCopy) {
-                setConfirmCopy(true);
-                window.clearTimeout(timer.current);
-                timer.current = window.setTimeout(() => setConfirmCopy(false), 4000);
-                return;
-              }
-              setConfirmCopy(false);
-              st().copyDeck(d.id);
-            }}
-          >
-            {confirmCopy ? "Press again — this replaces your deck" : "Copy into my deck"}
-          </button>
+          <LikeButton id={d.id} kind="deck" />
+          {/* Not on Basics: 33 patterns, and a working deck holds 20. */}
+          {!basics && (
+            <button
+              type="button"
+              className={cs.btn}
+              title="Load these patterns, in this order, into your own working deck"
+              data-pc="deck-copy"
+              onClick={() => {
+                // Both overwrite the visitor's own deck, so a full one asks twice.
+                if (st().deck.length > 0 && !confirmCopy) {
+                  setConfirmCopy(true);
+                  window.clearTimeout(timer.current);
+                  timer.current = window.setTimeout(() => setConfirmCopy(false), 4000);
+                  return;
+                }
+                setConfirmCopy(false);
+                st().copyDeck(d.id);
+              }}
+            >
+              {confirmCopy ? "Press again — this replaces your deck" : "Copy into my deck"}
+            </button>
+          )}
           <button type="button" className={cs.btn} title="Get a link to this deck's pack that anyone can install from" onClick={() => st().say("sharePack")}>
             Share
           </button>
@@ -606,11 +517,12 @@ export function DeckPage({ id }: { id: string }) {
             className={cs.btnAccentLink}
             title="Open your board's Patterns page with this deck queued — no sign-in needed"
             data-pc="deck-install"
-            onClick={() => st().say("installDeck", n)}
+            onClick={() => st().say(basics ? "installBasics" : "installDeck", n)}
           >
             Install to my board
           </button>
         </div>
+        {d.description && <p className={cs.metaDescription}>{d.description}</p>}
         <p className={cs.zipHint}>Board not reachable from this network (e.g. VPN)? Use Download .zip.</p>
         {copied && <div className={cs.formNote}>{copied}</div>}
       </div>
@@ -619,7 +531,7 @@ export function DeckPage({ id }: { id: string }) {
         {d.patterns.map((pid, i) => (
           <li key={`${i}-${pid}`} className={cs.deckSlot}>
             <span className={cs.deckSlotIndex}>{i + 1}</span>
-            <PatternCard p={patternById(pid)!} />
+            <PatternCard p={patternById(pid)!} linked={!basics} />
           </li>
         ))}
       </ol>

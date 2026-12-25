@@ -5,7 +5,7 @@
 
 export { newId, FEED_SORTS, parseFeedSort, countFeed, listFeed, listFeatured, listFeaturedIds, getPattern, getPatternStub, listComments, likedPatternIds, hasLiked, countLikes, listPatternsByUser, listPatternPorts, listPatternPerformances, getPerformanceStub, getPortStub } from "./queries/patterns";
 export type { FeedSort, FeedItem } from "./queries/patterns";
-export { listPublicDecks, listDecksWithPattern, listDecksByUser, getDeck, getDeckStub, listDeckItems, countPublicDecksByUser, getPatternsForDeck } from "./queries/decks";
+export { listPublicDecks, listDecksWithPattern, listDecksByUser, getDeck, getDeckStub, listDeckItems, countPublicDecksByUser, getPatternsForDeck, likedDeckIds, hasLikedDeck, countDeckLikes } from "./queries/decks";
 export type { DeckListItem, DeckItem } from "./queries/decks";
 export { listAtlasPins } from "./queries/atlas";
 export { listReports, countOpenReports, getCommentStub, reportTarget } from "./queries/moderation";

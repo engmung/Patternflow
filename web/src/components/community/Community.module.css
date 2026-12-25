@@ -1136,6 +1136,7 @@
 }
 
 .card:hover .cardDeckBtn,
+.deckCard:hover .cardDeckBtn,
 .cardDeckBtn:focus-visible {
   opacity: 1;
 }
@@ -3324,29 +3325,6 @@
   color: var(--pfc-led);
 }
 
-/* The shipped pack carries its own actions, because unlike a deck card it is
-   not a link to a detail page — there is nowhere else for it to go. Pushed to
-   the bottom of the panel so its height still matches the deck cards beside
-   it whatever the description wraps to. */
-.packActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 4px;
-}
-
-.packActions a {
-  text-decoration: none;
-  text-align: center;
-}
-
-.packHint {
-  font-size: 11.5px;
-  line-height: 1.5;
-  color: var(--pfc-ink-faint);
-}
-
 /* ── Zip downloads (deck page, pattern page, send modal) ──────────────────
    Progress and the reasons a slot was left out sit directly under the row
    that started the download, never behind a modal: the person watching it is
@@ -3451,11 +3429,10 @@
   margin-top: 6px;
 }
 
-/* The board's address, wherever a page asks for it: the Basics card, the deck
-   panel and Send window after a build, and the note above. Each sits in a
-   <label> with its sentence, so a click on "Device address:" lands in it.
-   Inline in that sentence it was 116×21.3px on the card and 121×23.2px here,
-   under the 24px a pointer needs. */
+/* The board's address, wherever a page asks for it: the deck panel and Send
+   window after a build, and the note above. Each sits in a <label> with its
+   sentence, so a click on "Device address:" lands in it. Inline in that
+   sentence it was 121×23.2px here, under the 24px a pointer needs. */
 .zipHostField {
   font: inherit;
   width: 16ch;
@@ -3498,6 +3475,12 @@
   padding-bottom: 18px;
   border-bottom: 1px solid rgba(244, 239, 230, 0.14);
   margin-bottom: 20px;
+}
+
+/* Among a deck's buttons the like is one more of them, and as tall. */
+.deckHead .likeButton {
+  padding: 8px 14px;
+  font-size: 13px;
 }
 
 .deckHeadTitle {
@@ -4685,7 +4668,8 @@
      performance were 24.7px, and a deck of five put fifteen 24.7px buttons
      in the deck panel, its ↑ and ↓ 29.6px wide. */
   .btn,
-  .btnSmall {
+  .btnSmall,
+  .deckHead .likeButton {
     min-height: 44px;
   }
 
@@ -4694,8 +4678,8 @@
   }
 
   /* A button centres its words in the height it is given. A link does not:
-     Install to my board on the Basics card would grow to 44px with its words
-     at the top. */
+     Download .zip on Basics' page would grow to 44px with its words at the
+     top. */
   a.btn,
   a.btnSmall {
     display: inline-flex;

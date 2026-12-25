@@ -1,6 +1,12 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import Link from "next/link";
+import { createPortal } from "react-dom";
+import { useLike } from "@/lib/community/useLike";
+import { useFlashNote } from "@/lib/hooks/useFlashNote";
+import AuthModal from "./AuthModal";
+import HeartIcon from "./HeartIcon";
 import PatternCanvas from "./PatternCanvas";
 import styles from "./Community.module.css";
 
@@ -8,6 +14,10 @@ import styles from "./Community.module.css";
 // room — carrying a strip of its first patterns in running order, because the
 // order is the work. Static thumbnails only: a page of decks with a live
 // sandbox per slot would be dozens of iframes.
+//
+// The heart is the pattern card's, in the same corner and for the same reason
+// inside the link: the card is one link, so the heart swallows its click and
+// the sign-in modal goes through a portal.
 
 import type { DeckCardItem } from "@/lib/community/cardTypes";
 export type { DeckCardItem };
@@ -23,7 +33,22 @@ export default function DeckCard({ deck }: { deck: DeckCardItem }) {
   // which is the truth about it: fewer slots, not a broken layout.
   const blanks = Math.max(0, STRIP_CELLS - shown.length - (more > 0 ? 1 : 0));
 
+  const { note, flash } = useFlashNote();
+  const { count: likeCount, liked, ...like } = useLike({
+    kind: "deck",
+    id: deck.id,
+    initialCount: deck.likeCount,
+    initialLiked: deck.viewerLiked ?? false,
+    say: flash,
+  });
+  const toggleLike = (event: MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    void like.toggle();
+  };
+
   return (
+    <>
     <Link href={`/community/d/${deck.id}`} className={styles.deckCard}>
       <div className={styles.deckStrip}>
         {shown.map((pattern) => (
@@ -41,6 +66,21 @@ export default function DeckCard({ deck }: { deck: DeckCardItem }) {
           Array.from({ length: blanks }, (_, index) => (
             <span key={`blank-${index}`} className={styles.deckStripBlank} aria-hidden="true" />
           ))}
+        <button
+          type="button"
+          className={`${styles.cardDeckBtn} ${styles.deckBottom} ${liked ? styles.cardLikeBtnOn : ""}`}
+          title={liked ? "Liked — click to unlike" : "Like this deck"}
+          aria-pressed={liked}
+          aria-label={liked ? "Unlike this deck" : "Like this deck"}
+          onClick={toggleLike}
+        >
+          <HeartIcon filled={liked} />
+        </button>
+        {note && (
+          <span role="alert" className={`${styles.cardDeckNote} ${styles.deckNoteBottom}`}>
+            {note}
+          </span>
+        )}
       </div>
 
       <div className={styles.deckCardMeta}>
@@ -58,11 +98,22 @@ export default function DeckCard({ deck }: { deck: DeckCardItem }) {
 
         <span className={styles.deckCardByline}>
           <span className={styles.deckCardUser}>
-            @{deck.displayUsername ?? deck.username ?? "unknown"}
+            {deck.publisher ?? `@${deck.displayUsername ?? deck.username ?? "unknown"}`}
           </span>
-          <span className={styles.deckCardStats}>{deck.createdAt.slice(0, 10)}</span>
+          <span className={styles.deckCardStats}>
+            {likeCount > 0 && (
+              <span title={`${likeCount} ${likeCount === 1 ? "like" : "likes"}`}>
+                LIK {String(likeCount).padStart(2, "0")}
+              </span>
+            )}
+            <span>{deck.createdAt.slice(0, 10)}</span>
+          </span>
         </span>
       </div>
     </Link>
+      {like.signingIn &&
+        typeof document !== "undefined" &&
+        createPortal(<AuthModal onClose={like.closeSignIn} />, document.body)}
+    </>
   );
 }

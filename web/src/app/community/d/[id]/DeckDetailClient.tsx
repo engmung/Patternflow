@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import LikeButton from "@/components/community/LikeButton";
 import ModerateVisibility from "@/components/community/ModerateVisibility";
 import PatternCard from "@/components/community/PatternCard";
 import ReportModal from "@/components/community/ReportModal";
@@ -49,6 +50,8 @@ export type DeckView = {
   createdAt: string; // ISO
   username: string | null;
   displayUsername: string | null;
+  likeCount: number;
+  viewerLiked: boolean;
 };
 
 export default function DeckDetailClient({
@@ -333,6 +336,12 @@ export default function DeckDetailClient({
 
           <span className={styles.ownerBarSpacer} />
 
+          <LikeButton
+            kind="deck"
+            id={deck.id}
+            initialCount={deck.likeCount}
+            initialLiked={deck.viewerLiked}
+          />
           <button
             type="button"
             className={styles.btn}

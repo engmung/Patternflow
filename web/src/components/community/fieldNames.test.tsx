@@ -1,19 +1,16 @@
 // Fields that had no name for a screen reader: the device address under a
 // finished build, in the deck panel and in the Send window, and the report's
-// detail box, which only had its placeholder sentence to go on. The pack
-// card's address field was already "Device address"; these follow it.
+// detail box, which only had its placeholder sentence to go on.
 //
-// The address had a name and still no <label> on three of its four surfaces,
-// so a click on "Device address:" sent focus to the page. Those three styled
-// it inline, each its own way, and the Send window's had no border at all.
+// The address had a name and still no <label>, so a click on "Device
+// address:" sent focus to the page. Each surface styled it inline its own
+// way, and the Send window's had no border at all.
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BASICS_PACK } from "@/lib/pattern/packs";
 import DeckPanel from "./DeckPanel";
 import ReportModal from "./ReportModal";
 import SendModuleModal from "./SendModuleModal";
-import ShippedPackCard from "./ShippedPackCard";
 import { ZipInstallNote } from "./ZipDownload";
 
 const SESSION = { user: { id: "u1", name: "Tester" } };
@@ -23,8 +20,6 @@ vi.mock("@/lib/community/auth-client", () => ({
   authClient: { useSession: () => ({ data: SESSION, isPending: false }) },
 }));
 vi.mock("@/lib/posthogEvents", () => ({ captureEvent: vi.fn() }));
-// The card's strip runs preset code; the field is all this file reads.
-vi.mock("./PatternCanvas", () => ({ default: () => null }));
 
 const DONE = {
   id: "b1",
@@ -103,11 +98,6 @@ describe("community fields say what they are", () => {
     await wait(1000);
 
     expect(screen.getByText(/Wave built/)).toBeInTheDocument();
-    expect(addressField("Device address")).toHaveValue("patternflow.local");
-  });
-
-  it("names the device address on the Basics card", () => {
-    render(<ShippedPackCard pack={BASICS_PACK} previews={[]} />);
     expect(addressField("Device address")).toHaveValue("patternflow.local");
   });
 

@@ -6,6 +6,7 @@ import { communityEnabled } from "@/lib/community/server/db";
 import { getAuth } from "@/lib/community/server/auth";
 import {
   getUserByUsername,
+  likedDeckIds,
   likedPatternIds,
   listDecksByUser,
   listPatternsByUser,
@@ -55,7 +56,9 @@ export default async function CommunityUserPage(props: RouteParams) {
   const profileRows = await listPatternsByUser(profile.id, viewerId);
   const likedIds = await likedPatternIds(viewerId, profileRows.map((row) => row.id));
   const items = profileRows.map((item) => toCardItem(item, likedIds));
-  const deckItems = (await listDecksByUser(profile.id, viewerId)).map(toDeckCardItem);
+  const deckRows = await listDecksByUser(profile.id, viewerId);
+  const likedDecks = await likedDeckIds(viewerId);
+  const deckItems = deckRows.map((deck) => toDeckCardItem(deck, likedDecks));
 
   const handle = profile.displayUsername ?? profile.username;
   const hardwareReady = items.filter((item) => item.hasCpp).length;

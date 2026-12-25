@@ -23,6 +23,8 @@ const DECK: DeckView = {
   createdAt: "2026-10-01T00:00:00.000Z",
   username: "dora",
   displayUsername: "dora",
+  likeCount: 0,
+  viewerLiked: false,
 };
 const PATTERN: PatternCardItem = {
   id: "p1",

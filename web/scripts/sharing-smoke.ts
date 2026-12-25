@@ -228,6 +228,31 @@ async function main() {
     ["p-pub", "p-unl"],
   );
 
+  console.log("\n── likes on a deck ──");
+  // Basics has no row in `decks` and is liked by its pack id all the same, so
+  // the table takes an id no deck has.
+  await db.insert(schema.deckLikes).values([
+    { userId: "bob", deckId: "d-alice", createdAt: at(12) },
+    { userId: "cara", deckId: "d-alice", createdAt: at(12) },
+    { userId: "bob", deckId: "basics", createdAt: at(12) },
+  ]);
+  const likesOf = async (id: string) =>
+    (await queries.listPublicDecks()).find((d) => d.id === id)?.likeCount;
+  check("the deck feed counts them", await likesOf("d-alice"), 2);
+  check("a deck nobody liked is at 0", await likesOf("d-bob-1"), 0);
+  check("the deck's page has the same count", (await queries.getDeck("d-alice"))?.likeCount, 2);
+  check(
+    "and so does a profile",
+    (await queries.listDecksByUser("alice", null)).find((d) => d.id === "d-alice")?.likeCount,
+    2,
+  );
+  check("Basics' are counted with no deck behind them", await queries.countDeckLikes("basics"), 1);
+  check("a viewer's own come back lit", [...(await queries.likedDeckIds("bob"))].sort(), [
+    "basics",
+    "d-alice",
+  ]);
+  check("signed out, none do", (await queries.likedDeckIds(null)).size, 0);
+
   console.log("\n── the public-slot arithmetic ──");
   // These counted against PUBLIC_DECKS_MAX itself, which only held while the
   // cap happened to equal the two decks bob is seeded with — raising it broke

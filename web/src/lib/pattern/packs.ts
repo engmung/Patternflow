@@ -40,9 +40,15 @@ import type { LivePreset } from "@/lib/presets/types";
 // unchanged pattern set produces no diff.
 
 export type PatternPack = {
-  /** Stable id, and the basename of both files under /public/packs. */
+  /** Stable id, the basename of both files under /public/packs, and the
+   *  address of its page in the community (/community/d/<id>). */
   id: string;
   name: string;
+  /** What its card and its page say about it. */
+  description: string;
+  /** The day it was first put out. The decks are listed newest first, and this
+   *  is its place among them. A rebuild does not move it. */
+  published: string;
   /** Who publishes the SET. Per-pattern authorship lives in each .json. */
   publisher: string;
   patterns: number;
@@ -68,11 +74,19 @@ export type PatternPack = {
 
 export const BASICS_PACK: PatternPack = {
   id: "basics",
+  description: "For a new board, or after a wipe. Needs firmware 3.5.1 or later.",
+  published: "2026-08-12",
   ...basicsManifest,
 };
 
 /** Every pack shipped in the repo. */
 export const SHIPPED_PACKS: PatternPack[] = [BASICS_PACK];
+
+/** The shipped pack with this id, or null: how a deck's page and its like tell
+ *  one from a deck somebody made. A made deck's id is 16 hex digits. */
+export function shippedPack(id: string): PatternPack | null {
+  return SHIPPED_PACKS.find((pack) => pack.id === id) ?? null;
+}
 
 /**
  * The set a board with nothing on it should be offered first.
@@ -82,8 +96,14 @@ export const SHIPPED_PACKS: PatternPack[] = [BASICS_PACK];
  */
 export const DEFAULT_PACK = BASICS_PACK;
 
-/** One cell of a pack's strip: a shipped module, drawn from its JS twin. */
-export type PackPreview = { slug: string; code: string; title: string };
+/** A shipped module, drawn from its JS twin and credited to who made it. */
+export type PackPreview = {
+  slug: string;
+  code: string;
+  title: string;
+  author?: string;
+  date?: string;
+};
 
 /**
  * The first `count` modules of a pack, as previews from their JS twins.
@@ -92,22 +112,24 @@ export type PackPreview = { slug: string; code: string; title: string };
  * with no matching preset renders nothing rather than a wrong pattern, so a
  * pack whose first four include one built outside the repo shows three.
  *
- * The presets are an argument and not an import. The Basics card reads this
- * file in the browser, and the preset list is the source of 48 patterns
- * (174,954 bytes of script on 26 October). The decks page calls this on the
- * server and hands the card the four it draws.
+ * The presets are an argument and not an import. Basics' page reads this file
+ * in the browser, and the preset list is the source of 48 patterns (174,954
+ * bytes of script on 26 October). The decks page and Basics' own call this on
+ * the server and pass on what they draw.
  */
 export function packPreviews(
   pack: PatternPack,
-  presets: readonly Pick<LivePreset, "num" | "name" | "code">[],
+  presets: readonly Pick<LivePreset, "num" | "name" | "code" | "author" | "date">[],
   count = 4,
 ): PackPreview[] {
   return pack.order
     .slice(0, count)
-    .map((slug) => {
+    .map((slug): PackPreview | null => {
       const num = pack.presets[slug];
       const preset = num === undefined ? undefined : presets.find((p) => p.num === num);
-      return preset ? { slug, code: preset.code, title: preset.name } : null;
+      return preset
+        ? { slug, code: preset.code, title: preset.name, author: preset.author, date: preset.date }
+        : null;
     })
     .filter((entry): entry is PackPreview => entry !== null);
 }

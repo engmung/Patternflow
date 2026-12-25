@@ -355,6 +355,27 @@ export const deckPatterns = sqliteTable(
   ],
 );
 
+// One row per (user, deck), the same rule as `likes`.
+export const deckLikes = sqliteTable(
+  "deck_likes",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /**
+     * NO foreign key on purpose: Basics ships as a file and has no row in
+     * `decks`, and people like it by its pack id. A deleted deck's likes do
+     * not go with it by themselves, so the DELETE route takes them.
+     */
+    deckId: text("deck_id").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.deckId] }),
+    index("deck_likes_deck_id_idx").on(table.deckId),
+  ],
+);
+
 // ── Discussions ────────────────────────────────────────────────────────────────────
 // The free board, separate from patterns. A post is a title and a body;
 // that's the whole feature. No attachments — bodies are stored as typed and

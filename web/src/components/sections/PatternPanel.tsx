@@ -132,7 +132,7 @@ function PlayDials({ code, origin }: { code: string; origin: boolean }) {
 }
 
 // Patterns in the Basics pack, which a freshly flashed board installs in one
-// click from the community's decks shelf. Keep in sync with
+// click from its page in the community. Keep in sync with
 // web/public/packs/basics.json.
 //
 // This used to be the count of presets baked into the image, and said 34 long
@@ -453,7 +453,7 @@ export default function PatternPanel({ content, isActive }: PatternPanelProps) {
                 For a first flash, before you press it: the ESP32-S3 out of the board, a data cable
                 in its <b>left</b> USB-C port. Hold <b>BOOT</b>, tap <b>RST</b>, let go of BOOT,
                 then press Flash Patternflow. You get Origin, and{' '}
-                <a href="https://community.patternflow.work/community/decks">the Basics pack</a>{' '}
+                <a href="https://community.patternflow.work/community/d/basics">the Basics pack</a>{' '}
                 adds {NUM_BASICS_PATTERNS} more in one click.
               </p>
               <p className={styles.hardwareNote}>

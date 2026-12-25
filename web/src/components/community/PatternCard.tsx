@@ -1,10 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type HTMLAttributes,
+  type RefObject,
+} from "react";
 import { createPortal } from "react-dom";
-import { authClient } from "@/lib/community/auth-client";
 import AuthModal from "@/components/community/AuthModal";
+import HeartIcon from "@/components/community/HeartIcon";
 import { STILL_MARGIN } from "@/lib/community/feedView";
 import { renderPatternThumb } from "@/lib/community/thumbs";
 import { knobSetupFromCode } from "@/lib/community/knobs";
@@ -15,13 +23,13 @@ import {
   isStockPanelFrame,
   matrixFromCode,
 } from "@/lib/pattern/matrix";
+import { useFlashNote } from "@/lib/hooks/useFlashNote";
 import { useNearScreen } from "@/lib/hooks/useNearScreen";
 import SandboxPreview from "@/components/community/SandboxPreview";
 import {
   buildsConfigured,
   communityApiUrl,
   COMMUNITY_FETCH_INIT,
-  readApiError,
 } from "@/lib/community/apiBase";
 import {
   COLLECTION_EVENT,
@@ -30,6 +38,7 @@ import {
   deckHas,
   deckRemove,
 } from "@/lib/community/deck";
+import { useLike } from "@/lib/community/useLike";
 import styles from "./Community.module.css";
 
 // One feed card.
@@ -50,20 +59,6 @@ export function formatDate(iso: string): string {
 // exactly the misalignment this pair had — while a viewBox is centred by
 // geometry and stays centred in any font, at any size, at any DPI.
 const ICON = { viewBox: "0 0 16 16", width: 15, height: 15 } as const;
-
-function HeartIcon({ filled }: { filled: boolean }) {
-  return (
-    <svg {...ICON} aria-hidden="true" focusable="false">
-      <path
-        d="M8 13.55 3.05 8.6a3.05 3.05 0 0 1 4.31-4.31L8 4.93l.64-.64a3.05 3.05 0 0 1 4.31 4.31z"
-        fill={filled ? "currentColor" : "none"}
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 function PlusMinusIcon({ minus }: { minus: boolean }) {
   return (
@@ -98,6 +93,39 @@ export function freshAge(iso: string, now: number = Date.now()): string | null {
   return `${Math.floor(hours / 24)} d`;
 }
 
+/** The card's outer box: a link to the pattern's page, or a plain box for a
+ *  pattern that has none. */
+function CardRoot({
+  href,
+  boxRef,
+  children,
+  ...rest
+}: HTMLAttributes<HTMLElement> & { href: string | null; boxRef: RefObject<HTMLElement | null> }) {
+  if (href === null) {
+    return (
+      <div ref={boxRef as RefObject<HTMLDivElement | null>} {...rest}>
+        {children}
+      </div>
+    );
+  }
+  return (
+    <Link
+      ref={boxRef as RefObject<HTMLAnchorElement | null>}
+      href={href}
+      // The detail page is force-dynamic, so a prefetch buys nothing that
+      // survives to the click — and the href changes on every wheel tick
+      // (the knob values ride in it), so each tick registered a fresh
+      // prefetch, and every card entering the viewport another: hundreds of
+      // server renders of the community layout for a feed that was only
+      // being scrolled. The Pi serving it did not enjoy that.
+      prefetch={false}
+      {...rest}
+    >
+      {children}
+    </Link>
+  );
+}
+
 /** The deck needs a pattern's firmware header, which a card does not carry. */
 async function fetchPatternHeader(patternId: string) {
   const response = await fetch(
@@ -113,9 +141,14 @@ export default function PatternCard({
   // overlay — hover doesn't exist there, and dozens of iframes cost real
   // battery. The card is just a tappable preview linking to the detail page.
   interactive = true,
+  // false = a pattern that ships with Patternflow, on Basics' page. It has no
+  // page to open, no header here to collect and nothing to like, so the card
+  // plays, turns its knobs and does no more.
+  linked = true,
 }: {
   item: PatternCardItem;
   interactive?: boolean;
+  linked?: boolean;
 }) {
   const knobSetup = useMemo(() => knobSetupFromCode(item.code), [item.code]);
   // These cards show the pattern as it looks on a device standing upright, so
@@ -152,16 +185,8 @@ export default function PatternCard({
   // Deck membership, kept in step with every other deck surface on the page.
   const [inDeck, setInDeck] = useState(false);
   const [deckBusy, setDeckBusy] = useState(false);
-  // One line over the thumbnail for 2.5 s: a deck that is full, a like the
-  // server turned down. A second note restarts the clock instead of being
-  // cleared early by the first note's timer.
-  const [cardNote, setCardNote] = useState<string | null>(null);
-  const noteTimer = useRef<number | undefined>(undefined);
-  const flashNote = (text: string) => {
-    window.clearTimeout(noteTimer.current);
-    setCardNote(text);
-    noteTimer.current = window.setTimeout(() => setCardNote(null), 2500);
-  };
+  // One line over the thumbnail: a deck that is full, a like that did not stick.
+  const { note: cardNote, flash: flashNote, clear: clearNote } = useFlashNote();
   useEffect(() => {
     const sync = () => setInDeck(deckHas(item.id));
     sync();
@@ -173,53 +198,24 @@ export default function PatternCard({
     };
   }, [item.id]);
 
-  // The deck holds the .h, which the feed does not carry — a header can be
-  // 200 KB and most cards are never added. Fetch it on the press instead.
-  // Liking straight off the card — the count is public, the act needs a
-  // session, and the card must stay one link, so the heart swallows its
-  // click and the sign-in modal renders through a portal (a modal inside
-  // the <Link> would navigate on backdrop clicks).
-  const { data: session } = authClient.useSession();
-  const [likeCount, setLikeCount] = useState(item.likeCount);
-  const [liked, setLiked] = useState(item.viewerLiked ?? false);
-  const [likeBusy, setLikeBusy] = useState(false);
-  const [authOpen, setAuthOpen] = useState(false);
-
-  const toggleLike = async (event: React.MouseEvent) => {
+  // Liking straight off the card. The card must stay one link, so the heart
+  // swallows its click and the sign-in modal renders through a portal (a modal
+  // inside the <Link> would navigate on backdrop clicks).
+  const { count: likeCount, liked, ...like } = useLike({
+    kind: "pattern",
+    id: item.id,
+    initialCount: item.likeCount,
+    initialLiked: item.viewerLiked ?? false,
+    say: flashNote,
+  });
+  const toggleLike = (event: React.MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
-    if (!session) {
-      setAuthOpen(true);
-      return;
-    }
-    if (likeBusy) return;
-    const previous = { liked, likeCount };
-    setLiked(!liked);
-    setLikeCount(likeCount + (liked ? -1 : 1));
-    setLikeBusy(true);
-    try {
-      const response = await fetch(
-        communityApiUrl(`/api/community/patterns/${item.id}/like`),
-        { method: "POST", ...COMMUNITY_FETCH_INIT },
-      );
-      if (!response.ok) {
-        setLiked(previous.liked);
-        setLikeCount(previous.likeCount);
-        flashNote(await readApiError(response, "Like not saved"));
-        return;
-      }
-      const payload = (await response.json()) as { liked: boolean; count: number };
-      setLiked(payload.liked);
-      setLikeCount(payload.count);
-    } catch {
-      setLiked(previous.liked);
-      setLikeCount(previous.likeCount);
-      flashNote("Network error.");
-    } finally {
-      setLikeBusy(false);
-    }
+    void like.toggle();
   };
 
+  // The deck holds the .h, which the feed does not carry — a header can be
+  // 200 KB and most cards are never added. Fetch it on the press instead.
   const toggleDeck = async (event: React.MouseEvent) => {
     // The whole card is a link to the detail page.
     event.preventDefault();
@@ -230,7 +226,7 @@ export default function PatternCard({
       return;
     }
     setDeckBusy(true);
-    setCardNote(null);
+    clearNote();
     // `code` is the .h the deck builds; `js` is the source this card is
     // already rendering, carried so the dock can draw the slot.
     const added = await collectPattern(
@@ -244,7 +240,7 @@ export default function PatternCard({
   // Dragging a card onto the dock is the same act as pressing its "+", so it
   // carries the same three facts. Only patterns that ship a header can be
   // built, so only those offer themselves — the rest drag as ordinary links.
-  const canCollect = buildsConfigured() && item.hasCpp;
+  const canCollect = linked && buildsConfigured() && item.hasCpp;
   const handleDragStart = (event: React.DragEvent) => {
     if (!canCollect) return;
     event.dataTransfer.setData(
@@ -255,7 +251,7 @@ export default function PatternCard({
   };
 
   const thumbRef = useRef<HTMLDivElement | null>(null);
-  const rootRef = useRef<HTMLAnchorElement | null>(null);
+  const rootRef = useRef<HTMLElement | null>(null);
   // The code and knobs the still was last drawn from.
   const drawnRef = useRef<{ code: string; knobs: number[] } | null>(null);
 
@@ -431,16 +427,9 @@ export default function PatternCard({
 
   return (
     <>
-    <Link
-      ref={rootRef}
-      href={detailUrl}
-      // The detail page is force-dynamic, so a prefetch buys nothing that
-      // survives to the click — and the href changes on every wheel tick
-      // (the knob values ride in it), so each tick registered a fresh
-      // prefetch, and every card entering the viewport another: hundreds of
-      // server renders of the community layout for a feed that was only
-      // being scrolled. The Pi serving it did not enjoy that.
-      prefetch={false}
+    <CardRoot
+      boxRef={rootRef}
+      href={linked ? detailUrl : null}
       className={styles.card}
       onMouseEnter={interactive ? handleCardMouseEnter : undefined}
       onMouseLeave={interactive ? handleCardMouseLeave : undefined}
@@ -519,18 +508,20 @@ export default function PatternCard({
         {/* The heart lives beside the deck button (same dodging edge) so both
             card actions read as one cluster; when there is no deck button it
             takes the corner itself. */}
-        <button
-          type="button"
-          className={`${styles.cardDeckBtn} ${
-            canCollect ? styles.cardLikeBtnBeside : ""
-          } ${deckBtnEdge} ${liked ? styles.cardLikeBtnOn : ""}`}
-          title={liked ? "Liked — click to unlike" : "Like this pattern"}
-          aria-pressed={liked}
-          aria-label={liked ? "Unlike this pattern" : "Like this pattern"}
-          onClick={(event) => void toggleLike(event)}
-        >
-          <HeartIcon filled={liked} />
-        </button>
+        {linked && (
+          <button
+            type="button"
+            className={`${styles.cardDeckBtn} ${
+              canCollect ? styles.cardLikeBtnBeside : ""
+            } ${deckBtnEdge} ${liked ? styles.cardLikeBtnOn : ""}`}
+            title={liked ? "Liked — click to unlike" : "Like this pattern"}
+            aria-pressed={liked}
+            aria-label={liked ? "Unlike this pattern" : "Like this pattern"}
+            onClick={toggleLike}
+          >
+            <HeartIcon filled={liked} />
+          </button>
+        )}
         {cardNote && (
           <span role="alert" className={`${styles.cardDeckNote} ${deckNoteEdge}`}>
             {cardNote}
@@ -615,7 +606,8 @@ export default function PatternCard({
 
         <div className={styles.cardByline}>
           <span className={styles.userLink}>
-            @{item.displayUsername ?? item.username ?? "unknown"}
+            {linked && "@"}
+            {item.displayUsername ?? item.username ?? "unknown"}
           </span>
           {/* The count mirrors the heart on the thumbnail, so a like lands in
               both places without a refresh. */}
@@ -641,13 +633,10 @@ export default function PatternCard({
           </span>
         </div>
       </div>
-    </Link>
-      {authOpen &&
+    </CardRoot>
+      {like.signingIn &&
         typeof document !== "undefined" &&
-        createPortal(
-          <AuthModal onClose={() => setAuthOpen(false)} />,
-          document.body,
-        )}
+        createPortal(<AuthModal onClose={like.closeSignIn} />, document.body)}
     </>
   );
 }

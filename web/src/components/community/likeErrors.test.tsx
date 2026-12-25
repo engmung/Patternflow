@@ -67,7 +67,7 @@ afterEach(() => {
 const press = () => fireEvent.click(screen.getByRole("button", { name: "Like this pattern" }));
 
 describe("the pattern page's like button", () => {
-  const show = () => render(<LikeButton patternId="p1" initialCount={0} initialLiked={false} />);
+  const show = () => render(<LikeButton kind="pattern" id="p1" initialCount={0} initialLiked={false} />);
 
   it("rolls back and shows the server's words on a 429", async () => {
     fetchMock.mockResolvedValue(Response.json({ error: SLOW_DOWN }, { status: 429 }));

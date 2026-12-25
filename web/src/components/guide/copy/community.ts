@@ -77,7 +77,7 @@ const en: SceneCopy = {
       kicker: "Other decks",
       title: "Install a shared deck.",
       body: [
-        "Open a public deck in Decks and press Install to my board to keep its order. No account needed. Basics from Play 03 is under Ships with Patternflow.",
+        "Open a public deck in Decks and press Install to my board to keep its order. No account needed. Basics from Play 03 is one of them.",
         "To change the order first, press Copy into my deck. This replaces your deck, so press again to confirm if it has patterns.",
       ],
       extra: "communityShots",
@@ -146,7 +146,7 @@ const ko: SceneCopy = {
       kicker: "공개 덱",
       title: "공개 덱을 보드에 설치해요.",
       body: [
-        "Decks에서 공개 덱을 열고 Install to my board를 누르세요. 계정 없이도 순서 그대로 설치돼요. 연주 03장에서 본 Basics는 Ships with Patternflow 아래에 있어요.",
+        "Decks에서 공개 덱을 열고 Install to my board를 누르세요. 계정 없이도 순서 그대로 설치돼요. 연주 03장에서 본 Basics도 여기 있어요.",
         "순서를 바꿔 보내려면 Copy into my deck을 눌러요. 내 덱에 패턴이 있으면 한 번 더 눌러야 새 덱으로 덮어써요.",
       ],
       extra: "communityShots",
