@@ -771,8 +771,8 @@ export const builds: Build[] = [
     links: [{ href: 'https://github.com/sunwukung/patternome', label: 'patternome on GitHub' }],
     images: [
       { src: '/builds/marcusk/rings.jpg', alt: "From above: four rings on Marcus K's white Patternflow, with a norns and a lit grid controller beside it" },
-      { src: '/builds/marcusk/turning.jpg', alt: 'A hand turning a knob, and the first of the four rings lit halfway round' },
-      { src: '/builds/marcusk/visuals.jpg', alt: 'A red and green cell pattern on the panel, with the norns connected beside it' },
+      { src: '/builds/marcusk/spectrum.jpg', alt: 'Spectrum mode: blue and pink bars on the panel, with a grid controller and the norns beside it' },
+      { src: '/builds/marcusk/arc.jpg', alt: 'Arc mode: four rings in a row, and under each one a small square marking its knob' },
     ],
   },
 ];
