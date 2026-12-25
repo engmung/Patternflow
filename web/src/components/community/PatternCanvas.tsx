@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { STILL_MARGIN } from "@/lib/community/feedView";
 import { renderPatternThumb } from "@/lib/community/thumbs";
 import { knobSetupFromCode } from "@/lib/community/knobs";
 import { describeMatrixShape, matrixFromCode } from "@/lib/pattern/matrix";
+import { useNearScreen } from "@/lib/hooks/useNearScreen";
 import SandboxPreview from "./SandboxPreview";
 import styles from "./Community.module.css";
 
@@ -21,12 +23,16 @@ export default function PatternCanvas({
   code,
   title,
   live = false,
+  playing,
   className,
 }: {
   code: string;
   title: string;
   /** Play on hover. Costs a sandbox iframe — use it where there are a few. */
   live?: boolean;
+  /** With `live`: the caller says when it plays, and the pointer no longer
+   *  does. The marquee gives its four panels turns this way. */
+  playing?: boolean;
   /** The well. Defaults to a filled 1:2 slot. */
   className?: string;
 }) {
@@ -35,14 +41,19 @@ export default function PatternCanvas({
   const [hovered, setHovered] = useState(false);
   const [warm, setWarm] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
+  const near = useNearScreen(ref, STILL_MARGIN);
+  const drawnRef = useRef<string | null>(null);
 
   useEffect(() => {
+    if (!near || drawnRef.current === code) return;
     const controller = new AbortController();
     renderPatternThumb(code, knobSetupFromCode(code).values, controller.signal).then((result) => {
-      if (!controller.signal.aborted && result.ok && result.dataUrl) setThumb(result.dataUrl);
+      if (controller.signal.aborted || !result.ok || !result.dataUrl) return;
+      drawnRef.current = code;
+      setThumb(result.dataUrl);
     });
     return () => controller.abort();
-  }, [code]);
+  }, [code, near]);
 
   // Boot the sandbox a little before it is reachable, so the first hover
   // plays instantly rather than showing a blank frame while it loads.
@@ -79,7 +90,8 @@ export default function PatternCanvas({
             code={code}
             knobValues={knobSetupFromCode(code).values}
             knobRanges={knobSetupFromCode(code).ranges}
-            running={hovered}
+            running={playing ?? hovered}
+            overStill
             className={styles.cardHoverIframe}
           />
         )}

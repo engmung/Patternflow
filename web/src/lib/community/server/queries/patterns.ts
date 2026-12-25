@@ -3,6 +3,7 @@
 // unchanged from the single 1,364-line file they came out of.
 
 import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { shuffleIds } from "@/lib/community/shuffle";
 import { getDb } from "../db";
 import { comments, featuredPatterns, likes, patternHeaders, patternPerformances, patterns, user } from "../schema";
 import { authorFields, deckCount, forkCount, hasCpp, likeCount } from "./shared";
@@ -31,7 +32,10 @@ export function newId(): string {
  * asking for it with a separate order=asc flag that only this sort honoured.
  * One sort value instead of a flag means one URL for it (?sort=old) on the
  * wall, the picker and the API alike. */
-export const FEED_SORTS = ["new", "old", "top", "forks", "decks", "liked"] as const;
+/* "random" reads the same wall in an order the URL's seed decides
+ * (lib/community/shuffle.ts). At 432 patterns the middle of the wall is as far
+ * from both ends as the early work once was from the top. */
+export const FEED_SORTS = ["new", "old", "random", "top", "forks", "decks", "liked"] as const;
 
 export type FeedSort = (typeof FEED_SORTS)[number];
 
@@ -165,6 +169,7 @@ export async function listFeed({
   offset = 0,
   viewerId = null,
   q = null,
+  seed = 0,
 }: {
   sort?: FeedSort;
   hardwareOnly?: boolean;
@@ -174,6 +179,8 @@ export async function listFeed({
   viewerId?: string | null;
   /** Title or handle substring; "@name" searches handles only. */
   q?: string | null;
+  /** Which order `sort: "random"` reads the wall in. */
+  seed?: number;
 } = {}): Promise<FeedItem[]> {
   const db = getDb();
 
@@ -202,12 +209,38 @@ export async function listFeed({
   // it private afterwards, it leaves your list too. The alternative would turn
   // a like into a way to hold a copy of work somebody withdrew.
   const likedByViewer = likedBy(sort, viewerId);
+  const inView = and(
+    feedVisible,
+    likedByViewer,
+    hardwareOnly ? hardwareReady : undefined,
+    feedSearch(q),
+  );
+
+  if (sort === "random") {
+    // SQLite's RANDOM() takes no seed and would deal each batch a new wall. So
+    // the ids come out alone, are put in the seed's order, and only the batch
+    // asked for is read in full.
+    const all = await db
+      .select({ id: patterns.id })
+      .from(patterns)
+      .innerJoin(user, eq(patterns.userId, user.id))
+      .where(inView);
+    const batch = shuffleIds(all.map((row) => row.id), seed).slice(offset, offset + limit);
+    if (batch.length === 0) return [];
+    const picked = await db
+      .select(feedColumns)
+      .from(patterns)
+      .innerJoin(user, eq(patterns.userId, user.id))
+      .where(and(feedVisible, inArray(patterns.id, batch)));
+    picked.sort((a, b) => batch.indexOf(a.id) - batch.indexOf(b.id));
+    return toFeedItems(picked);
+  }
 
   const rows = await db
     .select(feedColumns)
     .from(patterns)
     .innerJoin(user, eq(patterns.userId, user.id))
-    .where(and(feedVisible, likedByViewer, hardwareOnly ? hardwareReady : undefined, feedSearch(q)))
+    .where(inView)
     .orderBy(...order)
     .limit(limit)
     .offset(offset);

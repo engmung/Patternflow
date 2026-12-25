@@ -359,6 +359,27 @@ async function main() {
   check("the parser knows it", queries.parseFeedSort("old"), "old");
   check("…and anything else is still newest", queries.parseFeedSort("oldest"), "new");
 
+  // The random order. Its batches come from separate requests, so all of them
+  // have to read the same wall.
+  const random = { sort: "random" as const, seed: 7 };
+  const dealt = await ids(random);
+  check("a random wall is the public wall and no more", [...dealt].sort(), [...oldestFirst].sort());
+  check("the same seed deals the same wall", await ids(random), dealt);
+  check("…another seed deals another", (await ids({ ...random, seed: 8 })).join() === dealt.join(), false);
+  check(
+    "a random wall pages without repeats",
+    [...(await ids({ ...random, limit: 4 })), ...(await ids({ ...random, limit: 4, offset: 4 }))],
+    dealt,
+  );
+  check("…and ends", await ids({ ...random, offset: 6 }), []);
+  check(
+    "a search keeps the matches in the wall's order",
+    await ids({ ...random, q: "static" }),
+    dealt.filter((id) => id === "s-pct" || id === "s-100"),
+  );
+  check("…and so does the hardware filter", await ids({ ...random, hardwareOnly: true }), ["p-pub"]);
+  check("its count is the wall's", await queries.countFeed(false, { sort: "random" }), 6);
+
   // Two rows on the same instant, older than everything: the id decides, so
   // paging one row at a time can neither show one twice nor skip one.
   await db.insert(schema.patterns).values([
@@ -372,6 +393,11 @@ async function main() {
       ...(await ids({ sort: "old", limit: 1, offset: 1 })),
     ],
     ["s-tie-a", "s-tie-b"],
+  );
+  check(
+    "two patterns published mid-scroll move nobody on a random wall",
+    (await ids(random)).filter((id) => dealt.includes(id)),
+    dealt,
   );
 
   console.log("\n── the same through GET /api/community/patterns ──");
@@ -396,6 +422,21 @@ async function main() {
     "…and pages without repeats",
     [...(await get("?sort=old&size=5")).ids, ...(await get("?sort=old&size=5&offset=5")).ids],
     everyone,
+  );
+  const dealtByRoute = (await get("?sort=random&seed=7")).ids;
+  check("?sort=random&seed= is that seed's wall", dealtByRoute, await ids(random));
+  check(
+    "…page after page",
+    [
+      ...(await get("?sort=random&seed=7&size=5")).ids,
+      ...(await get("?sort=random&seed=7&size=5&offset=5")).ids,
+    ],
+    dealtByRoute,
+  );
+  check(
+    "…and without a seed it still holds still between requests",
+    (await get("?sort=random")).ids,
+    (await get("?sort=random&seed=nonsense")).ids,
   );
   check("?q= narrows the page", await get("?q=static"), {
     status: 200,

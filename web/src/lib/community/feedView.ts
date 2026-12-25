@@ -26,6 +26,13 @@ export const FEED_SLOT_KEY = "pf-feed-slot";
 /** First-paint batch, served before the client knows its viewport. */
 export const FEED_FIRST_PAINT = 18;
 
+/**
+ * How far from the screen a pattern asks for its still, about one window
+ * either way. A profile of 175 patterns asked for all of them on arrival: 11
+ * seconds of drawing, and whoever scrolled down waited for the ones above.
+ */
+export const STILL_MARGIN = "900px 0px";
+
 /** Ceiling on how much pattern source one request can ship. */
 export const MAX_FEED_PAGE_SIZE = 44;
 

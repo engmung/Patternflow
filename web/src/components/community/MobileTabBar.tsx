@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import AuthModal from "./AuthModal";
 import styles from "./Community.module.css";
 
 // Navigation for a phone. The desktop header puts the section nav under the
@@ -47,29 +49,46 @@ function Glyph({ kind }: { kind: string }) {
 
 export default function MobileTabBar({ username }: { username: string | null }) {
   const pathname = usePathname() ?? "";
-
-  // Signed out there is no "you" to go to, so the slot points at the sign-in
-  // surface people already know — their own profile URL does not exist yet.
-  const youHref = username ? `/community/u/${username}` : "/community";
+  const router = useRouter();
+  const [authOpen, setAuthOpen] = useState(false);
   const youActive = username ? pathname === `/community/u/${username}` : false;
 
   return (
-    <nav className={styles.tabBar} aria-label="Community sections">
-      {TABS.map((tab) => (
-        <Link
-          key={tab.href}
-          href={tab.href}
-          data-active={tab.match(pathname)}
-          aria-current={tab.match(pathname) ? "page" : undefined}
-        >
-          <Glyph kind={tab.glyph} />
-          {tab.label}
-        </Link>
-      ))}
-      <Link href={youHref} data-active={youActive} aria-current={youActive ? "page" : undefined}>
-        <Glyph kind="fill" />
-        You
-      </Link>
-    </nav>
+    <>
+      <nav className={styles.tabBar} aria-label="Community sections">
+        {TABS.map((tab) => (
+          <Link
+            key={tab.href}
+            href={tab.href}
+            data-active={tab.match(pathname)}
+            aria-current={tab.match(pathname) ? "page" : undefined}
+          >
+            <Glyph kind={tab.glyph} />
+            {tab.label}
+          </Link>
+        ))}
+        {/* Signed out there is no "you" to go to, so the tab asks who you are.
+            It used to open the community's front page. */}
+        {username ? (
+          <Link
+            href={`/community/u/${username}`}
+            data-active={youActive}
+            aria-current={youActive ? "page" : undefined}
+          >
+            <Glyph kind="fill" />
+            You
+          </Link>
+        ) : (
+          <button type="button" aria-haspopup="dialog" onClick={() => setAuthOpen(true)}>
+            <Glyph kind="fill" />
+            You
+          </button>
+        )}
+      </nav>
+      {/* Beside the bar, not in it: the bar is its own stacking context. */}
+      {authOpen && (
+        <AuthModal onClose={() => setAuthOpen(false)} onAuthed={() => router.refresh()} />
+      )}
+    </>
   );
 }

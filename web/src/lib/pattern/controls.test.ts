@@ -28,6 +28,8 @@ import {
   tidyKnobValue,
   toEncoderDelta,
   webKnobRange,
+  wheelCarry,
+  wheelNotch,
   wrapKnobDelta,
   type KnobId,
 } from "./controls";
@@ -166,6 +168,33 @@ describe("a card's wheel", () => {
 
   it("leaves a knob on a range edited down to nothing where the range is", () => {
     expect(knobWheelValue(3, [3, 3], 1)).toBe(3);
+  });
+});
+
+describe("a notch of the wheel", () => {
+  /** What each event turns, sent `every` ms apart. */
+  const turn = (deltas: number[], { every, deltaMode = 0 }: { every: number; deltaMode?: number }) => {
+    const carry = wheelCarry();
+    return deltas.map((deltaY, i) => wheelNotch({ deltaY, deltaMode, timeStamp: i * every }, carry));
+  };
+
+  it("is one click of a mouse, in pixels or in lines, however fast", () => {
+    expect(turn([-100, -120, 100], { every: 10 })).toEqual([1, 1, -1]);
+    expect(turn([-3, 3], { every: 10, deltaMode: 1 })).toEqual([1, -1]);
+  });
+
+  it("is one slow click of a Mac's mouse, which sends 4px", () => {
+    expect(turn([-4, -4, 4], { every: 300 })).toEqual([1, 1, -1]);
+  });
+
+  it("is the start of a touchpad's swipe, and every 40px after it", () => {
+    expect(turn([-10, -10, -10, -10, -10, -10], { every: 16 })).toEqual([1, 0, 0, 0, 1, 0]);
+    expect(turn([15, 15, 15, 15], { every: 16 })).toEqual([-1, 0, 0, -1]);
+  });
+
+  it("does not count what the fingers take back, and ignores a sideways swipe", () => {
+    expect(turn([-10, -30, 30, -30, -10], { every: 16 })).toEqual([1, 0, 0, 0, 1]);
+    expect(turn([0, 0], { every: 300 })).toEqual([0, 0]);
   });
 });
 

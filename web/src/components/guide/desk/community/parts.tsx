@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { knobSetupFromCode } from "@/lib/community/knobs";
-import { knobWheelValue, normalizeKnob } from "@/lib/pattern/controls";
+import { knobWheelValue, normalizeKnob, wheelCarry, wheelNotch } from "@/lib/pattern/controls";
 import { describeMatrixShape, matrixFromCode } from "@/lib/pattern/matrix";
 import cs from "@/components/community/Community.module.css";
 import { deskSignal } from "../deskStore";
@@ -170,19 +170,33 @@ export function PatternCard({ p }: { p: PracticePattern }) {
   });
 
   // The wheel belongs to the knobs on a card (PatternCard's non-passive
-  // listener: preventDefault is the point). Ctrl+wheel passes to the wall.
+  // listener: preventDefault is the point). Ctrl+wheel passes to the wall, and
+  // so does a scroll that was under way before the card came to the pointer.
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
+    const carry = wheelCarry();
     const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey) return;
+      if (e.ctrlKey || !e.cancelable) return;
       e.preventDefault();
       if (!thumbRef.current?.contains(e.target as Node)) return;
-      turnKnob(p.id, setup.ranges, live.current.activeKnob, e.deltaY < 0 ? 1 : -1);
+      const notch = wheelNotch(e, carry);
+      if (notch !== 0) turnKnob(p.id, setup.ranges, live.current.activeKnob, notch);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
   }, [p.id, setup]);
+
+  /** The knob under the pointer, and the half of the screen it leaves free. */
+  const follow = (e: MouseEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(r.width, e.clientX - r.left));
+    const y = Math.max(0, Math.min(r.height, e.clientY - r.top));
+    setActiveKnob(Math.min(3, Math.floor((x / r.width) * 4)));
+    const fy = y / r.height;
+    if (fy > 0.55) setOverlayPos("top");
+    else if (fy < 0.45) setOverlayPos("bottom");
+  };
 
   const lit = hovered || demo !== null;
   const overlayShowing = (hovered && onScreen) || demo !== null;
@@ -232,17 +246,12 @@ export function PatternCard({ p }: { p: PracticePattern }) {
         ref={thumbRef}
         className={`${cs.cardThumb} ${ps.thumb}`}
         data-pc-screen={p.id}
-        onMouseEnter={() => setOnScreen(true)}
-        onMouseLeave={() => setOnScreen(false)}
-        onMouseMove={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          const x = Math.max(0, Math.min(r.width, e.clientX - r.left));
-          const y = Math.max(0, Math.min(r.height, e.clientY - r.top));
-          setActiveKnob(Math.min(3, Math.floor((x / r.width) * 4)));
-          const fy = y / r.height;
-          if (fy > 0.55) setOverlayPos("top");
-          else if (fy < 0.45) setOverlayPos("bottom");
+        onMouseEnter={(e) => {
+          setOnScreen(true);
+          follow(e);
         }}
+        onMouseLeave={() => setOnScreen(false)}
+        onMouseMove={follow}
       >
         {p.hasCpp && (
           <span className={cs.cardHwBadge} title="Hardware ready — ships a .h firmware header" data-pc="hw">
@@ -305,7 +314,7 @@ export function PatternCard({ p }: { p: PracticePattern }) {
           <div className={cs.metaKnobStatus}>
             <div className={cs.metaKnobInfoRow}>
               <span className={cs.metaKnobLabel}>
-                K{k + 1} {label.slice(0, 8)}
+                K{k + 1} {label}
               </span>
               <strong className={cs.metaKnobVal}>{value}</strong>
             </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Editor from "@monaco-editor/react";
 import SandboxPreview from "@/components/community/SandboxPreview";
@@ -28,6 +28,7 @@ import { communityPatternUrl } from "@/lib/community/license";
 import type { Provenance } from "@/lib/community/provenance";
 import { COMMUNITY_FETCH_INIT, communityApiUrl } from "@/lib/community/apiBase";
 import { useZipDownload } from "@/lib/community/zipDownload";
+import { useNearScreen } from "@/lib/hooks/useNearScreen";
 import { captureEvent } from "@/lib/posthogEvents";
 import styles from "@/components/community/Community.module.css";
 
@@ -136,6 +137,12 @@ export default function PatternDetailClient({
   const [running, setRunning] = useState(true);
   const [runtimeError, setRuntimeError] = useState<string | null>(null);
   const [codeTab, setCodeTab] = useState<"js" | "h">("js");
+  // The editor is 850 KB of script. Beside the screen it is wanted at once. On
+  // a phone it is the last thing on the page, and most visits never reach it.
+  const editorRef = useRef<HTMLDivElement | null>(null);
+  const editorNear = useNearScreen(editorRef, "600px 0px");
+  const [editorWanted, setEditorWanted] = useState(false);
+  if (editorNear && !editorWanted) setEditorWanted(true);
   const [headerModalOpen, setHeaderModalOpen] = useState(false);
   const [portModalOpen, setPortModalOpen] = useState(false);
   // Moderation of a .h: the author's own header, or one community port.
@@ -211,6 +218,13 @@ export default function PatternDetailClient({
     setKnobValues((current) => current.map((item, itemIndex) => (itemIndex === index ? next : item)));
 
   const edited = code !== pattern.code;
+
+  // An empty box would still take its gap above the code.
+  const hasAbout =
+    Boolean(pattern.description) ||
+    inDecks.length > 0 ||
+    pattern.provenance.madeHowLabel !== null ||
+    pattern.provenance.signals.length > 0;
 
   // Whether the .h on show was last written by a moderator rather than by the
   // person credited for it — which changes what the footnote under it can
@@ -313,8 +327,93 @@ export default function PatternDetailClient({
         ← Patterns
       </Link>
 
+      {/* The name, who made it and what you can do with it sit beside the
+          screen, not under it. In a window 900px tall the name was 1,088px
+          down the page, and on a phone it came after the code. */}
       <div className={styles.detailLayout}>
-        <div className={styles.detailLeftCol}>
+        <header className={styles.detailHead}>
+          <div className={styles.metaTitleRow}>
+            <h1 className={styles.metaTitle}>{pattern.title}</h1>
+            <LikeButton
+              patternId={pattern.id}
+              initialCount={pattern.likeCount}
+              initialLiked={liked}
+            />
+          </div>
+
+          <div className={styles.metaByline}>
+            <span>
+              by{" "}
+              <Link href={`/community/u/${pattern.username ?? ""}`}>
+                @{pattern.displayUsername ?? pattern.username ?? "unknown"}
+              </Link>
+            </span>
+            {pattern.madeOn ? (
+              // Both dates only when they actually differ — otherwise it's noise.
+              <span title="Made on / shared on">
+                made {pattern.madeOn}
+                {pattern.madeOn !== formatDate(pattern.createdAt) && (
+                  <> · shared {formatDate(pattern.createdAt)}</>
+                )}
+              </span>
+            ) : (
+              <span>{formatDate(pattern.createdAt)}</span>
+            )}
+            <span>{pattern.license}</span>
+            {pattern.forkCount > 0 && (
+              <span>
+                FRK — forked {pattern.forkCount} {pattern.forkCount === 1 ? "time" : "times"}
+              </span>
+            )}
+            {pattern.codeCpp && (
+              <span
+                className={styles.hwNote}
+                title={
+                  pattern.portedBy
+                    ? `Ships a .h firmware header, ported by @${pattern.portedBy}`
+                    : "Ships a .h firmware header"
+                }
+              >
+                <span className={styles.hwChip}>.h</span> hardware ready
+                {pattern.portedBy && <> · port by @{pattern.portedBy}</>}
+              </span>
+            )}
+            {pattern.visibility !== "public" && (
+              <span
+                className={styles.visChip}
+                title={
+                  pattern.hiddenAt
+                    ? "Made private by a moderator"
+                    : pattern.visibility === "private"
+                      ? "Private — only you can open this page"
+                      : "Unlisted — off the feed, anyone with this link can open it"
+                }
+              >
+                {pattern.visibility}
+              </span>
+            )}
+            {pattern.parent && (
+              <span className={styles.forkNote}>
+                forked from{" "}
+                {pattern.parent.visibility === "private" ? (
+                  // The parent went private after this fork: the credit stands
+                  // (it is baked into the source) but the link would 404.
+                  <span title="The original is now private">{pattern.parent.title}</span>
+                ) : (
+                  <Link href={`/community/p/${pattern.parent.id}`}>{pattern.parent.title}</Link>
+                )}
+              </span>
+            )}
+            {/* Last in the row on purpose: available, never the thing you notice. */}
+            {!isOwner && (
+              <button type="button" className={styles.reportLink} onClick={() => setReportOpen(true)}>
+                Report
+              </button>
+            )}
+          </div>
+        </header>
+
+        <div className={styles.detailStage}>
           <div className={styles.matrixFrame}>
             <div className={rotatePreview ? styles.screenRotator : styles.screenUpright}>
               <SandboxPreview
@@ -355,10 +454,15 @@ export default function PatternDetailClient({
             ))}
           </div>
 
-          <div className={styles.actionRow}>
-            <button type="button" className={styles.btn} onClick={() => setRunning((v) => !v)}>
+          <div className={styles.stageFoot}>
+            <button type="button" className={styles.btnSmall} onClick={() => setRunning((v) => !v)}>
               {running ? "Pause" : "Run"}
             </button>
+          </div>
+        </div>
+
+        <div className={styles.detailActions}>
+          <div className={styles.actionRow}>
             {/* No "Reset code" button: reloading the page does the same, and
                 the row has enough buttons without one that is disabled until
                 you type. */}
@@ -462,6 +566,48 @@ export default function PatternDetailClient({
           {saveError && <div className={styles.errorBox}>{saveError}</div>}
         </div>
 
+        {hasAbout && (
+          <div className={styles.detailAbout}>
+            {pattern.description && (
+              <p className={styles.metaDescription}>
+                <LinkedText text={pattern.description} />
+              </p>
+            )}
+
+            {/* Being picked into somebody's running order costs one of their two
+                public slots, so it is worth naming rather than counting. */}
+            {inDecks.length > 0 && (
+              <div className={styles.inDecks}>
+                <span className={styles.inDecksLabel}>
+                  In {inDecks.length} deck{inDecks.length === 1 ? "" : "s"}
+                </span>
+                {inDecks.map((deck) => (
+                  <Link key={deck.id} href={`/community/d/${deck.id}`} className={styles.inDecksChip}>
+                    {deck.title}
+                  </Link>
+                ))}
+              </div>
+            )}
+
+            {(pattern.provenance.madeHowLabel || pattern.provenance.signals.length > 0) && (
+              <div className={styles.provenance}>
+                {pattern.provenance.madeHowLabel && (
+                  <span className={styles.provenanceMade} title={pattern.provenance.madeHowBlurb ?? undefined}>
+                    {pattern.provenance.madeHowLabel}
+                  </span>
+                )}
+                {/* Not a score and not a badge to earn — just the human decisions
+                    that left a trace in the source. */}
+                {pattern.provenance.signals.map((signal) => (
+                  <span key={signal.id} className={styles.provenanceSignal} title={signal.detail}>
+                    {signal.label}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         <div className={styles.editorWrap}>
           <div className={styles.codeTabs}>
             <button
@@ -516,8 +662,8 @@ export default function PatternDetailClient({
             editor has no onChange at all and simply cannot reach `code`.
             The pattern keeps running untouched while the header is open.
           */}
-          <div className={styles.editorBody}>
-            {codeTab === "js" ? (
+          <div className={styles.editorBody} ref={editorRef}>
+            {!editorWanted ? null : codeTab === "js" ? (
               <Editor
                 key="editor-js"
                 height="100%"
@@ -558,8 +704,8 @@ export default function PatternDetailClient({
             <p className={styles.codeFootNote}>
               {buildsConfigured() ? (
                 <>
-                  Use <strong>Send to my Patternflow</strong> below to compile and install this
-                  without an Arduino IDE.{" "}
+                  Use <strong>Send to my Patternflow</strong> to compile and install this without
+                  an Arduino IDE.{" "}
                 </>
               ) : (
                 <>
@@ -575,203 +721,85 @@ export default function PatternDetailClient({
             </p>
           )}
         </div>
-      </div>
 
-      <div className={styles.metaBlock}>
-        <div className={styles.metaTitleRow}>
-          <h1 className={styles.metaTitle}>{pattern.title}</h1>
-          <LikeButton
-            patternId={pattern.id}
-            initialCount={pattern.likeCount}
-            initialLiked={liked}
+        <div className={styles.metaBlock}>
+          {/* The author hears it in their alerts too, but this is where they
+              will look, and where the reason — a comment — sits below. */}
+          {isOwner && pattern.hiddenAt && (
+            <p className={styles.warnNote}>
+              A moderator made this pattern private on {pattern.hiddenAt.slice(0, 10)}, so it is off
+              the wall: only you and moderators can open it, and it stays that way until a moderator
+              restores it. If they gave a reason it is in the comments below, and you can answer
+              there.
+            </p>
+          )}
+
+          {isOwner && (
+            <div className={styles.ownerBar}>
+              <span className={styles.formNote}>
+                {pattern.ownCpp
+                  ? "Your pattern ships your own firmware header."
+                  : pattern.portedBy
+                    ? `Running on @${pattern.portedBy}'s port — pin your pick below, or attach your own to out-rank it.`
+                    : "Ported this to the board? Attach the .h so others can flash it."}
+              </span>
+              <button type="button" className={styles.btn} onClick={() => setDetailsModalOpen(true)}>
+                Edit details
+              </button>
+              <button
+                type="button"
+                className={styles.btn}
+                onClick={() => setHeaderModalOpen(true)}
+              >
+                {pattern.ownCpp ? "Update .h" : "Add firmware header"}
+              </button>
+              <span className={styles.ownerBarSpacer} />
+              <DeletePatternButton patternId={pattern.id} forkCount={pattern.forkCount} />
+            </div>
+          )}
+
+          {/* Taking it off the wall: the softer removal, beside Delete's
+              harder one. The reason becomes a comment in the thread below. */}
+          {!isOwner && isAdmin && (
+            <ModerateVisibility
+              kind="pattern"
+              id={pattern.id}
+              visibility={pattern.visibility}
+              hiddenAt={pattern.hiddenAt}
+            />
+          )}
+
+          {/* The moderator's verb on somebody else's .h. Only when the author
+              attached their own — a bad community port is repaired in the list
+              below, where it lives. */}
+          {!isOwner && isAdmin && pattern.ownCpp && (
+            <div className={styles.ownerBar}>
+              <span className={styles.formNote}>
+                {pattern.ownCppModeratedAt
+                  ? `Moderator — this .h already carries a fix from ${pattern.ownCppModeratedAt.slice(0, 10)}.`
+                  : "Moderator — repair this .h if it does not build, or drop it so the pattern falls back to a community port. The author is told either way."}
+              </span>
+              <span className={styles.ownerBarSpacer} />
+              <button type="button" className={styles.btn} onClick={() => setFixOwnHeaderOpen(true)}>
+                Fix .h
+              </button>
+            </div>
+          )}
+
+          <PortsSection
+            pattern={pattern}
+            isOwner={isOwner}
+            isAdmin={isAdmin}
+            onPropose={() => setPortModalOpen(true)}
+            onFix={setFixPort}
+          />
+
+          <PerformancesSection
+            pattern={pattern}
+            isOwner={isOwner}
+            onPublish={() => setPerformanceModalOpen(true)}
           />
         </div>
-
-        <div className={styles.metaByline}>
-          <span>
-            by{" "}
-            <Link href={`/community/u/${pattern.username ?? ""}`}>
-              @{pattern.displayUsername ?? pattern.username ?? "unknown"}
-            </Link>
-          </span>
-          {pattern.madeOn ? (
-            // Both dates only when they actually differ — otherwise it's noise.
-            <span title="Made on / shared on">
-              made {pattern.madeOn}
-              {pattern.madeOn !== formatDate(pattern.createdAt) && (
-                <> · shared {formatDate(pattern.createdAt)}</>
-              )}
-            </span>
-          ) : (
-            <span>{formatDate(pattern.createdAt)}</span>
-          )}
-          <span>{pattern.license}</span>
-          {pattern.forkCount > 0 && (
-            <span>
-              FRK — forked {pattern.forkCount} {pattern.forkCount === 1 ? "time" : "times"}
-            </span>
-          )}
-          {pattern.codeCpp && (
-            <span
-              className={styles.hwNote}
-              title={
-                pattern.portedBy
-                  ? `Ships a .h firmware header, ported by @${pattern.portedBy}`
-                  : "Ships a .h firmware header"
-              }
-            >
-              <span className={styles.hwChip}>.h</span> hardware ready
-              {pattern.portedBy && <> · port by @{pattern.portedBy}</>}
-            </span>
-          )}
-          {pattern.visibility !== "public" && (
-            <span
-              className={styles.visChip}
-              title={
-                pattern.hiddenAt
-                  ? "Made private by a moderator"
-                  : pattern.visibility === "private"
-                    ? "Private — only you can open this page"
-                    : "Unlisted — off the feed, anyone with this link can open it"
-              }
-            >
-              {pattern.visibility}
-            </span>
-          )}
-          {pattern.parent && (
-            <span className={styles.forkNote}>
-              forked from{" "}
-              {pattern.parent.visibility === "private" ? (
-                // The parent went private after this fork: the credit stands
-                // (it is baked into the source) but the link would 404.
-                <span title="The original is now private">{pattern.parent.title}</span>
-              ) : (
-                <Link href={`/community/p/${pattern.parent.id}`}>{pattern.parent.title}</Link>
-              )}
-            </span>
-          )}
-          {/* Last in the row on purpose: available, never the thing you notice. */}
-          {!isOwner && (
-            <button type="button" className={styles.reportLink} onClick={() => setReportOpen(true)}>
-              Report
-            </button>
-          )}
-        </div>
-
-        {/* Being picked into somebody's running order costs one of their two
-            public slots, so it is worth naming rather than counting. */}
-        {inDecks.length > 0 && (
-          <div className={styles.inDecks}>
-            <span className={styles.inDecksLabel}>
-              In {inDecks.length} deck{inDecks.length === 1 ? "" : "s"}
-            </span>
-            {inDecks.map((deck) => (
-              <Link key={deck.id} href={`/community/d/${deck.id}`} className={styles.inDecksChip}>
-                {deck.title}
-              </Link>
-            ))}
-          </div>
-        )}
-
-        {(pattern.provenance.madeHowLabel || pattern.provenance.signals.length > 0) && (
-          <div className={styles.provenance}>
-            {pattern.provenance.madeHowLabel && (
-              <span className={styles.provenanceMade} title={pattern.provenance.madeHowBlurb ?? undefined}>
-                {pattern.provenance.madeHowLabel}
-              </span>
-            )}
-            {/* Not a score and not a badge to earn — just the human decisions
-                that left a trace in the source. */}
-            {pattern.provenance.signals.map((signal) => (
-              <span key={signal.id} className={styles.provenanceSignal} title={signal.detail}>
-                {signal.label}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {pattern.description && (
-          <p className={styles.metaDescription}>
-            <LinkedText text={pattern.description} />
-          </p>
-        )}
-
-        {/* The author hears it in their alerts too, but this is where they
-            will look, and where the reason — a comment — sits below. */}
-        {isOwner && pattern.hiddenAt && (
-          <p className={styles.warnNote}>
-            A moderator made this pattern private on {pattern.hiddenAt.slice(0, 10)}, so it is off
-            the wall: only you and moderators can open it, and it stays that way until a moderator
-            restores it. If they gave a reason it is in the comments below, and you can answer
-            there.
-          </p>
-        )}
-
-        {isOwner && (
-          <div className={styles.ownerBar}>
-            <span className={styles.formNote}>
-              {pattern.ownCpp
-                ? "Your pattern ships your own firmware header."
-                : pattern.portedBy
-                  ? `Running on @${pattern.portedBy}'s port — pin your pick below, or attach your own to out-rank it.`
-                  : "Ported this to the board? Attach the .h so others can flash it."}
-            </span>
-            <button type="button" className={styles.btn} onClick={() => setDetailsModalOpen(true)}>
-              Edit details
-            </button>
-            <button
-              type="button"
-              className={styles.btn}
-              onClick={() => setHeaderModalOpen(true)}
-            >
-              {pattern.ownCpp ? "Update .h" : "Add firmware header"}
-            </button>
-            <span className={styles.ownerBarSpacer} />
-            <DeletePatternButton patternId={pattern.id} forkCount={pattern.forkCount} />
-          </div>
-        )}
-
-        {/* Taking it off the wall: the softer removal, beside Delete's
-            harder one. The reason becomes a comment in the thread below. */}
-        {!isOwner && isAdmin && (
-          <ModerateVisibility
-            kind="pattern"
-            id={pattern.id}
-            visibility={pattern.visibility}
-            hiddenAt={pattern.hiddenAt}
-          />
-        )}
-
-        {/* The moderator's verb on somebody else's .h. Only when the author
-            attached their own — a bad community port is repaired in the list
-            below, where it lives. */}
-        {!isOwner && isAdmin && pattern.ownCpp && (
-          <div className={styles.ownerBar}>
-            <span className={styles.formNote}>
-              {pattern.ownCppModeratedAt
-                ? `Moderator — this .h already carries a fix from ${pattern.ownCppModeratedAt.slice(0, 10)}.`
-                : "Moderator — repair this .h if it does not build, or drop it so the pattern falls back to a community port. The author is told either way."}
-            </span>
-            <span className={styles.ownerBarSpacer} />
-            <button type="button" className={styles.btn} onClick={() => setFixOwnHeaderOpen(true)}>
-              Fix .h
-            </button>
-          </div>
-        )}
-
-        <PortsSection
-          pattern={pattern}
-          isOwner={isOwner}
-          isAdmin={isAdmin}
-          onPropose={() => setPortModalOpen(true)}
-          onFix={setFixPort}
-        />
-
-        <PerformancesSection
-          pattern={pattern}
-          isOwner={isOwner}
-          onPublish={() => setPerformanceModalOpen(true)}
-        />
       </div>
 
       <CommentSection patternId={pattern.id} comments={comments} />

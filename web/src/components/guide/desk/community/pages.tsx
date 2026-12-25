@@ -2,7 +2,9 @@
 
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { knobSetupFromCode } from "@/lib/community/knobs";
+import { shuffleIds } from "@/lib/community/shuffle";
 import cs from "@/components/community/Community.module.css";
+import ShuffleIcon from "@/components/community/ShuffleIcon";
 import { deskSignal } from "../deskStore";
 import { COMMUNITY_SIGNAL } from "./handle";
 import { BASICS, BASICS_STRIP, DECKS, NEWEST, PUBLIC_DECKS_MAX, deckById, patternById, type PracticeDeck } from "./data";
@@ -69,6 +71,7 @@ export function Header() {
 const SORTS: { id: Sort; label: string }[] = [
   { id: "new", label: "Newest" },
   { id: "old", label: "Oldest" },
+  { id: "random", label: "Random" },
   { id: "top", label: "Most liked" },
   { id: "forks", label: "Most forked" },
   { id: "decks", label: "In decks" },
@@ -87,6 +90,7 @@ export function Wall() {
   const q = usePractice((s) => s.q);
   const hw = usePractice((s) => s.hw);
   const sort = usePractice((s) => s.sort);
+  const seed = usePractice((s) => s.seed);
   const liked = usePractice((s) => s.liked);
   const view = useContext(ViewContext);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -98,6 +102,7 @@ export function Wall() {
   const items = useMemo(() => {
     let ids = NEWEST.slice();
     if (sort === "old") ids.reverse();
+    if (sort === "random") ids = shuffleIds(ids, seed);
     if (sort === "top") ids = [...ids].sort((a, b) => Number(Boolean(liked[b])) - Number(Boolean(liked[a])));
     if (sort === "decks") {
       const count = (id: string) => DECKS.filter((d) => d.patterns.includes(id)).length;
@@ -112,7 +117,7 @@ export function Wall() {
         if (needle.startsWith("@")) return p.handle.toLowerCase().includes(needle.slice(1));
         return p.title.toLowerCase().includes(needle) || p.handle.toLowerCase().includes(needle);
       });
-  }, [sort, liked, hw, searched]);
+  }, [sort, seed, liked, hw, searched]);
 
   // Cards as big as fit: four across, and tall enough to stay in view above
   // the deck bar. Measured off the live layout, as the real wall measures its
@@ -157,25 +162,28 @@ export function Wall() {
 
   return (
     <div className={`${cs.feedWrapper} ${ps.feed}`} ref={wrapRef}>
-      <form
-        role="search"
-        className={cs.feedSearch}
-        onSubmit={(e) => {
-          e.preventDefault();
-        }}
-      >
-        <input
-          type="search"
-          className={`${cs.textInput} ${cs.feedSearchInput}`}
-          placeholder="Search titles or @author"
-          aria-label="Search patterns by title, or by author with @name"
-          value={q}
-          maxLength={80}
-          spellCheck={false}
-          autoComplete="off"
-          onChange={(e) => st().setQ(e.target.value)}
-        />
-      </form>
+      <div className={cs.feedTop}>
+        <form
+          role="search"
+          className={cs.feedSearch}
+          onSubmit={(e) => {
+            e.preventDefault();
+          }}
+        >
+          <input
+            type="search"
+            className={`${cs.textInput} ${cs.feedSearchInput}`}
+            placeholder="Search titles or @author"
+            aria-label="Search patterns by title, or by author with @name"
+            value={q}
+            maxLength={80}
+            spellCheck={false}
+            autoComplete="off"
+            onChange={(e) => st().setQ(e.target.value)}
+          />
+        </form>
+        <span className={cs.zoomHint}>Hover to play · scroll on a screen to turn its knobs · Ctrl + scroll to resize</span>
+      </div>
 
       <div className={cs.feedControls}>
         <span className={cs.feedCount} aria-live="polite">
@@ -183,8 +191,14 @@ export function Wall() {
         </span>
         <div className={cs.sortTabs} role="group" aria-label="Sort patterns">
           {SORTS.map((o) => (
-            <PLink key={o.id} go={() => st().setSort(o.id)} active={sort === o.id}>
+            <PLink
+              key={o.id}
+              go={() => st().setSort(o.id)}
+              active={sort === o.id}
+              title={o.id === "random" ? "A new order every time you press it" : undefined}
+            >
               {o.label}
+              {o.id === "random" && <ShuffleIcon />}
             </PLink>
           ))}
         </div>
@@ -198,7 +212,6 @@ export function Wall() {
         >
           <span className={cs.hwChip}>.h</span> Flashable now
         </PLink>
-        <span className={cs.zoomHint}>Ctrl + scroll to resize · scroll on a screen to turn its knobs · hover to play</span>
       </div>
 
       <div ref={bodyRef} className={cs.centeredFeedBody}>
@@ -262,7 +275,32 @@ export function PatternPage({ id, reduced }: { id: string; reduced: boolean }) {
       <Breadcrumb to="wall" label="← Patterns" />
 
       <div className={cs.detailLayout}>
-        <div className={cs.detailLeftCol}>
+        <div className={cs.detailHead}>
+          <div className={cs.metaTitleRow}>
+            <div className={`${cs.metaTitle} ${ps.metaTitle}`}>{p.title}</div>
+            <button
+              type="button"
+              className={`${cs.likeButton}${liked ? ` ${cs.likeButtonOn}` : ""}`}
+              aria-pressed={liked}
+              aria-label={liked ? "Unlike this pattern" : "Like this pattern"}
+              onClick={() => st().toggleLike(id)}
+            >
+              <span aria-hidden="true">LIK</span>
+              <span>{String(liked ? 1 : 0).padStart(2, "0")}</span>
+            </button>
+          </div>
+          <div className={cs.metaByline}>
+            <span>by @{p.handle}</span>
+            <span>{p.license}</span>
+            {p.hasCpp && (
+              <span className={cs.hwNote} title="Ships a .h firmware header">
+                <span className={cs.hwChip}>.h</span> hardware ready
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className={cs.detailStage}>
           <div className={`${cs.matrixFrame} ${ps.frame}`}>
             <Screen skey={`page-${id}`} code={p.code} knobs={knobs} playing={running} />
           </div>
@@ -289,10 +327,15 @@ export function PatternPage({ id, reduced }: { id: string; reduced: boolean }) {
             ))}
           </div>
 
-          <div className={`${cs.actionRow} ${ps.actions}`}>
-            <button type="button" className={cs.btn} onClick={() => setPlay(!running)}>
+          <div className={cs.stageFoot}>
+            <button type="button" className={cs.btnSmall} onClick={() => setPlay(!running)}>
               {running ? "Pause" : "Run"}
             </button>
+          </div>
+        </div>
+
+        <div className={cs.detailActions}>
+          <div className={cs.actionRow}>
             <button
               type="button"
               className={cs.btnAccent}
@@ -364,47 +407,25 @@ export function PatternPage({ id, reduced }: { id: string; reduced: boolean }) {
           </div>
           {tab === "h" && (
             <p className={cs.codeFootNote}>
-              Use <strong>Send to my Patternflow</strong> below to compile and install this without an Arduino IDE. Provided by the
+              Use <strong>Send to my Patternflow</strong> to compile and install this without an Arduino IDE. Provided by the
               author and not verified by us.
             </p>
           )}
         </div>
-      </div>
 
-      <div className={`${cs.metaBlock} ${ps.meta}`}>
-        <div className={cs.metaTitleRow}>
-          <div className={`${cs.metaTitle} ${ps.metaTitle}`}>{p.title}</div>
-          <button
-            type="button"
-            className={`${cs.likeButton}${liked ? ` ${cs.likeButtonOn}` : ""}`}
-            aria-pressed={liked}
-            aria-label={liked ? "Unlike this pattern" : "Like this pattern"}
-            onClick={() => st().toggleLike(id)}
-          >
-            <span aria-hidden="true">LIK</span>
-            <span>{String(liked ? 1 : 0).padStart(2, "0")}</span>
-          </button>
-        </div>
-        <div className={cs.metaByline}>
-          <span>by @{p.handle}</span>
-          <span>{p.license}</span>
-          {p.hasCpp && (
-            <span className={cs.hwNote} title="Ships a .h firmware header">
-              <span className={cs.hwChip}>.h</span> hardware ready
-            </span>
-          )}
-        </div>
         {!p.hasCpp && (
-          <div className={cs.portsSection}>
-            <div className={cs.portsHead}>
-              <span className={cs.portsTitle}>Firmware ports</span>
-              <button type="button" className={cs.btnSmall} onClick={() => st().say("port")}>
-                Port this pattern (.h)
-              </button>
+          <div className={`${cs.metaBlock} ${ps.meta}`}>
+            <div className={cs.portsSection}>
+              <div className={cs.portsHead}>
+                <span className={cs.portsTitle}>Firmware ports</span>
+                <button type="button" className={cs.btnSmall} onClick={() => st().say("port")}>
+                  Port this pattern (.h)
+                </button>
+              </div>
+              <p className={cs.formNote}>
+                No firmware header yet. If you ran this on your own board, propose the .h — it goes live immediately, credited to you.
+              </p>
             </div>
-            <p className={cs.formNote}>
-              No firmware header yet. If you ran this on your own board, propose the .h — it goes live immediately, credited to you.
-            </p>
           </div>
         )}
       </div>
@@ -429,14 +450,16 @@ function ShippedPack() {
           <span className={cs.deckCardTitle}>{BASICS.name}</span>
           <span className={cs.deckCardSlots}>{BASICS.patterns} slots</span>
           <span className={cs.visChip}>shipped</span>
-          <span className={cs.deckCardUser}>{BASICS.publisher}</span>
         </span>
         <span className={cs.deckCardDesc}>
           The set a board arrives with. Install it on a device with nothing on it yet, or after a wipe — no account, no build queue. Needs firmware 3.5.1 or later; update an older board first.
         </span>
-        <span className={cs.deckCardStats}>
-          <span>{(BASICS.bytes / 1024).toFixed(0)} KB</span>
-          <span>{BASICS.licenses.join(", ")}</span>
+        <span className={cs.deckCardByline}>
+          <span className={cs.deckCardUser}>{BASICS.publisher}</span>
+          <span className={cs.deckCardStats}>
+            <span>{(BASICS.bytes / 1024).toFixed(0)} KB</span>
+            <span>{BASICS.licenses.join(", ")}</span>
+          </span>
         </span>
       </div>
       <div className={cs.packActions}>
@@ -510,6 +533,8 @@ export function DecksPage() {
                   <span className={cs.deckCardSlots}>
                     {d.patterns.length} slot{d.patterns.length === 1 ? "" : "s"}
                   </span>
+                </span>
+                <span className={cs.deckCardByline}>
                   <span className={cs.deckCardUser}>@{d.handle}</span>
                 </span>
               </div>

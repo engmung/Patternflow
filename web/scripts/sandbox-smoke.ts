@@ -43,6 +43,8 @@ type Harness = {
   asleep: () => boolean;
   /** What the pattern reported: accumulated dt, as seconds. */
   simSeconds: () => number | null;
+  /** The pixels last put on a canvas, live or still. */
+  pixels: () => string | null;
   /** Everything posted back to the parent. */
   posted: Posted[];
 };
@@ -91,6 +93,7 @@ function boot(): Harness {
       for (let i = 0; i < painted.length; i += 4) if (painted[i] > 128) lit += 1;
       return Number((lit / 100).toFixed(2));
     },
+    pixels: () => (painted ? Array.from(painted).join(",") : null),
     posted,
   };
 }
@@ -201,6 +204,65 @@ for (const [label, frameMs, frames] of [
   check("a still comes back", result?.ok, true);
   check("…carrying an image", typeof result?.dataUrl === "string", true);
   check("…and schedules no frame of its own", s.asleep(), true);
+}
+
+// ── A still and the view that takes over from it are one run ─────────────────
+// Slack Water scatters itself with Math.random() and sets only the pixels it
+// lights. Its card showed the still's river through the gaps of the live one:
+// two loads, two scatters. The page now sends its still's length with the
+// load, and the first live frame has to be the still, pixel for pixel.
+{
+  const SCATTER = `
+// @matrix 128x64
+const first = Math.random();
+export function setup(p){ p.at = [first]; for (let i = 0; i < 40; i++) p.at.push(Math.random()); }
+export function update(dt, input, p){ p.at = p.at.map((v) => (v + dt * 0.3 + Math.random() * 0.02) % 1); }
+export function draw(display, p, time){
+  p.at.forEach((v, i) => display.setPixel(Math.floor(v * 128), i, 255, Math.floor(time * 100), 0));
+}`;
+  const knobs = {
+    knobValues: [0.5, 0.5, 0.5, 0.5], knobRanges: [[0, 1], [0, 1], [0, 1], [0, 1]],
+    knobWrap: [false, false, false, false], knobUnitsPerTurn: [1, 1, 1, 1],
+  };
+  const STILL = { seconds: 0.9, fps: 15 };
+  const still = boot();
+  still.send({ type: "pf-still", id: "x", code: SCATTER, ...knobs, ...STILL });
+  const picture = still.pixels();
+
+  const s = boot();
+  s.send({ type: "pf-load", code: SCATTER, running: false, still: STILL, ...knobs });
+  const blank = s.pixels();
+  s.frame(16);
+  check("a view waiting behind its still draws nothing", s.pixels() === blank, true);
+  check("…and sleeps", s.asleep(), true);
+  s.send({ type: "pf-knobs", values: knobs.knobValues, ranges: knobs.knobRanges });
+  s.frame(16);
+  check("…through a knob message too", s.pixels() === blank && s.asleep(), true);
+  check("…and has not said it is live", s.posted.some((m) => m.type === "pf-live"), false);
+
+  s.send({ type: "pf-run", running: true });
+  s.frame(16);
+  check("its first live frame is the still", s.pixels() === picture, true);
+  check("…and says so once", s.posted.filter((m) => m.type === "pf-live").length, 1);
+  s.frame(16);
+  check("the next frame moves on from it", s.pixels() === picture, false);
+  s.send({ type: "pf-run", running: false });
+  s.frame(16);
+  const stopped = s.pixels();
+  s.send({ type: "pf-run", running: true });
+  s.frame(0);
+  check("stopped and started, it goes on from where it stopped", s.pixels() === picture, false);
+  check("…with its last frame left up in between", stopped === picture || stopped === null, false);
+
+  // A pattern's own page has no still, and there every visit is a new run.
+  const page = () => {
+    const own = boot();
+    own.send({ type: "pf-load", code: SCATTER, running: true, ...knobs });
+    own.frame(0);
+    own.frame(16);
+    return own.pixels();
+  };
+  check("a page with no still runs its own scatter", page() === page(), false);
 }
 
 // ── A fine knob range reads as the Lab reads it ─────────────────────────────

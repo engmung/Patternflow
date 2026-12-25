@@ -52,14 +52,16 @@ export default function DeckCard({ deck }: { deck: DeckCardItem }) {
           {deck.visibility !== "public" && (
             <span className={styles.visChip}>{deck.visibility}</span>
           )}
-          <span className={styles.deckCardUser}>
-            @{deck.displayUsername ?? deck.username ?? "unknown"}
-          </span>
         </span>
 
         {deck.description && <span className={styles.deckCardDesc}>{deck.description}</span>}
 
-        <span className={styles.deckCardStats}>{deck.createdAt.slice(0, 10)}</span>
+        <span className={styles.deckCardByline}>
+          <span className={styles.deckCardUser}>
+            @{deck.displayUsername ?? deck.username ?? "unknown"}
+          </span>
+          <span className={styles.deckCardStats}>{deck.createdAt.slice(0, 10)}</span>
+        </span>
       </div>
     </Link>
   );

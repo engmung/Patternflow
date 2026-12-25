@@ -139,7 +139,7 @@ export default async function CommunityDecksPage() {
             </span>
           </div>
 
-          <div className={styles.deckGrid}>
+          <div className={`${styles.deckGrid} ${styles.oneAuthor}`}>
             {mine.map((deck) => (
               <DeckCard key={deck.id} deck={deck} />
             ))}

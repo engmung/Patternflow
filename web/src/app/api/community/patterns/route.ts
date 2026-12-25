@@ -15,6 +15,7 @@ import {
   parseFeedSort,
 } from "@/lib/community/server/queries";
 import { rateLimit } from "@/lib/community/ratelimit";
+import { parseSeed } from "@/lib/community/shuffle";
 import { patterns } from "@/lib/community/server/schema";
 import { toCardItem } from "@/lib/community/server/serialize";
 import {
@@ -94,6 +95,9 @@ async function handleGet(request: Request) {
   // absent by default; listFeed trims and caps the text, and it only ever
   // narrows the public set. Oldest-first is a sort (?sort=old), not a flag.
   const q = params.get("q");
+  // Random is an order, not a dice roll per request: the wall sends the seed
+  // its first cards were dealt with.
+  const seed = parseSeed(params.get("seed")) ?? 0;
 
   // The infinite scroll refills through here, so every page needs the same
   // viewer the first paint had: `liked` for the subset itself, and the card
@@ -102,7 +106,7 @@ async function handleGet(request: Request) {
   const viewerId = session?.user.id ?? null;
 
   const [items, total] = await Promise.all([
-    listFeed({ sort, hardwareOnly, limit: size, offset, viewerId, q }),
+    listFeed({ sort, hardwareOnly, limit: size, offset, viewerId, q, seed }),
     // The same view listFeed pages through — for "liked" that is the
     // viewer's likes, not the whole wall.
     countFeed(hardwareOnly, { q, sort, viewerId }),

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { knobSetupFromCode } from "@/lib/community/knobs";
+import { newSeed } from "@/lib/community/shuffle";
 import type { PracticePage } from "./handle";
 import { DECK_MAX, deckById, patternById } from "./data";
 import type { NoteKey } from "./words";
@@ -10,7 +11,7 @@ import type { NoteKey } from "./words";
 // Module-level, so it survives the desk being taken down and put back up
 // (a window resized below the desk and back).
 
-export type Sort = "new" | "old" | "top" | "forks" | "decks";
+export type Sort = "new" | "old" | "random" | "top" | "forks" | "decks";
 
 export type Note = { key: NoteKey; n: number; seq: number };
 
@@ -20,6 +21,8 @@ type State = {
   visit: number;
   hw: boolean;
   sort: Sort;
+  /** The random order, dealt anew on each press of the tab (lib/community/shuffle.ts). */
+  seed: number;
   q: string;
   deck: string[];
   knobs: Record<string, number[]>;
@@ -66,6 +69,7 @@ export const usePractice = create<State>((set, get) => ({
   visit: 0,
   hw: false,
   sort: "new",
+  seed: 0,
   q: "",
   deck: [],
   knobs: {},
@@ -86,7 +90,7 @@ export const usePractice = create<State>((set, get) => ({
       copied: null,
     })),
   setHw: (hw) => set({ hw }),
-  setSort: (sort) => set({ sort }),
+  setSort: (sort) => set(sort === "random" ? { sort, seed: newSeed() } : { sort }),
   setQ: (q) => set({ q }),
   add: (id) => {
     const p = patternById(id);
