@@ -21,7 +21,8 @@ export function toCardItem(item: FeedItem, likedIds?: Set<string>): PatternCardI
   };
 }
 
-export function toDeckCardItem(item: DeckListItem): DeckCardItem {
+/** The same for a deck, with `likedIds` from likedDeckIds. */
+export function toDeckCardItem(item: DeckListItem, likedIds?: Set<string>): DeckCardItem {
   return {
     id: item.id,
     title: item.title,
@@ -31,6 +32,8 @@ export function toDeckCardItem(item: DeckListItem): DeckCardItem {
     username: item.username,
     displayUsername: item.displayUsername,
     patternCount: item.patternCount,
+    likeCount: item.likeCount,
+    viewerLiked: likedIds?.has(item.id) ?? false,
     preview: item.preview,
   };
 }
@@ -44,12 +47,12 @@ export type DeckPageItem = {
   gap: "deleted" | "private" | "hidden" | null;
 };
 
-export function toDeckPageItem(item: DeckItem): DeckPageItem {
+export function toDeckPageItem(item: DeckItem, likedIds?: Set<string>): DeckPageItem {
   return {
     position: item.position,
     patternId: item.patternId,
     titleSnapshot: item.titleSnapshot,
-    pattern: item.pattern ? toCardItem(item.pattern) : null,
+    pattern: item.pattern ? toCardItem(item.pattern, likedIds) : null,
     gap: item.gap,
   };
 }

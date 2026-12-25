@@ -36,6 +36,9 @@ export type DeckCardItem = {
   username: string | null;
   displayUsername: string | null;
   patternCount: number;
+  likeCount: number;
+  /** Whether the signed-in viewer already liked it, as on a pattern's card. */
+  viewerLiked?: boolean;
   /** First few patterns in running order. */
   preview: { id: string; title: string; code: string }[];
 };

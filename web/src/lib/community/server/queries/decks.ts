@@ -4,9 +4,9 @@
 
 import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { getDb } from "../db";
-import { deckPatterns, decks, patterns, user } from "../schema";
+import { deckLikes, deckPatterns, decks, patterns, user } from "../schema";
 import type { FeedItem } from "./patterns";
-import { authorFields, deckCount, forkCount, hasCpp, likeCount } from "./shared";
+import { authorFields, deckCount, deckLikeCount, forkCount, hasCpp, likeCount } from "./shared";
 
 // ── Decks ────────────────────────────────────────────────────────────────────
 // Shared decks: the ordered set someone published, distinct from the working
@@ -25,6 +25,7 @@ export type DeckListItem = {
   username: string | null;
   displayUsername: string | null;
   patternCount: number;
+  likeCount: number;
   /** First few patterns in running order — the card's thumbnail strip. */
   preview: { id: string; title: string; code: string }[];
 };
@@ -38,6 +39,7 @@ const deckListColumns = {
   updatedAt: decks.updatedAt,
   ...authorFields,
   patternCount: deckPatternCount,
+  likeCount: deckLikeCount,
 };
 
 type DeckListRow = Omit<DeckListItem, "preview">;
@@ -143,12 +145,44 @@ export async function getDeck(id: string) {
       createdAt: decks.createdAt,
       updatedAt: decks.updatedAt,
       ...authorFields,
+      likeCount: deckLikeCount,
     })
     .from(decks)
     .innerJoin(user, eq(decks.userId, user.id))
     .where(eq(decks.id, id))
     .limit(1);
   return rows[0] ?? null;
+}
+
+// Likes on decks, counted by the deck's id alone. Basics has one and no row in
+// `decks`, so nothing here joins to that table.
+
+/** Every deck this viewer has liked (empty when signed out). A page of cards
+ *  lights its hearts from the one query. */
+export async function likedDeckIds(userId: string | null): Promise<Set<string>> {
+  if (!userId) return new Set();
+  const rows = await getDb()
+    .select({ deckId: deckLikes.deckId })
+    .from(deckLikes)
+    .where(eq(deckLikes.userId, userId));
+  return new Set(rows.map((row) => row.deckId));
+}
+
+export async function hasLikedDeck(userId: string, deckId: string): Promise<boolean> {
+  const rows = await getDb()
+    .select({ deckId: deckLikes.deckId })
+    .from(deckLikes)
+    .where(and(eq(deckLikes.userId, userId), eq(deckLikes.deckId, deckId)))
+    .limit(1);
+  return rows.length > 0;
+}
+
+export async function countDeckLikes(deckId: string): Promise<number> {
+  const rows = await getDb()
+    .select({ count: sql<number>`COUNT(*)` })
+    .from(deckLikes)
+    .where(eq(deckLikes.deckId, deckId));
+  return rows[0]?.count ?? 0;
 }
 
 /** Ownership check for PATCH/DELETE, without loading the whole deck. */

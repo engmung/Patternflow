@@ -1136,6 +1136,7 @@
 }
 
 .card:hover .cardDeckBtn,
+.deckCard:hover .cardDeckBtn,
 .cardDeckBtn:focus-visible {
   opacity: 1;
 }
@@ -3500,6 +3501,12 @@
   margin-bottom: 20px;
 }
 
+/* Among a deck's buttons the like is one more of them, and as tall. */
+.deckHead .likeButton {
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
 .deckHeadTitle {
   display: flex;
   flex-direction: column;
@@ -4685,7 +4692,8 @@
      performance were 24.7px, and a deck of five put fifteen 24.7px buttons
      in the deck panel, its ↑ and ↓ 29.6px wide. */
   .btn,
-  .btnSmall {
+  .btnSmall,
+  .deckHead .likeButton {
     min-height: 44px;
   }
 

@@ -19,7 +19,7 @@ import {
 import { countPublicDecksByUser, getDeckStub, getPatternsForDeck } from "@/lib/community/server/queries";
 import { rateLimit } from "@/lib/community/ratelimit";
 import { serializePerformance, validatePerformance } from "@/lib/pattern/pfst";
-import { deckPatterns, decks } from "@/lib/community/server/schema";
+import { deckLikes, deckPatterns, decks } from "@/lib/community/server/schema";
 import {
   COMMENT_MAX,
   TITLE_ERROR,
@@ -70,8 +70,9 @@ async function handleDelete(request: Request, context: { params: Promise<{ id: s
   }
 
   // The join rows cascade; the patterns inside belong to their authors and
-  // are untouched.
+  // are untouched. The likes have no foreign key to cascade by (schema.ts).
   await getDb().delete(decks).where(eq(decks.id, id));
+  await getDb().delete(deckLikes).where(eq(deckLikes.deckId, id));
   await clearNotificationsFor({ targetType: "deck", targetId: id });
   return Response.json({ ok: true });
 }

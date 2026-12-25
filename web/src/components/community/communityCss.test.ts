@@ -329,6 +329,14 @@ describe("touch targets on a phone", () => {
     expect(phone(".btnSmall")).toContain("min-width: 44px");
   });
 
+  // The like sits among a deck's buttons, and was 35.6px tall beside their 44.
+  it("gives the like on a deck's page the height of the buttons beside it", () => {
+    expect(phone(".deckHead .likeButton")).toContain("min-height: 44px");
+    const like = declarations(rule(community, ".deckHead .likeButton"));
+    const button = declarations(rule(community, ".btn"));
+    for (const property of ["padding", "font-size"]) expect(px(like, property)).toBe(px(button, property));
+  });
+
   // A button centres its words in the height it is given. A link wearing a
   // button's class, Install to my board on the Basics card, keeps them at the
   // top of its 44px.

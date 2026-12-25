@@ -335,7 +335,8 @@ export default function PatternDetailClient({
           <div className={styles.metaTitleRow}>
             <h1 className={styles.metaTitle}>{pattern.title}</h1>
             <LikeButton
-              patternId={pattern.id}
+              kind="pattern"
+              id={pattern.id}
               initialCount={pattern.likeCount}
               initialLiked={liked}
             />

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { isAdminSession } from "@/lib/community/server/admin";
 import { getAuth } from "@/lib/community/server/auth";
 import { communityEnabled } from "@/lib/community/server/db";
-import { listDecksByUser, listPublicDecks } from "@/lib/community/server/queries";
+import { likedDeckIds, listDecksByUser, listPublicDecks } from "@/lib/community/server/queries";
 import { PUBLIC_DECKS_MAX } from "@/lib/community/deck";
 import { toDeckCardItem } from "@/lib/community/server/serialize";
 import DeckCard from "@/components/community/DeckCard";
@@ -49,17 +49,20 @@ export default async function CommunityDecksPage() {
   // Moderators have no public-deck cap, so counting slots at them is a lie.
   const unlimitedSlots = isAdminSession(session);
 
-  const [publicDecks, ownDecks] = await Promise.all([
+  const [publicDecks, ownDecks, likedIds] = await Promise.all([
     listPublicDecks(),
     // Passing the viewer as both owner and viewer is what unlocks their
     // private rows — see listDecksByUser.
     viewerId ? listDecksByUser(viewerId, viewerId) : Promise.resolve([]),
+    likedDeckIds(viewerId),
   ]);
 
-  const mine = ownDecks.map(toDeckCardItem);
+  const mine = ownDecks.map((deck) => toDeckCardItem(deck, likedIds));
   // The shelf is everyone else's: your own have their section below it, and
   // showing them twice makes the page look busier than it is.
-  const items = publicDecks.map(toDeckCardItem).filter((deck) => !mine.some((own) => own.id === deck.id));
+  const items = publicDecks
+    .filter((deck) => !mine.some((own) => own.id === deck.id))
+    .map((deck) => toDeckCardItem(deck, likedIds));
   const publicSlotsUsed = mine.filter((deck) => deck.visibility === "public").length;
 
   return (

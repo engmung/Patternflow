@@ -74,6 +74,12 @@ export const BASICS_PACK: PatternPack = {
 /** Every pack shipped in the repo. */
 export const SHIPPED_PACKS: PatternPack[] = [BASICS_PACK];
 
+/** The shipped pack with this id, or null: how a deck's page and its like tell
+ *  one from a deck somebody made. A made deck's id is 16 hex digits. */
+export function shippedPack(id: string): PatternPack | null {
+  return SHIPPED_PACKS.find((pack) => pack.id === id) ?? null;
+}
+
 /**
  * The set a board with nothing on it should be offered first.
  *

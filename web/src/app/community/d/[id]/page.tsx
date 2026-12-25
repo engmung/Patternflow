@@ -4,7 +4,12 @@ import type { Metadata } from "next";
 import { isAdminSession } from "@/lib/community/server/admin";
 import { getAuth } from "@/lib/community/server/auth";
 import { communityEnabled } from "@/lib/community/server/db";
-import { getDeck, listDeckItems } from "@/lib/community/server/queries";
+import {
+  getDeck,
+  hasLikedDeck,
+  likedPatternIds,
+  listDeckItems,
+} from "@/lib/community/server/queries";
 import { toDeckPageItem } from "@/lib/community/server/serialize";
 import { canView } from "@/lib/community/visibility";
 import DeckDetailClient from "./DeckDetailClient";
@@ -49,7 +54,10 @@ export default async function CommunityDeckPage(props: RouteParams) {
     notFound();
   }
 
-  const items = (await listDeckItems(deck.id, viewerId)).map(toDeckPageItem);
+  const liked = viewerId ? await hasLikedDeck(viewerId, deck.id) : false;
+  const slots = await listDeckItems(deck.id, viewerId);
+  const likedIds = await likedPatternIds(viewerId, slots.map((slot) => slot.patternId));
+  const items = slots.map((slot) => toDeckPageItem(slot, likedIds));
 
   return (
     <DeckDetailClient
@@ -64,6 +72,8 @@ export default async function CommunityDeckPage(props: RouteParams) {
         createdAt: deck.createdAt.toISOString(),
         username: deck.username,
         displayUsername: deck.displayUsername,
+        likeCount: deck.likeCount,
+        viewerLiked: liked,
       }}
       items={items}
       isOwner={viewerId === deck.userId}

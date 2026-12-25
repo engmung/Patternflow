@@ -3,7 +3,7 @@
 // unchanged from the single 1,364-line file they came out of.
 
 import { sql } from "drizzle-orm";
-import { deckPatterns, decks, likes, patternHeaders, patterns, user } from "../schema";
+import { deckLikes, deckPatterns, decks, likes, patternHeaders, patterns, user } from "../schema";
 
 export const authorFields = {
   username: user.username,
@@ -21,6 +21,8 @@ export const authorFields = {
 // erroring. So every subquery here aliases its inner tables and writes outer
 // references as `${table}.column`, which renders qualified.
 export const likeCount = sql<number>`(SELECT COUNT(*) FROM ${likes} AS lk WHERE lk.pattern_id = ${patterns}.id)`;
+
+export const deckLikeCount = sql<number>`(SELECT COUNT(*) FROM ${deckLikes} AS dlk WHERE dlk.deck_id = ${decks}.id)`;
 
 export const forkCount = sql<number>`(SELECT COUNT(*) FROM ${patterns} AS child WHERE child.parent_id = ${patterns}.id)`;
 

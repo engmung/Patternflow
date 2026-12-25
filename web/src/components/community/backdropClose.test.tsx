@@ -76,6 +76,8 @@ const DECK: DeckView = {
   createdAt: "2026-10-01T00:00:00.000Z",
   username: "tester",
   displayUsername: "Tester",
+  likeCount: 0,
+  viewerLiked: false,
 };
 
 const onDeckPage = (button: string) => () => {
