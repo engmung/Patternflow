@@ -324,7 +324,7 @@ export default function DeckDock() {
       {/* The dock overlaps the page, so the page has to end above it. The
           spacer lives here rather than in the layout so the two cannot
           disagree about whether there is a dock to clear. */}
-      <div className={styles.dockSpacer} aria-hidden="true" />
+      <div className={styles.dockSpacer} data-empty={deck.length === 0} aria-hidden="true" />
 
       {/* A failed build's log is the one thing this bar has no room for, so it
           opens directly above it rather than in a window somewhere else. */}
@@ -336,6 +336,7 @@ export default function DeckDock() {
 
       <div
         className={styles.deckDock}
+        data-empty={deck.length === 0}
         data-dragging={drag !== null}
         data-settling={settling}
         data-dropping={dropping}

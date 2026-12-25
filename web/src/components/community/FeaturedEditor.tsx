@@ -427,8 +427,8 @@ export default function FeaturedEditor({
                         @{item.displayUsername ?? item.username ?? "unknown"}
                       </span>
                       <span className={styles.cardStats}>
-                        {item.createdAt.slice(0, 10)} · LIK{" "}
-                        {String(item.likeCount).padStart(2, "0")}
+                        <span>LIK {String(item.likeCount).padStart(2, "0")}</span>
+                        <span className={styles.cardDate}>{item.createdAt.slice(0, 10)}</span>
                       </span>
                     </span>
                     <button

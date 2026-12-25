@@ -86,7 +86,6 @@ export default function ShippedPackCard({
           <span className={styles.deckCardTitle}>{pack.name}</span>
           <span className={styles.deckCardSlots}>{pack.patterns} slots</span>
           <span className={styles.visChip}>shipped</span>
-          <span className={styles.deckCardUser}>{pack.publisher}</span>
         </span>
 
         <span className={styles.deckCardDesc}>
@@ -95,9 +94,12 @@ export default function ShippedPackCard({
           board first.
         </span>
 
-        <span className={styles.deckCardStats}>
-          <span>{(pack.bytes / 1024).toFixed(0)} KB</span>
-          <span>{pack.licenses.join(", ")}</span>
+        <span className={styles.deckCardByline}>
+          <span className={styles.deckCardUser}>{pack.publisher}</span>
+          <span className={styles.deckCardStats}>
+            <span>{(pack.bytes / 1024).toFixed(0)} KB</span>
+            <span>{pack.licenses.join(", ")}</span>
+          </span>
         </span>
       </div>
 

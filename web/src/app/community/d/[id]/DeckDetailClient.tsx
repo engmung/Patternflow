@@ -26,6 +26,7 @@ import { DESCRIPTION_MAX, TITLE_MAX } from "@/lib/community/validate";
 import { useDeviceHost } from "@/lib/community/deviceHost";
 import { useBackdropClose } from "@/lib/hooks/useBackdropClose";
 import { useDialog } from "@/lib/hooks/useDialog";
+import { useIsMobile } from "@/lib/hooks/useMediaQuery";
 import { useZipDownload, zipStatusUrl } from "@/lib/community/zipDownload";
 import type { DeckPageItem } from "@/lib/community/server/serialize";
 import { captureEvent } from "@/lib/posthogEvents";
@@ -73,7 +74,10 @@ export default function DeckDetailClient({
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [stepsOpen, setStepsOpen] = useState(false);
   const { patternsUrl } = useDeviceHost();
+  // Stills on a phone, as on the wall.
+  const isMobile = useIsMobile();
 
   // patternsUrl needs `window` and answers "#" without it. The other callers
   // only render after a build has finished, so they are always past that;
@@ -100,6 +104,8 @@ export default function DeckDetailClient({
   const absolutePackUrl = hydrated ? new URL(packUrl, window.location.origin).toString() : packUrl;
   const pack = useZipDownload(packUrl, "deck");
   const downloadPack = async () => {
+    // Whoever asks for the file needs the steps that go with it.
+    setStepsOpen(true);
     if (await pack.download()) {
       captureEvent("deck_pack_downloaded", { deckId: deck.id, patterns: playable.length });
     }
@@ -402,22 +408,20 @@ export default function DeckDetailClient({
           )}
         </div>
 
+        {/* What the buttons above answer with, next to them. */}
         {deck.visibility === "public" && playable.length > 0 && (
-          <>
-            <p className={styles.zipHint}>
-              Board not reachable from this network (e.g. VPN)? Use Download .zip.
-            </p>
-            <ZipProgress
-              kind="deck"
-              phase={pack.phase}
-              status={pack.status}
-              error={pack.error}
-              detail={pack.detail}
-              waited={pack.waited}
-              expectedS={pack.expectedS}
-            />
-          </>
+          <ZipProgress
+            kind="deck"
+            phase={pack.phase}
+            status={pack.status}
+            error={pack.error}
+            detail={pack.detail}
+            waited={pack.waited}
+            expectedS={pack.expectedS}
+          />
         )}
+        {note && <div className={styles.formNote}>{note}</div>}
+        {error && <div className={styles.formError}>{error}</div>}
 
         {deck.description && <p className={styles.metaDescription}>{deck.description}</p>}
 
@@ -435,7 +439,21 @@ export default function DeckDetailClient({
           );
         })()}
 
-        {deck.visibility === "public" && playable.length > 0 && <ZipInstallNote kind="deck" />}
+        {/* Open, the steps are 161px between the buttons and the patterns, and
+            324px on a phone. One line stands for them until they are asked for. */}
+        {deck.visibility === "public" && playable.length > 0 && (
+          <details
+            className={styles.fileRoute}
+            open={stepsOpen}
+            onToggle={(event) => setStepsOpen(event.currentTarget.open)}
+          >
+            <summary>
+              Board not reachable from this network (e.g. VPN)? Use Download .zip.{" "}
+              <span>{stepsOpen ? "Hide the steps" : "Show the steps"}</span>
+            </summary>
+            <ZipInstallNote kind="deck" />
+          </details>
+        )}
 
         {/* A deck has no comments, so the reason — if there was one — is in
             the author's alerts only. */}
@@ -505,8 +523,6 @@ export default function DeckDetailClient({
           </div>
         )}
 
-        {note && <div className={styles.formNote}>{note}</div>}
-        {error && <div className={styles.formError}>{error}</div>}
       </div>
 
       <ol className={styles.deckSlots}>
@@ -514,7 +530,7 @@ export default function DeckDetailClient({
           <li key={`${item.position}-${item.patternId}`} className={styles.deckSlot}>
             <span className={styles.deckSlotIndex}>{item.position + 1}</span>
             {item.pattern ? (
-              <PatternCard item={item.pattern} />
+              <PatternCard item={item.pattern} interactive={!isMobile} />
             ) : (
               <div className={styles.deckGap}>
                 <span className={styles.deckGapTitle}>{item.titleSnapshot || "Untitled"}</span>
