@@ -12,7 +12,7 @@ import {
 } from "@/lib/community/server/queries";
 import { toCardItem, toDeckCardItem } from "@/lib/community/server/serialize";
 import DeckCard from "@/components/community/DeckCard";
-import PatternCard from "@/components/community/PatternCard";
+import PatternGrid from "@/components/community/PatternGrid";
 import SignOutLink from "@/components/community/SignOutLink";
 import { isAdminUsername } from "@/lib/community/server/admin";
 import { PUBLIC_DECKS_MAX } from "@/lib/community/deck";
@@ -112,11 +112,7 @@ export default async function CommunityUserPage(props: RouteParams) {
           <div className={styles.empty}>No patterns shared yet.</div>
         )
       ) : (
-        <div className={styles.profileGrid}>
-          {items.map((item) => (
-            <PatternCard key={item.id} item={item} />
-          ))}
-        </div>
+        <PatternGrid items={items} />
       )}
 
       {(deckItems.length > 0 || isSelf) && (
@@ -131,7 +127,7 @@ export default async function CommunityUserPage(props: RouteParams) {
               </span>
             )}
           </h2>
-          <div className={styles.deckGrid}>
+          <div className={`${styles.deckGrid} ${styles.oneAuthor}`}>
             {deckItems.map((deck) => (
               <DeckCard key={deck.id} deck={deck} />
             ))}

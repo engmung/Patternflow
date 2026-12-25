@@ -116,7 +116,7 @@ export default async function CommunityLayout({ children }: { children: React.Re
               </Link>
             ) : (
               <Link href="/pattern-lab" prefetch={false} title="Open Pattern Lab editor">
-                Pattern Lab ↗
+                Pattern Lab<span className={styles.labArrow}> ↗</span>
               </Link>
             )}
             <DeckPanel />
