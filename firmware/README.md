@@ -75,7 +75,7 @@ In order:
 
 Once it is on your network, hold **K2** for its address; the console is at
 `patternflow.local` (on Android, type the IP). A new board runs Origin only
-— the Basics pack installs from the decks page over Wi-Fi.
+— the Basics pack installs from its page in the community over Wi-Fi.
 
 ## Setup
 

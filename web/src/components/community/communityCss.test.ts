@@ -338,8 +338,8 @@ describe("touch targets on a phone", () => {
   });
 
   // A button centres its words in the height it is given. A link wearing a
-  // button's class, Install to my board on the Basics card, keeps them at the
-  // top of its 44px.
+  // button's class, Download .zip on Basics' page, keeps them at the top of
+  // its 44px.
   it.each(["a.btn", "a.btnSmall"])("centres the words in %s once it is 44px", (selector) => {
     const link = phone(selector);
     expect(link).toContain("display: inline-flex");

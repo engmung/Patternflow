@@ -85,7 +85,7 @@ What the two commands do, step by step - and the way to do it by hand.
 
 9. Create the GitHub Release from the tag. Publishing it triggers **Firmware release assets**, which attaches the four flash images from the tag plus a generated `FLASHING.md` with offsets and hashes.
 10. Confirm it went green before announcing; re-run it with `workflow_dispatch` if it did not fire.
-11. Redeploy the community host (the Pi: pull `main`, build, restart the web and worker units) once `main` has deployed. The Basics pack card and the pattern builds are served from there, so until it is redeployed it hands out the previous pack and the previous build settings. Do it before announcing anything that says "install the pack again".
+11. Redeploy the community host (the Pi: pull `main`, build, restart the web and worker units) once `main` has deployed. Basics' page and the pattern builds are served from there, so until it is redeployed it hands out the previous pack and the previous build settings. Do it before announcing anything that says "install the pack again".
 
 ## Branches
 

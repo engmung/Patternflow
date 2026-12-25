@@ -98,7 +98,7 @@ export default function DeckCard({ deck }: { deck: DeckCardItem }) {
 
         <span className={styles.deckCardByline}>
           <span className={styles.deckCardUser}>
-            @{deck.displayUsername ?? deck.username ?? "unknown"}
+            {deck.publisher ?? `@${deck.displayUsername ?? deck.username ?? "unknown"}`}
           </span>
           <span className={styles.deckCardStats}>
             {likeCount > 0 && (

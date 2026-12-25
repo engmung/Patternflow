@@ -102,4 +102,11 @@ describe("a deck's card", () => {
     render(<DeckCard deck={{ ...DECK, likeCount: 0 }} />);
     expect(screen.queryByText(/^LIK/)).toBeNull();
   });
+
+  it("names the author with an @, and Basics' publisher without one", () => {
+    const { rerender } = render(<DeckCard deck={DECK} />);
+    expect(screen.getByText("@Dora")).toBeInTheDocument();
+    rerender(<DeckCard deck={{ ...DECK, username: null, displayUsername: null, publisher: "Patternflow" }} />);
+    expect(screen.getByText("Patternflow")).toBeInTheDocument();
+  });
 });

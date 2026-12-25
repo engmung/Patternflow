@@ -137,7 +137,7 @@ export type GuideCopy = {
     /** On a Build step: play its motion on the stage again. */
     replay: string;
     flashUnsupported: string;
-    openDecks: string;
+    openBasics: string;
     deviceAddress: string;
     bootSteps: [string, string, string];
     /** The line under "Format pattern storage?" in the Patterns page's confirm. */
@@ -314,7 +314,7 @@ const en: GuideCopy = {
         kicker: "Basics",
         title: "Open the Basics deck.",
         body: [
-          "A deck is a set of patterns. Open the community decks below and find Basics: 33 patterns for a new board, no account needed.",
+          "A deck is a set of patterns. Basics is 33 of them for a new board, no account needed. Open it below.",
           "For a single pattern, open its page and press Send to my Patternflow. You can also make and share your own deck.",
         ],
         extra: "deckFan",
@@ -323,10 +323,10 @@ const en: GuideCopy = {
         kicker: "Install",
         title: "Install the Basics deck.",
         body: [
-          "On the Basics card, press Install to my board. Your browser opens the board's page and sends the deck over Wi-Fi, so the board stays off the internet.",
+          "On its page, press Install to my board. Your browser opens the board's page and sends the deck over Wi-Fi, so the board stays off the internet.",
           "The first time, press Format storage and confirm. The files install one at a time in under a minute.",
         ],
-        warn: "Android can't open patternflow.local, so hold K2 and type the IP address it shows into Device address on the Basics card first.",
+        warn: "Android can't open patternflow.local, so hold K2 and type the IP address it shows into Board address on the Basics page first.",
         extra: "installFlow",
       },
       {
@@ -403,7 +403,7 @@ const en: GuideCopy = {
     },
     replay: "Replay",
     flashUnsupported: "Flashing works in desktop Chrome or Edge.",
-    openDecks: "Open the decks",
+    openBasics: "Open Basics",
     deviceAddress: "Device address",
     bootSteps: ["Hold BOOT", "Tap RST", "Release BOOT"],
     install: { confirm: "This writes a fresh filesystem to the pattern partition. … On a new board there is nothing there to lose." },
@@ -574,7 +574,7 @@ const ko: GuideCopy = {
         kicker: "Basics",
         title: "Basics 덱을 열어요.",
         body: [
-          "패턴을 여러 개 묶은 게 덱이에요. 아래에서 커뮤니티 덱을 열고 Basics를 찾으세요. 새 보드에 넣을 패턴 33개가 들어 있고, 계정은 없어도 돼요.",
+          "패턴을 여러 개 묶은 게 덱이에요. Basics엔 새 보드에 넣을 패턴 33개가 들어 있고, 계정은 없어도 돼요. 아래에서 여세요.",
           "하나만 올리려면 패턴 페이지에서 Send to my Patternflow를 눌러요. 직접 덱을 만들어 공유해도 돼요.",
         ],
         extra: "deckFan",
@@ -583,10 +583,10 @@ const ko: GuideCopy = {
         kicker: "설치",
         title: "Basics 덱을 설치해요.",
         body: [
-          "Basics 카드에서 Install to my board를 누르면 브라우저가 보드의 페이지를 열고 와이파이로 덱을 보내요. 보드는 직접 인터넷에 접속하지 않아요.",
+          "Basics 페이지에서 Install to my board를 누르면 브라우저가 보드의 페이지를 열고 와이파이로 덱을 보내요. 보드는 직접 인터넷에 접속하지 않아요.",
           "처음엔 Format storage를 누르고 확인하세요. 파일이 하나씩 설치되고 1분도 안 걸려요.",
         ],
-        warn: "안드로이드는 patternflow.local을 못 여니, K2를 꾹 눌러 나온 IP 주소를 Basics 카드의 Device address에 먼저 넣으세요.",
+        warn: "안드로이드는 patternflow.local을 못 여니, K2를 꾹 눌러 나온 IP 주소를 Basics 페이지의 Board address에 먼저 넣으세요.",
         extra: "installFlow",
       },
       {
@@ -661,7 +661,7 @@ const ko: GuideCopy = {
     },
     replay: "다시 보기",
     flashUnsupported: "굽기는 데스크톱 크롬이나 엣지에서 돼요.",
-    openDecks: "덱 열기",
+    openBasics: "Basics 열기",
     deviceAddress: "Device address",
     bootSteps: ["BOOT 누른 채로", "RST 한 번", "BOOT 떼기"],
     install: { confirm: "This writes a fresh filesystem to the pattern partition. … On a new board there is nothing there to lose." },

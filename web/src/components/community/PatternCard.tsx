@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type HTMLAttributes,
+  type RefObject,
+} from "react";
 import { createPortal } from "react-dom";
 import AuthModal from "@/components/community/AuthModal";
 import HeartIcon from "@/components/community/HeartIcon";
@@ -85,6 +93,39 @@ export function freshAge(iso: string, now: number = Date.now()): string | null {
   return `${Math.floor(hours / 24)} d`;
 }
 
+/** The card's outer box: a link to the pattern's page, or a plain box for a
+ *  pattern that has none. */
+function CardRoot({
+  href,
+  boxRef,
+  children,
+  ...rest
+}: HTMLAttributes<HTMLElement> & { href: string | null; boxRef: RefObject<HTMLElement | null> }) {
+  if (href === null) {
+    return (
+      <div ref={boxRef as RefObject<HTMLDivElement | null>} {...rest}>
+        {children}
+      </div>
+    );
+  }
+  return (
+    <Link
+      ref={boxRef as RefObject<HTMLAnchorElement | null>}
+      href={href}
+      // The detail page is force-dynamic, so a prefetch buys nothing that
+      // survives to the click — and the href changes on every wheel tick
+      // (the knob values ride in it), so each tick registered a fresh
+      // prefetch, and every card entering the viewport another: hundreds of
+      // server renders of the community layout for a feed that was only
+      // being scrolled. The Pi serving it did not enjoy that.
+      prefetch={false}
+      {...rest}
+    >
+      {children}
+    </Link>
+  );
+}
+
 /** The deck needs a pattern's firmware header, which a card does not carry. */
 async function fetchPatternHeader(patternId: string) {
   const response = await fetch(
@@ -100,9 +141,14 @@ export default function PatternCard({
   // overlay — hover doesn't exist there, and dozens of iframes cost real
   // battery. The card is just a tappable preview linking to the detail page.
   interactive = true,
+  // false = a pattern that ships with Patternflow, on Basics' page. It has no
+  // page to open, no header here to collect and nothing to like, so the card
+  // plays, turns its knobs and does no more.
+  linked = true,
 }: {
   item: PatternCardItem;
   interactive?: boolean;
+  linked?: boolean;
 }) {
   const knobSetup = useMemo(() => knobSetupFromCode(item.code), [item.code]);
   // These cards show the pattern as it looks on a device standing upright, so
@@ -194,7 +240,7 @@ export default function PatternCard({
   // Dragging a card onto the dock is the same act as pressing its "+", so it
   // carries the same three facts. Only patterns that ship a header can be
   // built, so only those offer themselves — the rest drag as ordinary links.
-  const canCollect = buildsConfigured() && item.hasCpp;
+  const canCollect = linked && buildsConfigured() && item.hasCpp;
   const handleDragStart = (event: React.DragEvent) => {
     if (!canCollect) return;
     event.dataTransfer.setData(
@@ -205,7 +251,7 @@ export default function PatternCard({
   };
 
   const thumbRef = useRef<HTMLDivElement | null>(null);
-  const rootRef = useRef<HTMLAnchorElement | null>(null);
+  const rootRef = useRef<HTMLElement | null>(null);
   // The code and knobs the still was last drawn from.
   const drawnRef = useRef<{ code: string; knobs: number[] } | null>(null);
 
@@ -381,16 +427,9 @@ export default function PatternCard({
 
   return (
     <>
-    <Link
-      ref={rootRef}
-      href={detailUrl}
-      // The detail page is force-dynamic, so a prefetch buys nothing that
-      // survives to the click — and the href changes on every wheel tick
-      // (the knob values ride in it), so each tick registered a fresh
-      // prefetch, and every card entering the viewport another: hundreds of
-      // server renders of the community layout for a feed that was only
-      // being scrolled. The Pi serving it did not enjoy that.
-      prefetch={false}
+    <CardRoot
+      boxRef={rootRef}
+      href={linked ? detailUrl : null}
       className={styles.card}
       onMouseEnter={interactive ? handleCardMouseEnter : undefined}
       onMouseLeave={interactive ? handleCardMouseLeave : undefined}
@@ -469,18 +508,20 @@ export default function PatternCard({
         {/* The heart lives beside the deck button (same dodging edge) so both
             card actions read as one cluster; when there is no deck button it
             takes the corner itself. */}
-        <button
-          type="button"
-          className={`${styles.cardDeckBtn} ${
-            canCollect ? styles.cardLikeBtnBeside : ""
-          } ${deckBtnEdge} ${liked ? styles.cardLikeBtnOn : ""}`}
-          title={liked ? "Liked — click to unlike" : "Like this pattern"}
-          aria-pressed={liked}
-          aria-label={liked ? "Unlike this pattern" : "Like this pattern"}
-          onClick={toggleLike}
-        >
-          <HeartIcon filled={liked} />
-        </button>
+        {linked && (
+          <button
+            type="button"
+            className={`${styles.cardDeckBtn} ${
+              canCollect ? styles.cardLikeBtnBeside : ""
+            } ${deckBtnEdge} ${liked ? styles.cardLikeBtnOn : ""}`}
+            title={liked ? "Liked — click to unlike" : "Like this pattern"}
+            aria-pressed={liked}
+            aria-label={liked ? "Unlike this pattern" : "Like this pattern"}
+            onClick={toggleLike}
+          >
+            <HeartIcon filled={liked} />
+          </button>
+        )}
         {cardNote && (
           <span role="alert" className={`${styles.cardDeckNote} ${deckNoteEdge}`}>
             {cardNote}
@@ -565,7 +606,8 @@ export default function PatternCard({
 
         <div className={styles.cardByline}>
           <span className={styles.userLink}>
-            @{item.displayUsername ?? item.username ?? "unknown"}
+            {linked && "@"}
+            {item.displayUsername ?? item.username ?? "unknown"}
           </span>
           {/* The count mirrors the heart on the thumbnail, so a like lands in
               both places without a refresh. */}
@@ -591,7 +633,7 @@ export default function PatternCard({
           </span>
         </div>
       </div>
-    </Link>
+    </CardRoot>
       {like.signingIn &&
         typeof document !== "undefined" &&
         createPortal(<AuthModal onClose={like.closeSignIn} />, document.body)}

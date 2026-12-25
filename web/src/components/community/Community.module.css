@@ -3452,11 +3452,10 @@
   margin-top: 6px;
 }
 
-/* The board's address, wherever a page asks for it: the Basics card, the deck
-   panel and Send window after a build, and the note above. Each sits in a
-   <label> with its sentence, so a click on "Device address:" lands in it.
-   Inline in that sentence it was 116×21.3px on the card and 121×23.2px here,
-   under the 24px a pointer needs. */
+/* The board's address, wherever a page asks for it: the deck panel and Send
+   window after a build, and the note above. Each sits in a <label> with its
+   sentence, so a click on "Device address:" lands in it. Inline in that
+   sentence it was 121×23.2px here, under the 24px a pointer needs. */
 .zipHostField {
   font: inherit;
   width: 16ch;
@@ -4702,8 +4701,8 @@
   }
 
   /* A button centres its words in the height it is given. A link does not:
-     Install to my board on the Basics card would grow to 44px with its words
-     at the top. */
+     Download .zip on Basics' page would grow to 44px with its words at the
+     top. */
   a.btn,
   a.btnSmall {
     display: inline-flex;

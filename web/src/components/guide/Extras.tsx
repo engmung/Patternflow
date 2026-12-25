@@ -377,8 +377,8 @@ function DeckFan({ lang }: { lang: GuideLang }) {
         <span className={styles.deckName}>Basics</span>
         <span className={styles.deckCount}>33</span>
       </div>
-      <a className={styles.action} href={communityHref("/community/decks")}>
-        {ui.openDecks} <span aria-hidden="true">↗</span>
+      <a className={styles.action} href={communityHref("/community/d/basics")}>
+        {ui.openBasics} <span aria-hidden="true">↗</span>
       </a>
     </div>
   );

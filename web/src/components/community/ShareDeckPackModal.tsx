@@ -25,6 +25,7 @@ import styles from "./Community.module.css";
 export default function ShareDeckPackModal({
   packUrl,
   installUrl,
+  compiled = false,
   onCopyLink,
   onDownload,
   onClose,
@@ -33,6 +34,8 @@ export default function ShareDeckPackModal({
   packUrl: string;
   /** One-click install for the viewer's own board, or null before hydration. */
   installUrl: string | null;
+  /** The pack is a finished file (Basics), so nothing waits for a compile. */
+  compiled?: boolean;
   /** Copies the link and warms the build. Returns once the clipboard is set. */
   onCopyLink: () => Promise<boolean>;
   /** Starts the page's download (and closes this panel). */
@@ -93,11 +96,13 @@ export default function ShareDeckPackModal({
             </button>
           </div>
 
-          <p className={styles.shareNote}>
-            Each pattern is compiled the first time someone asks for it; after that the pack is
-            ready at once, and changing the running order needs nothing rebuilt. There is nothing to
-            publish.
-          </p>
+          {!compiled && (
+            <p className={styles.shareNote}>
+              Each pattern is compiled the first time someone asks for it; after that the pack is
+              ready at once, and changing the running order needs nothing rebuilt. There is nothing
+              to publish.
+            </p>
+          )}
 
           <div className={styles.shareAlt}>
             <button type="button" className={styles.btnSmall} onClick={onDownload}>
