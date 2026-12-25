@@ -4,9 +4,9 @@
 // one detent a press through knobArrowValue, 48 across any range, and the
 // page now does the same.
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DETENTS_PER_TURN, TURNS_PER_FULL_RANGE } from "@/lib/shared/constants";
 import { knobDetentStep } from "@/lib/pattern/controls";
 import PatternDetailClient, { type PatternView } from "./PatternDetailClient";
@@ -34,7 +34,7 @@ vi.mock("next/link", () => ({
 // The preview runs pattern code in an iframe and the editor is Monaco. Neither
 // is what these tests look at.
 vi.mock("@/components/community/SandboxPreview", () => ({ default: () => null }));
-vi.mock("@monaco-editor/react", () => ({ default: () => null }));
+vi.mock("@monaco-editor/react", () => ({ default: () => <textarea aria-label="code" /> }));
 
 const PRESSES_ACROSS = DETENTS_PER_TURN * TURNS_PER_FULL_RANGE;
 
@@ -126,5 +126,51 @@ describe("pattern page knobs", () => {
       expect([event, fireEvent.keyDown(hue, event)]).toEqual([event, true]);
     }
     expect(Number(hue.value)).toBe(0.5);
+  });
+});
+
+describe("pattern page layout", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("starts with the name and who made it, and what the author wrote comes before the code", () => {
+    const { container } = render(
+      <PatternDetailClient pattern={{ ...PATTERN, description: "Four waves on one shore." }} comments={[]} />,
+    );
+    const order = [
+      screen.getByRole("heading", { level: 1, name: "Tide" }),
+      screen.getByRole("link", { name: "@dora" }),
+      slider("Hue"),
+      screen.getByRole("button", { name: "Open in Pattern Lab" }),
+      screen.getByText("Four waves on one shore."),
+      screen.getByRole("button", { name: "pattern.js" }),
+      screen.getByText("Performances"),
+    ];
+    const all = [...container.querySelectorAll("*")];
+    const places = order.map((element) => all.indexOf(element));
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+  });
+
+  it("loads the editor once the code is near the screen, and keeps it", () => {
+    let near: (is: boolean) => void = () => {};
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+          near = (is) => act(() => callback([{ isIntersecting: is }]));
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    render(<PatternDetailClient pattern={PATTERN} comments={[]} />);
+    near(false);
+    expect(screen.queryByLabelText("code")).toBeNull();
+    near(true);
+    expect(screen.getByLabelText("code")).toBeTruthy();
+    // What was typed into it must survive a scroll back up.
+    near(false);
+    expect(screen.getByLabelText("code")).toBeTruthy();
   });
 });

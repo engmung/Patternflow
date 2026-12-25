@@ -89,6 +89,20 @@ describe("the wall's grid", () => {
 // column grew to 562px with it, and the tab bar to 578px, which put YOU off
 // the screen. A bare 1fr is minmax(auto, 1fr), and the card's auto width is
 // its title on one line.
+// On a deck's page the counts and the date kept their space and the handle
+// gave up its own: at 1440px a 158px card showed no author and wrote its date
+// over the next card, and at 375px the page scrolled 44px sideways.
+describe("a card's byline", () => {
+  const community = css("Community.module.css");
+
+  it("keeps the handle, and lets what does not fit beside it go", () => {
+    expect(declarations(rule(community, ".cardStats"))).toEqual(
+      expect.arrayContaining(["flex: 1 1 0", "min-width: 0", "flex-wrap: wrap", "height: 1.2em", "overflow: hidden"]),
+    );
+    expect(declarations(rule(community, ".cardStats::before"))).toEqual(['content: "\\200b"']);
+  });
+});
+
 describe("the deck grid on a phone", () => {
   const community = css("Community.module.css");
 
@@ -287,9 +301,12 @@ describe("touch targets on a phone", () => {
     expect(px(phone(".fwNoticeLink"), "margin")).toBe(`-${top} 0`);
   });
 
-  it("drops the gaps between the wall's control rows", () => {
-    expect(phone(".sortTabs")).toContain("row-gap: 0");
-    expect(phone(".feedControls")).toContain("gap: 0 12px");
+  // Wrapped, seven tabs and the filter took three rows, 132px of the screen,
+  // and the row now stays on screen as the wall scrolls.
+  it("keeps the wall's controls on one row that scrolls sideways", () => {
+    expect(phone(".feedControls")).toContain("overflow-x: auto");
+    expect(phone(".feedControls > *")).toContain("flex: none");
+    expect(phone(".sortTabs").some((line) => line.startsWith("flex-wrap"))).toBe(false);
   });
 
   // Inside its sentence the field is a pointer's target and needs 24px; a

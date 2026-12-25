@@ -250,7 +250,13 @@
   }
 }
 
-.tabBar a {
+.tabBar a,
+.tabBar button {
+  appearance: none;
+  margin: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -409,8 +415,9 @@
 
 .marqueeCaption {
   position: absolute;
-  left: 14px;
-  bottom: 12px;
+  left: 8px;
+  right: 8px;
+  bottom: 10px;
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -418,17 +425,32 @@
 }
 
 /* The caption sits ON the pattern, so it carries its own contrast rather
-   than a scrim — a scrim would dim the one thing worth looking at. */
+   than a scrim — a scrim would dim the one thing worth looking at. The
+   contrast was a text shadow until a black-and-white pattern took the strip
+   and its name could not be read, so each line has a plate as wide as its
+   words. */
+.marqueeCaption b,
+.marqueeCaption span {
+  width: fit-content;
+  max-width: 100%;
+  padding: 1px 6px;
+  background: rgba(11, 11, 12, 0.72);
+  overflow-wrap: anywhere;
+}
+
 .marqueeCaption b {
   font-size: 13.5px;
   font-weight: 500;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
 }
 
 .marqueeCaption span {
   font-size: 11.5px;
   color: var(--pfc-ink-2);
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+}
+
+/* One of the two is shown, by what the screen can do (see the phone rules). */
+.marqueeForTouch {
+  display: none;
 }
 
 @media (max-width: 1100px) {
@@ -454,6 +476,14 @@
      the fold do not earn a screen each. */
   .marqueePanel:not(.marqueeIntro) {
     display: none;
+  }
+
+  .marqueeForPointer {
+    display: none;
+  }
+
+  .marqueeForTouch {
+    display: inline;
   }
 
   .marqueeIntro {
@@ -515,12 +545,21 @@
 
 /* ── Feed controls ── */
 
+/* The row follows you down. The wall runs thirty screens at 432 patterns, and
+   another order of it, or another shuffle, used to mean scrolling all of them
+   back up. It spans the gutter so no card shows beside it. */
 .feedControls {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
-  align-items: center;
+  /* One line of words. A tab carries 6px of underline, so centred boxes left
+     the count 3px lower than the tabs, and 6px higher on a phone. */
+  align-items: baseline;
   gap: 16px;
-  flex-wrap: wrap;
-  margin-bottom: 18px;
+  margin: 0 -40px 8px;
+  padding: 10px 40px;
+  background: var(--pfc-ground);
 }
 
 .feedCount {
@@ -540,6 +579,9 @@
 }
 
 .sortTabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding-bottom: 4px;
   border-bottom: 2px solid transparent;
   color: var(--pfc-ink-muted);
@@ -557,6 +599,7 @@
 }
 
 .controlRule {
+  align-self: center;
   width: 1px;
   height: 16px;
   background: rgba(244, 239, 230, 0.18);
@@ -592,16 +635,23 @@
 
 /* ── Wall search ──
    Its own row above the controls, because it lives outside the list that
-   remounts on each search (CommunityFeedClient). */
+   remounts on each search (CommunityFeedClient). The hint shares it. */
+
+.feedTop {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 6px;
+}
 
 .feedSearch {
+  flex: 1;
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 16px;
 }
 
-.feedSearchInput {
+.feedSearch .feedSearchInput {
   width: min(360px, 100%);
 }
 
@@ -725,9 +775,12 @@
   object-fit: contain;
 }
 
+/* The live view lies over the still, and a pixel a pattern never sets is
+   transparent in both. The well behind this layer keeps the still from showing
+   through between the lit pixels. */
 .cardHoverIframe {
   z-index: 2;
-  background: transparent;
+  background: var(--pfc-well);
   pointer-events: none;
 }
 
@@ -752,6 +805,8 @@
 .cardThumbNote {
   position: absolute;
   inset: 0;
+  /* Level with the screen and after it, so it is drawn on top. */
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -817,12 +872,10 @@
   text-overflow: ellipsis;
 }
 
-/* One row: the handle takes what it needs and truncates, the stats are fixed
-   facts and keep their space at the right. */
+/* One row, the handle first and whole. The stats take what is left of it. */
 .cardByline {
   display: flex;
   align-items: baseline;
-  gap: 8px;
   font-size: 12px;
   color: var(--pfc-ink-muted);
   min-width: 0;
@@ -836,12 +889,20 @@
   white-space: nowrap;
 }
 
+/* A stat that does not fit wraps to a second line, and the box is one line
+   tall: the date goes first, then the counts from the right. They used to keep
+   their space, so a deck's 158px cards showed no handle and wrote their dates
+   over the next card. */
 .cardStats {
-  display: inline-flex;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
-  margin-left: auto;
-  flex: none;
+  justify-content: flex-end;
+  gap: 0 8px;
+  height: 1.2em;
+  overflow: hidden;
   font-variant-numeric: tabular-nums;
   font-family: var(--pf-mono);
   font-size: 10px;
@@ -850,11 +911,36 @@
   color: var(--pfc-ink-faint);
 }
 
+/* First on the line and as tall as it, so a stat too wide for the whole box
+   wraps as well. */
+.cardStats::before {
+  content: "\200b";
+}
+
 .cardDate {
   font-family: var(--pf-mono, monospace);
   font-size: 10px;
   color: var(--pfc-ink-faint);
   flex: none;
+}
+
+/* On a profile every card is by the name at the top of the page, so the line
+   has room for the counts and the date. */
+.oneAuthor .cardByline .userLink,
+.oneAuthor .deckCardUser {
+  display: none;
+}
+
+.oneAuthor .deckCardStats {
+  margin-left: 0;
+}
+
+.oneAuthor .cardStats {
+  justify-content: flex-start;
+}
+
+.oneAuthor .cardStats::before {
+  margin-right: -8px;
 }
 
 /* ── Small view ──
@@ -973,15 +1059,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: 11px;
 }
 
 .metaKnobLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--pfc-ink-faint);
   white-space: nowrap;
 }
 
 .metaKnobVal {
+  flex: none;
   color: var(--pfc-ink);
   font-weight: 500;
 }
@@ -1154,6 +1245,12 @@
   border-top: 1px solid rgba(244, 239, 230, 0.16);
   backdrop-filter: blur(6px);
   box-sizing: border-box;
+}
+
+/* Nothing in it yet, so it is a reminder and not a shelf. The first pattern
+   brings the bar to its full height, and so does a card held over it. */
+.deckDock[data-empty="true"]:not([data-dropping="true"]) {
+  --slot-h: 44px;
 }
 
 /* While a slot is in the air, nothing else on the bar should look clickable. */
@@ -1607,6 +1704,10 @@
   flex: none;
 }
 
+.dockSpacer[data-empty="true"] {
+  height: 60px;
+}
+
 @media (max-width: 900px), (hover: none) {
   /* No dock on a phone — the header chip and the deck panel carry it, and the
      tab bar already owns the bottom edge. */
@@ -1792,25 +1893,65 @@
   color: var(--pfc-ink);
 }
 
+/* The screen and its knobs on the left. On the right the name, the buttons,
+   what the author wrote and the code. The rest runs under both. */
 .detailLayout {
   display: grid;
   grid-template-columns: minmax(0, 4.4fr) minmax(0, 4.6fr);
-  gap: 24px;
-  align-items: stretch;
+  grid-template-rows: auto auto auto 1fr auto;
+  grid-template-areas:
+    "stage head"
+    "stage actions"
+    "stage about"
+    "stage code"
+    "meta meta";
+  column-gap: 24px;
 }
 
-.detailLeftCol {
+.detailHead {
+  grid-area: head;
+}
+
+.detailStage {
+  grid-area: stage;
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 100%;
 }
 
+.detailActions {
+  grid-area: actions;
+  margin-top: 18px;
+}
+
+.detailAbout {
+  grid-area: about;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.detailLayout > .metaBlock {
+  grid-area: meta;
+  margin-top: 26px;
+}
+
+/* A visitor's block starts with Ports or Performances, and the block's own
+   line is already above it. */
+.detailLayout > .metaBlock > .portsSection:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* 320 x 640 where there is room for it. A window 768px tall cut the bottom
+   fifth off, so the frame gives way with the height. */
 .matrixFrame {
   position: relative;
   aspect-ratio: 1 / 2;
   width: 100%;
-  max-width: 320px;
+  max-width: clamp(220px, calc((100svh - 260px) / 2), 320px);
   background: var(--pfc-well);
   overflow: hidden;
   border: 1px solid rgba(244, 239, 230, 0.2);
@@ -1844,9 +1985,10 @@
   gap: 10px;
 }
 
+/* Room for a name of 12 letters. A phone cut "Complexity" at the eighth. */
 .knobLine {
   display: grid;
-  grid-template-columns: 70px minmax(0, 1fr) 60px;
+  grid-template-columns: 84px minmax(0, 1fr) 60px;
   align-items: center;
   gap: 8px;
   font-family: var(--pf-mono, monospace);
@@ -1888,12 +2030,25 @@
   max-width: 440px;
 }
 
+/* Beside the screen the row starts where the title does. */
+.detailActions .actionRow {
+  justify-content: flex-start;
+  max-width: none;
+  margin: 0;
+}
+
+/* Pause belongs to the screen, so it stays under it. */
+.stageFoot {
+  margin-top: 14px;
+}
+
 /* ── Code panel ── */
 
 .editorWrap {
+  grid-area: code;
+  margin-top: 20px;
   border: 1px solid rgba(244, 239, 230, 0.16);
   overflow: hidden;
-  height: 100%;
   /* Column so the tab bar sits above an editor that fills the rest. */
   display: flex;
   flex-direction: column;
@@ -1947,7 +2102,7 @@
 
 .editorBody {
   flex: 1;
-  min-height: 480px;
+  min-height: 400px;
 }
 
 .codeFootNote {
@@ -1977,8 +2132,8 @@
 .metaTitleRow {
   display: flex;
   align-items: center;
-  /* Sits right beside the title on purpose: the meta block is full-width, so
-     pushing it to the far edge put it off in empty space where nobody saw it. */
+  /* The heart sits right beside the title on purpose: at the far edge it was
+     off in empty space where nobody saw it. */
   gap: 14px;
   flex-wrap: wrap;
 }
@@ -2037,7 +2192,6 @@
 /* Which decks carry this pattern — the pattern's own record of being chosen,
    which is a different fact from how many people liked it. */
 .inDecks {
-  margin-top: 10px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -2066,7 +2220,6 @@
 }
 
 .metaDescription {
-  margin-top: 14px;
   font-size: 14.5px;
   line-height: 1.65;
   white-space: pre-wrap;
@@ -2162,7 +2315,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 12px;
 }
 
 .provenanceMade,
@@ -2939,6 +3091,7 @@
 }
 
 .deckCardMeta {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -2967,13 +3120,6 @@
   flex: none;
 }
 
-.deckCardUser {
-  font-size: 12.5px;
-  color: var(--pfc-ink-muted);
-  margin-left: auto;
-  flex: none;
-}
-
 .deckCardDesc {
   font-size: 12.5px;
   line-height: 1.55;
@@ -2984,10 +3130,32 @@
   overflow: hidden;
 }
 
+/* The author on the left and the date on the right, as on a pattern's card.
+   The handle used to share the title's line and keep its space there, so a
+   deck lost its own name: "Basics" read "Bas…" on a 253px card. It keeps to
+   the foot of the card, level with its neighbours'. */
+.deckCardByline {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.deckCardUser {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--pfc-ink-muted);
+}
+
 .deckCardStats {
   display: flex;
+  flex: none;
   gap: 12px;
-  margin-top: 4px;
+  margin-left: auto;
   font-family: var(--pf-mono, monospace);
   font-size: 10px;
   letter-spacing: 0.06em;
@@ -3238,6 +3406,7 @@
 .zipSteps {
   margin: 0;
   padding-left: 18px;
+  list-style: decimal;
 }
 
 .zipSteps a,
@@ -3255,6 +3424,31 @@
 
 .zipNoteLine {
   color: var(--pfc-ink-faint);
+}
+
+/* The same note on a deck's page, one line until it is opened. */
+.fileRoute > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 4px 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--pfc-ink-muted);
+}
+
+.fileRoute > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fileRoute > summary span {
+  color: var(--pfc-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.fileRoute .zipNote {
+  margin-top: 6px;
 }
 
 /* The board's address, wherever a page asks for it: the Basics card, the deck
@@ -3279,6 +3473,22 @@
 }
 
 /* ── Deck page ── */
+
+/* The title follows the breadcrumb, as on a pattern's page: the heading has a
+   line of its own under it. One gap between all that can follow it. */
+.deckPage > .metaBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 0;
+  margin-bottom: 22px;
+}
+
+.deckPage > .metaBlock > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
 
 .deckHead {
   display: flex;
@@ -3331,7 +3541,7 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 12px;
+  gap: 22px 12px;
 }
 
 .deckSlot {
@@ -4146,9 +4356,22 @@
    Keep this media query in sync with MOBILE_MEDIA_QUERY in lib/hooks/useMediaQuery.ts. */
 
 @media (max-width: 900px) {
+  /* One column, and the code last: on a phone it is 360px of somebody else's
+     scrolling between the pattern and everything said about it. */
   .detailLayout {
-    grid-template-columns: 1fr;
-    gap: 20px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "head"
+      "stage"
+      "actions"
+      "about"
+      "meta"
+      "code";
+  }
+
+  .detailStage {
+    margin-top: 18px;
   }
 
   .matrixFrame {
@@ -4162,7 +4385,7 @@
   }
 
   .knobLine {
-    grid-template-columns: 58px minmax(0, 1fr) 48px;
+    grid-template-columns: 80px minmax(0, 1fr) 48px;
     gap: 8px;
     font-size: 10.5px;
   }
@@ -4389,17 +4612,22 @@
     right: 6px;
   }
 
-  /* No gap between the rows: each one is 44px of thumb with air of its own. */
+  /* One line that scrolls sideways by itself. It wrapped to three, which is
+     132px of a phone to keep on screen now that the row stays with you. The
+     cut-off word at the edge says there is more. */
   .feedControls {
-    gap: 0 12px;
+    margin: 0 -16px 8px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
-  /* Six tabs with Oldest and Liked do not fit a phone's width on one line;
-     wrapping beats a row that scrolls the whole page sideways. */
+  .feedControls > * {
+    flex: none;
+  }
+
   .sortTabs {
-    flex-wrap: wrap;
-    column-gap: 16px;
-    row-gap: 0;
+    gap: 16px;
   }
 
   /* The tabs were 25.6px tall and Flashable now 18.1px. A tab keeps its
@@ -4412,11 +4640,16 @@
     min-height: 44px;
   }
 
+  /* Random's mark, level with its word again. */
+  .sortTabs svg {
+    margin-bottom: 3px;
+  }
+
   .filterChip {
     min-height: 44px;
   }
 
-  .feedSearchInput {
+  .feedSearch .feedSearchInput {
     width: 100%;
   }
 
@@ -4491,7 +4724,7 @@
 
   .deckSlots {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    gap: 16px 8px;
   }
 
   .sectionTitle {
@@ -4500,5 +4733,29 @@
 
   .metaTitle {
     font-size: 22px;
+  }
+}
+
+/* 360px is a Galaxy S24 and 375px an iPhone 13 mini. The signed-out links were
+   11px too long for a 375px row and took a second one, 117px of header where
+   there should be 65. The handle goes too: the You tab leads to the same page. */
+@media (max-width: 399px) {
+  .pageHeader {
+    column-gap: 8px;
+  }
+
+  .headerNav {
+    column-gap: 8px;
+  }
+
+  .labArrow,
+  .headerNav > .userChip {
+    display: none;
+  }
+
+  .headerNav > .btn,
+  .deckChip {
+    padding-left: 8px;
+    padding-right: 8px;
   }
 }
