@@ -1,19 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { authClient } from "@/lib/community/auth-client";
 import AuthModal from "@/components/community/AuthModal";
+import { STILL_MARGIN } from "@/lib/community/feedView";
 import { renderPatternThumb } from "@/lib/community/thumbs";
 import { knobSetupFromCode } from "@/lib/community/knobs";
-import { knobWheelValue, normalizeKnob } from "@/lib/pattern/controls";
+import { knobWheelValue, normalizeKnob, wheelCarry, wheelNotch } from "@/lib/pattern/controls";
 import {
   describeMatrixShape,
   formatMatrix,
   isStockPanelFrame,
   matrixFromCode,
 } from "@/lib/pattern/matrix";
+import { useNearScreen } from "@/lib/hooks/useNearScreen";
 import SandboxPreview from "@/components/community/SandboxPreview";
 import {
   buildsConfigured,
@@ -96,7 +98,6 @@ export function freshAge(iso: string, now: number = Date.now()): string | null {
   return `${Math.floor(hours / 24)} d`;
 }
 
-
 /** The deck needs a pattern's firmware header, which a card does not carry. */
 async function fetchPatternHeader(patternId: string) {
   const response = await fetch(
@@ -116,11 +117,11 @@ export default function PatternCard({
   item: PatternCardItem;
   interactive?: boolean;
 }) {
-  const knobSetup = knobSetupFromCode(item.code);
+  const knobSetup = useMemo(() => knobSetupFromCode(item.code), [item.code]);
   // These cards show the pattern as it looks on a device standing upright, so
   // a landscape pattern gets turned a quarter-turn. One composed for a portrait
   // frame is already upright and must be left alone.
-  const cardMatrix = matrixFromCode(item.code);
+  const cardMatrix = useMemo(() => matrixFromCode(item.code), [item.code]);
   const rotateThumb = describeMatrixShape(cardMatrix) === "landscape";
 
   const [thumb, setThumb] = useState<string | null>(null);
@@ -255,22 +256,22 @@ export default function PatternCard({
 
   const thumbRef = useRef<HTMLDivElement | null>(null);
   const rootRef = useRef<HTMLAnchorElement | null>(null);
-  // Mirrors `thumb` so the effect can ask "do we already have one?" without
-  // depending on it — depending on the state would restart the render whenever
-  // a thumbnail arrives, and reading it from the closure would read a stale one.
-  const lastThumbRef = useRef<string | null>(null);
+  // The code and knobs the still was last drawn from.
+  const drawnRef = useRef<{ code: string; knobs: number[] } | null>(null);
 
   // A card is a dead zone for page scroll: the wheel belongs to the knobs
   // there, and a feed that lurches while you are mid-turn is unusable. Scroll
   // the page from the gaps between cards. Native and non-passive, because
   // preventDefault is the whole point; Ctrl+wheel still passes through — that
-  // is the wall's resize gesture, handled above the card.
+  // is the wall's resize gesture, handled above the card. So does a scroll that
+  // began in a gap and slid this card under the pointer: it is still the
+  // page's, and Chrome sends the rest of it as events that cannot be cancelled.
   useEffect(() => {
     if (!interactive) return;
     const el = rootRef.current;
     if (!el) return;
     const onWheel = (event: WheelEvent) => {
-      if (event.ctrlKey) return;
+      if (event.ctrlKey || !event.cancelable) return;
       event.preventDefault();
     };
     el.addEventListener("wheel", onWheel, { passive: false });
@@ -323,27 +324,31 @@ export default function PatternCard({
   // there; tapping through to the pattern is where it moves.
   const playing = interactive && isHovered;
 
-  // The still. Rendered once on arrival, and again with the knobs where the
-  // cursor left them — not on every wheel tick: while the card plays, the
-  // live preview covers the still, so a render per tick was a hundred queued
-  // jobs nobody would ever see, each holding the shared iframe for up to five
-  // seconds while every other card waited. A request that is overtaken
-  // (scrolled away, or superseded before it was drawn) is withdrawn.
+  // The still. Rendered once the card comes near the screen, and again with
+  // the knobs where the cursor left them — not on every wheel tick: while the
+  // card plays, the live preview covers the still, so a render per tick was a
+  // hundred queued jobs nobody would ever see, each holding the shared iframe
+  // for up to five seconds while every other card waited. A pointer that
+  // crossed the card and turned nothing leaves the still it has. A request
+  // that is overtaken (scrolled away, or superseded before it was drawn) is
+  // withdrawn.
+  const near = useNearScreen(thumbRef, STILL_MARGIN);
   useEffect(() => {
-    if (playing) return;
+    if (playing || !near) return;
+    if (drawnRef.current?.code === item.code && drawnRef.current.knobs === knobValues) return;
     const controller = new AbortController();
     renderPatternThumb(item.code, knobValues, controller.signal).then((result) => {
       if (controller.signal.aborted) return;
       if (result.ok && result.dataUrl) {
-        lastThumbRef.current = result.dataUrl;
+        drawnRef.current = { code: item.code, knobs: knobValues };
         setThumb(result.dataUrl);
-      } else if (!lastThumbRef.current && result.error !== "Cancelled.") {
+      } else if (!drawnRef.current && result.error !== "Cancelled.") {
         // Keep showing the last good frame if a later re-render fails.
         setFailed(result.error ?? "Render failed.");
       }
     });
     return () => controller.abort();
-  }, [item.code, knobValues, playing]);
+  }, [item.code, knobValues, playing, near]);
 
   const handleCardMouseEnter = () => {
     setIsHovered(true);
@@ -353,10 +358,6 @@ export default function PatternCard({
     setIsHovered(false);
     setIsScreenHovered(false);
     setOverlayPos("bottom");
-  };
-
-  const handleThumbMouseEnter = () => {
-    setIsScreenHovered(true);
   };
 
   const handleThumbMouseLeave = () => {
@@ -384,18 +385,25 @@ export default function PatternCard({
     }
   };
 
+  // Read here too: when the page scrolls a card under a still pointer no move
+  // follows, and the wheel would turn K1 wherever the pointer was.
+  const handleThumbMouseEnter = (e: React.MouseEvent<HTMLDivElement>) => {
+    setIsScreenHovered(true);
+    handleMouseMove(e);
+  };
+
   // Mouse wheel adjusts active knob value. With Ctrl held it is the feed's
   // zoom gesture instead — let it bubble to the wall.
+  const carryRef = useRef(wheelCarry());
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (e.ctrlKey) return;
-    e.preventDefault();
+    if (e.ctrlKey || !e.cancelable) return;
+    const notch = wheelNotch(e, carryRef.current);
+    if (notch === 0) return;
 
     const range = knobSetup.ranges[activeKnobIdx] ?? [0, 1];
-    const direction = e.deltaY < 0 ? 1 : -1;
-
     setKnobValues((prev) => {
       const next = [...prev];
-      next[activeKnobIdx] = knobWheelValue(next[activeKnobIdx] ?? range[0], range, direction);
+      next[activeKnobIdx] = knobWheelValue(next[activeKnobIdx] ?? range[0], range, notch);
       return next;
     });
   };
@@ -405,8 +413,9 @@ export default function PatternCard({
   const [activeMin, activeMax] = knobSetup.ranges[activeKnobIdx] ?? [0, 1];
   const activeNorm = normalizeKnob(activeValue, [activeMin, activeMax]);
 
-  // Dynamic detail page URL query carrying modified knob values
-  const detailUrl = `/community/p/${item.id}?k=${knobValues.join(",")}`;
+  // The pattern opens with its knobs where they were left here.
+  const turned = knobValues.some((value, index) => value !== knobSetup.values[index]);
+  const detailUrl = `/community/p/${item.id}${turned ? `?k=${knobValues.join(",")}` : ""}`;
 
   // The knob overlay only exists while the cursor is on the canvas. When it is
   // not showing there is nothing to dodge, so the deck button stays where the
@@ -460,11 +469,9 @@ export default function PatternCard({
         {age && <span className={styles.ageChip}>{age}</span>}
 
         <div className={rotateThumb ? styles.screenRotator : styles.screenUpright}>
-          {thumb ? (
+          {thumb && (
             // eslint-disable-next-line @next/next/no-img-element -- a data URL this browser just rendered; there is no file for the optimizer to fetch
             <img src={thumb} alt={`${item.title} preview`} />
-          ) : (
-            <div className={styles.cardThumbNote}>{failed ? "render error" : "rendering…"}</div>
           )}
 
           {/* Live sandbox, booted while the card is near the viewport so a
@@ -476,10 +483,17 @@ export default function PatternCard({
               knobValues={knobValues}
               knobRanges={knobSetup.ranges}
               running={playing}
+              overStill
               className={styles.cardHoverIframe}
             />
           )}
         </div>
+
+        {/* Outside the rotator: a landscape pattern is turned a quarter, and
+            the note was turned with it. */}
+        {!thumb && !playing && (
+          <div className={styles.cardThumbNote}>{failed ? "render error" : "rendering…"}</div>
+        )}
 
         {/* Straight into the deck, without opening the pattern. Only
             for patterns that ship a header, since that is what the deck
@@ -488,7 +502,7 @@ export default function PatternCard({
         {/* Follows the cursor to the half it is in, which is the opposite of
             where the knob overlay dodges to — so the thing you are reaching for
             comes to you and the two never land on top of each other. */}
-        {buildsConfigured() && item.hasCpp && (
+        {canCollect && (
           <button
             type="button"
             className={`${styles.cardDeckBtn} ${deckBtnEdge} ${
@@ -508,7 +522,7 @@ export default function PatternCard({
         <button
           type="button"
           className={`${styles.cardDeckBtn} ${
-            buildsConfigured() && item.hasCpp ? styles.cardLikeBtnBeside : ""
+            canCollect ? styles.cardLikeBtnBeside : ""
           } ${deckBtnEdge} ${liked ? styles.cardLikeBtnOn : ""}`}
           title={liked ? "Liked — click to unlike" : "Like this pattern"}
           aria-pressed={liked}
@@ -553,7 +567,7 @@ export default function PatternCard({
             <div className={styles.metaKnobStatus}>
               <div className={styles.metaKnobInfoRow}>
                 <span className={styles.metaKnobLabel}>
-                  K{activeKnobIdx + 1} {activeLabel.slice(0, 8)}
+                  K{activeKnobIdx + 1} {activeLabel}
                 </span>
                 <strong className={styles.metaKnobVal}>{activeValue}</strong>
               </div>

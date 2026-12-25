@@ -89,6 +89,44 @@ function normalize(values: number[], ranges: KnobRange[]): number[] {
   return values.map((v, i) => normalizeKnob(v, ranges[i] ?? [0, 1]));
 }
 
+// ── One run for a still and the view that takes over from it ─────────────────
+// A pattern may scatter its stars with Math.random(). A card's still and its
+// live view are two loads of the same code, so each used to scatter its own:
+// "Slack Water" showed one river on the still and another on top of it. Both
+// now read this generator from the same start, and the live view first runs
+// the still's own frames, so a card begins to move from the picture it shows.
+// A page with no still (a pattern's own page) keeps the browser's
+// Math.random(), and a new run on every load, as on the device.
+type StillLength = { fps: number; frames: number };
+
+const browserRandom = Math.random;
+
+function seededRandom(): () => number {
+  let state = 0x9e3779b9;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function stillLength(request: { fps?: unknown; seconds?: unknown }): StillLength {
+  const fps = Number(request.fps) || 15;
+  const seconds = typeof request.seconds === "number" ? request.seconds : 0.9;
+  return { fps, frames: Math.max(1, Math.floor(seconds * fps)) };
+}
+
+/** Run a freshly loaded pattern up to the frame its still shows. */
+function runToStill(loaded: Loaded, still: StillLength, values: number[], ranges: KnobRange[]) {
+  const normalized = normalize(values, ranges);
+  let result: ReturnType<typeof render> = { ok: true };
+  for (let f = 0; f < still.frames && result.ok; f++) {
+    result = render(loaded, 1 / still.fps, f / still.fps, makeInput(null, values, normalized, ranges));
+  }
+  return result;
+}
+
 // ── Live view state ──────────────────────────────────────────────────────────
 const canvas = document.getElementById("screen") as HTMLCanvasElement;
 const context = canvas.getContext("2d") as CanvasRenderingContext2D;
@@ -124,6 +162,9 @@ const live = {
   knobWrap: [false, false, false, false] as boolean[],
   knobUnitsPerTurn: [1, 1, 1, 1] as number[],
   prevKnobs: null as number[] | null,
+  // The still this view has yet to take over from. Until it first runs, the
+  // page shows the still and this canvas stays covered (SandboxPreview).
+  still: null as StillLength | null,
   failed: false,
   // Whether the canvas already shows the current state. Cleared whenever
   // something changes what should be on screen, so a paused preview still
@@ -206,10 +247,30 @@ function tick(now: number) {
   // holding a live animation callback share the frame budget with the one card
   // the cursor is actually on. pf-run/pf-knobs/pf-load call wake() instead.
   if (!live.running) {
-    if (!live.painted && step(0, true)) {
+    if (!live.still && !live.painted && step(0, true)) {
       paint(loaded);
       live.painted = true;
     }
+    return;
+  }
+
+  if (live.still) {
+    const still = live.still;
+    live.still = null;
+    const result = runToStill(loaded, still, live.knobValues, live.knobRanges);
+    if (!result.ok) {
+      live.failed = true;
+      post({ type: "pf-status", ok: false, error: result.error });
+      return;
+    }
+    live.simTime = (still.frames - 1) / still.fps;
+    live.prevKnobs = live.knobValues.slice();
+    paint(loaded);
+    live.painted = true;
+    post({ type: "pf-live" });
+    // The frames above were not wall-clock time, so the pattern owes none.
+    live.lastNow = performance.now();
+    live.frame = requestAnimationFrame(tick);
     return;
   }
 
@@ -240,8 +301,8 @@ function tick(now: number) {
 // ── Still rendering (feed thumbnails) ────────────────────────────────────────
 type StillRequest = {
   code?: unknown;
-  fps?: number;
-  seconds?: number;
+  fps?: unknown;
+  seconds?: unknown;
   knobValues?: number[];
   knobRanges?: KnobRange[];
 };
@@ -249,20 +310,14 @@ type StillRequest = {
 function renderStill(request: StillRequest): { ok: boolean; error?: string; dataUrl?: string } {
   const code = String(request.code ?? "");
   const frame = matrixFromCode(code);
+  Math.random = seededRandom();
   const { loaded, ok, error } = load(code, frame);
   if (!ok) return { ok: false, error };
 
-  const fps = request.fps || 15;
-  const seconds = typeof request.seconds === "number" ? request.seconds : 0.9;
-  const frames = Math.max(1, Math.floor(seconds * fps));
   const values = request.knobValues ?? [0.5, 0.5, 0.5, 0.5];
   const ranges = request.knobRanges ?? [[0, 1], [0, 1], [0, 1], [0, 1]];
-  const normalizedValues = normalize(values, ranges);
-
-  for (let f = 0; f < frames; f++) {
-    const result = render(loaded, 1 / fps, f / fps, makeInput(null, values, normalizedValues, ranges));
-    if (!result.ok) return { ok: false, error: result.error };
-  }
+  const result = runToStill(loaded, stillLength(request), values, ranges);
+  if (!result.ok) return { ok: false, error: result.error };
 
   const off = document.createElement("canvas");
   off.width = frame.width;
@@ -284,6 +339,8 @@ type Message = {
   knobWrap?: unknown;
   knobUnitsPerTurn?: unknown;
   running?: unknown;
+  /** On a pf-load: the still already on screen, as its pf-still asked for it. */
+  still?: unknown;
   values?: unknown;
   ranges?: unknown;
 };
@@ -307,6 +364,8 @@ window.addEventListener("message", (event: MessageEvent) => {
     if (Array.isArray(msg.knobWrap)) live.knobWrap = msg.knobWrap as boolean[];
     if (Array.isArray(msg.knobUnitsPerTurn)) live.knobUnitsPerTurn = msg.knobUnitsPerTurn as number[];
     if (typeof msg.running === "boolean") live.running = msg.running;
+    live.still = msg.still ? stillLength(msg.still as StillRequest) : null;
+    Math.random = live.still ? seededRandom() : browserRandom;
     const { loaded, ok, error } = load(code, frame);
     live.loaded = loaded;
     if (ok) {

@@ -83,6 +83,43 @@ export function knobWheelValue(value: number, range: readonly [number, number], 
   return Math.max(min, Math.min(max, tidyKnobValue(value + direction * step)));
 }
 
+/** Touchpad travel, in px, that makes one notch. */
+const WHEEL_NOTCH_PX = 40;
+
+/** A wheel that sent nothing for this long, in ms, had stopped. */
+const WHEEL_REST_MS = 150;
+
+/** What wheelNotch remembers from one event to the next. Each card keeps its own. */
+export function wheelCarry(): { px: number; at: number } {
+  return { px: 0, at: -Infinity };
+}
+
+/**
+ * Notches in one wheel event: 1 up, -1 down, 0 while a touchpad's small steps
+ * add up in `carry`. Every event used to count as a notch, and a touchpad
+ * sends dozens a second, so one swipe ran a knob from end to end.
+ *
+ * A mouse still gets a notch for each click. Windows sends 100 or 120px for
+ * one. A Mac sends about 4px for a slow one, no more than a touchpad does, so
+ * the first event after a rest counts whole whatever its size.
+ */
+export function wheelNotch(
+  event: { deltaY: number; deltaMode: number; timeStamp: number },
+  carry: { px: number; at: number },
+): 1 | 0 | -1 {
+  const rested = event.timeStamp - carry.at > WHEEL_REST_MS;
+  carry.at = event.timeStamp;
+  // Firefox can count a mouse's notch in lines: 3, in deltaMode 1.
+  const whole = rested || event.deltaMode !== 0 || Math.abs(event.deltaY) >= WHEEL_NOTCH_PX;
+  const travel = whole ? event.deltaY : carry.px + event.deltaY;
+  if (!travel || (!whole && Math.abs(travel) < WHEEL_NOTCH_PX)) {
+    carry.px = travel;
+    return 0;
+  }
+  carry.px = 0;
+  return travel < 0 ? 1 : -1;
+}
+
 /**
  * Where one arrow key leaves a knob: a detent up (ArrowRight, ArrowUp) or
  * down (ArrowLeft, ArrowDown), held to the range the way PFParams::apply holds

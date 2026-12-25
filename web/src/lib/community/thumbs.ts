@@ -25,6 +25,22 @@ type Job = {
   resolve: (result: StillResult) => void;
 };
 
+/**
+ * How far into a pattern its still is taken. SandboxPreview sends the same
+ * numbers with a live view that takes over from a still, so the two are one
+ * run of the pattern.
+ *
+ * Not frame zero. A still at t=0 is the pattern before anything has happened
+ * in it (particles unspawned, trails empty, most of the screen dark), so the
+ * card advertised a picture the pattern never shows. Thirteen steps are enough
+ * for a pattern to become itself and few enough to stay cheap: every still on
+ * the page is drawn one at a time by one hidden iframe.
+ *
+ * It was 0.9 until b3419cd changed it to 0.0 inside a large unrelated commit
+ * that never mentions thumbnails.
+ */
+export const STILL = { seconds: 0.9, fps: 15 } as const;
+
 const STILL_TIMEOUT_MS = 5000;
 /** Stills kept: a 128×64 PNG is a few KB, so this is a few hundred KB at most. */
 const CACHE_MAX = 400;
@@ -100,17 +116,7 @@ function pump() {
       code: job.code,
       knobValues,
       knobRanges: setup.ranges,
-      // Not frame zero. A still at t=0 is the pattern before anything has
-      // happened in it — particles unspawned, trails empty, most of the screen
-      // dark — so the card advertised a picture the pattern never shows. This
-      // is the sandbox's own default: enough frames for a pattern to become
-      // itself, few enough to stay cheap (the whole feed shares one hidden
-      // iframe, rendering these one at a time, and each result is cached).
-      //
-      // It was 0.9 until b3419cd changed it to 0.0 inside a large unrelated
-      // commit that never mentions thumbnails.
-      seconds: 0.9,
-      fps: 15,
+      ...STILL,
     },
     "*",
   );

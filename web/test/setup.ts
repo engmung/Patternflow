@@ -71,6 +71,20 @@ if (typeof window.ResizeObserver === "undefined") {
   Object.defineProperty(window, "ResizeObserver", { configurable: true, value: ResizeObserverStub });
 }
 
+// A mouse and a wide window: no media query matches until a test says so.
+if (typeof window.matchMedia === "undefined") {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    }),
+  });
+}
+
 // Paint loops run on requestAnimationFrame; a test never needs a frame to
 // land, and a loop that keeps ticking between tests is noise.
 Object.defineProperty(window, "requestAnimationFrame", {
