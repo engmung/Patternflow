@@ -775,6 +775,23 @@ export const builds: Build[] = [
       { src: '/builds/marcusk/arc.jpg', alt: 'Arc mode: four rings in a row, and under each one a small square marking its knob' },
     ],
   },
+  {
+    id: 'usa-roobydog',
+    title: 'A gift for an uncle',
+    category: 'builds',
+    slug: 'roobydog-usa',
+    kind: 'build',
+    location: { lat: 45.5152, lng: -122.6784, label: 'Portland, USA' },
+    maker: 'Roobydog',
+    date: '2026-12',
+    description:
+      'Roobydog built it with teenage sons as a gift for their uncle. The case is printed from files Philipppp shared, with the knobs and the power switch on the side.',
+    images: [
+      { src: '/builds/roobydog/green.jpg', alt: "Roobydog's black Patternflow on a wooden table, a green and white pattern on the panel, four knobs and a power switch on the side" },
+      { src: '/builds/roobydog/wave.jpg', alt: 'The same Patternflow showing a blue wave' },
+      { src: '/builds/roobydog/inside.jpg', alt: 'The case with its back off: jumper wires behind the LED panel, and the back cover with a round tab at each corner' },
+    ],
+  },
 ];
 
 // One order for the text list and the globe's previous/next controls.

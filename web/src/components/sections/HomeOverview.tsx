@@ -166,6 +166,7 @@ const LIT_PHOTOS: Record<string, number[]> = {
   'philill-switzerland': [0, 1, 3],
   'zeddi-australia': [0],
   'jackyli-china': [0, 2],
+  'roobydog-usa': [0, 1],
 };
 
 // The wall's photos that are wider than its 3 by 4 tiles, by how many tile
@@ -179,6 +180,8 @@ const WIDE_PHOTOS: Record<string, number> = {
   '/builds/mbchars/front.jpg': 1.34, // 2000 by 2000
   '/builds/mbchars/angle.jpg': 1.34, // 2000 by 2000
   '/builds/slowrush/clock.jpg': 1.19, // 1773 by 2000
+  '/builds/roobydog/green.jpg': 1.78, // 2000 by 1500
+  '/builds/roobydog/wave.jpg': 2.38, // 854 by 480
 };
 
 // A third of the column, and a quarter of it from a 680px column (a 1645px
