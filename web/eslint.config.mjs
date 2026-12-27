@@ -25,6 +25,9 @@ const eslintConfig = defineConfig([
     // extension's own editor files plus a bridge to the page, by
     // firmware/toolchain/editor_demo.py.
     "public/guide/audio-editor/**",
+    // The sheet of graph paper at /2026 is written from its own folder, outside
+    // the repository, by scripts/build-2026.ts.
+    "public/2026/**",
   ]),
   // Layering: lib/ is the bottom. It is imported by app/ and components/ and
   // must not import from them — a type it needs from a component belongs in

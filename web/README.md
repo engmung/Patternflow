@@ -1,6 +1,6 @@
 # Patternflow Web
 
-The Next.js app behind [patternflow.work](https://patternflow.work) — landing page, the interactive guide (`/guide`: Build, Play, Make, Audio, in English and Korean), Live Editor, Pattern Lab, the pattern community (on the community host only), browser flasher, edition shelf and feature catalogue, device update handoff, journal, and roadmap.
+The Next.js app behind [patternflow.work](https://patternflow.work) — landing page, the interactive guide (`/guide`: Build, Play, Make, Audio, in English and Korean), Live Editor, Pattern Lab, the pattern community (on the community host only), browser flasher, edition shelf and feature catalogue, device update handoff, and journal.
 
 For how the app is put together (routes, pattern system, content pipeline), see **[ARCHITECTURE.md](./ARCHITECTURE.md)**.
 
@@ -38,7 +38,6 @@ None are required — the site runs fully without them. The community host needs
 | :--- | :--- |
 | `NEXT_PUBLIC_POSTHOG_KEY` / `NEXT_PUBLIC_POSTHOG_HOST` | PostHog analytics (no-op when absent) |
 | `NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN` | Cloudflare Web Analytics beacon, read at build (no-op when absent) |
-| `GITHUB_TOKEN` | Higher GitHub rate limit for `/api/roadmap` (optional) |
 
 ## Where things live
 

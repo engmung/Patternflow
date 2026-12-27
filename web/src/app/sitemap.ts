@@ -13,7 +13,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${siteUrl}/build`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
     { url: `${siteUrl}/build/breadboard`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
     { url: `${siteUrl}/inside`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
-    { url: `${siteUrl}/roadmap`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
     // The guide: the hub, then its four guides in order — Build (soldering
     // one from bare parts), Play (01 Flash to 04 Console), Make (the
     // community and Pattern Lab), Audio (the Audio edition: a browser tab,
@@ -43,6 +42,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${siteUrl}/compliance`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     { url: `${siteUrl}/journal`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
     { url: `${siteUrl}/journal/en`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${siteUrl}/2026`, lastModified: now, changeFrequency: "yearly", priority: 0.5 },
+    { url: `${siteUrl}/2026/en`, lastModified: now, changeFrequency: "yearly", priority: 0.5 },
   ];
 
   // One entry per pin on the build map.

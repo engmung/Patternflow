@@ -29,6 +29,6 @@ describe('InsidePanel', () => {
     render(<InsidePanel content={content} />);
     const more = screen.getByRole('navigation', { name: 'More from Patternflow' });
     const links = within(more).getAllByRole('link');
-    expect(links.map((a) => a.textContent)).toEqual(['Journal ↗', 'Project map ↗']);
+    expect(links.map((a) => a.textContent)).toEqual(['Journal ↗', '2026 ↗']);
   });
 });

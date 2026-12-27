@@ -1,0 +1,113 @@
+/* The paper's own colour and ink, from the sheet's code. */
+.page {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #fcfbf6;
+  color: #1c1c1c;
+}
+
+/* sheet.js sets the size in px, to match what it draws. */
+.sheet {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.home,
+.languages {
+  position: absolute;
+  top: 12px;
+  font-family: var(--pf-mono);
+  font-size: var(--pf-fs-mono);
+  letter-spacing: var(--pf-track-mono);
+  text-transform: uppercase;
+}
+
+.home {
+  left: 16px;
+}
+
+.languages {
+  right: 16px;
+  display: flex;
+  gap: 12px;
+}
+
+.home,
+.languages a {
+  padding: 6px 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.languages a:not([aria-current]) {
+  opacity: 0.5;
+}
+
+.home:hover,
+.languages a:hover {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.next,
+.back {
+  position: absolute;
+  bottom: 8px;
+  width: 60px;
+  height: 60px;
+  padding: 12px;
+  border: 0;
+  /* Paper, for the scenes that have a photo or pen strokes in the corner. */
+  background: radial-gradient(closest-side, #fcfbf6 72%, rgb(252 251 246 / 0));
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.next {
+  right: 10px;
+  transition: opacity 0.3s;
+}
+
+/* Faint while the pen is still drawing. A press then finishes the drawing. */
+.next[data-drawn='false'] {
+  opacity: 0.25;
+}
+
+/* A click anywhere on the sheet goes on. The arrow says so on the first
+   picture, and past it a mouse gets the writing in this corner instead. */
+@media (pointer: fine) {
+  .next:not([data-first]) {
+    display: none;
+  }
+}
+
+/* The keyboard goes back with ←. A phone has none. */
+.back {
+  display: none;
+  left: 10px;
+  transform: scaleX(-1);
+}
+
+@media (pointer: coarse) {
+  .back {
+    display: block;
+  }
+}
+
+.next svg,
+.back svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

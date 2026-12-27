@@ -29,10 +29,9 @@ export default async function CommunityLayout({ children }: { children: React.Re
   // (edaa07da) each published pattern's licence footer has carried
   // patternflow.work/community, and a fork's credit line links
   // /community/p/<id> (SHARE_TOOLS in lib/pattern/share.ts). PATTERN_GUIDE.md
-  // and the roadmap print the address too. Send the visitor straight to the
-  // community host rather than parking them on a page whose only content is
-  // another link. Every path lands on the community's front page, a fork
-  // credit's included.
+  // prints the address too. Send the visitor straight to the community host
+  // rather than parking them on a page whose only content is another link.
+  // Every path lands on the community's front page, a fork credit's included.
   if (!communityEnabled()) {
     const target = communityHomeUrl();
     let targetHost: string | null = null;

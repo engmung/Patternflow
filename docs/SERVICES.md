@@ -81,9 +81,8 @@ PID 1은 핸들러 없는 신호를 버린다. 0.5초 뒤 npm이 exit 1로 끝�
 끝난다. `/run/user`는 읽기 전용이어도 그 안 소켓에 접속이 되기 때문에 막았다.
 `systemd --user`로 샌드박스 밖에서 실행하는 길이다.
 
-쓰기 경로는 둘이다. DB 디렉터리(WAL, 첨부, 산출물)와 `.next`(이미지 캐시,
-`/api/roadmap`의 ISR). `systemd-analyze security`가 9.2(UNSAFE)에서 1.8(OK)로
-내려갔다. 유닛 안에 `pi`로 들어가 확인했다. `.ssh`, rclone 설정, `backups`,
+쓰기 경로는 둘이다. DB 디렉터리(WAL, 첨부, 산출물)와 `.next`(이미지 캐시).
+`systemd-analyze security`가 9.2(UNSAFE)에서 1.8(OK)로 내려갔다. 유닛 안에 `pi`로 들어가 확인했다. `.ssh`, rclone 설정, `backups`,
 `/run/user`는 읽히지 않고, 레포와 `.env.local`은 읽기 전용이고, sudo는 거부되고,
 워커 PID는 보이지 않는다. 재시작은 `Deactivated successfully`로 0.35초, 재부팅
 뒤에도 같다.

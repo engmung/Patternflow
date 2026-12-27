@@ -13,7 +13,7 @@ import { territories } from "../src/lib/community/server/schema";
 //   npm run seed:map
 //
 // These are DIRECTIONS, not milestones: things somebody could pick up and take
-// somewhere, which is a different list from /roadmap (what ships, and when).
+// somewhere, not what ships and when.
 // Positions are laid out for the constellation's 1440×640 stage, arranged
 // around the device in the middle rather than in a row.
 

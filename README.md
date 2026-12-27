@@ -10,7 +10,7 @@ Play light patterns with your fingertips.
 [![License: MIT](https://img.shields.io/badge/Code-MIT-green?style=flat-square)](./LICENSE-MIT)
 [![License: CC BY-SA 4.0](https://img.shields.io/badge/Hardware-CC_BY--SA_4.0-orange?style=flat-square)](./LICENSE-CC-BY-SA)
 [![Release](https://img.shields.io/github/v/release/engmung/Patternflow?style=flat-square&color=purple&label=Release)](../../releases)
-[![Crowd Supply](https://img.shields.io/badge/Crowd_Supply-funded,_ends_Oct_15-d4502b?style=flat-square)](https://www.crowdsupply.com/engmung/patternflow)
+[![Crowd Supply](https://img.shields.io/badge/Crowd_Supply-order_now-d4502b?style=flat-square)](https://www.crowdsupply.com/engmung/patternflow)
 [![Discord](https://img.shields.io/discord/1497757947827327067?style=flat-square&logo=discord&logoColor=white&label=Discord&color=5865F2)](https://discord.gg/Vr9QtsxeTk)
 
 </div>
@@ -65,7 +65,7 @@ Two of the builds above live in DJ booths. More keep arriving on the **[build ma
 
 I started this alone. It hasn't worked that way for a while now. Web upload began as someone else's suggestion and proof of concept, and shipped as a main feature two days later. The pattern modules that install over Wi-Fi came from **[Simone Majocchi](https://github.com/SimonePDA)**, who designed the loader, built it and proved it on hardware before proposing it. They're core to the instrument now, and Simone went on to bring MQTT, a laser-cut case and the Performance edition. Martin Lopez has put more patterns on the Community wall than anyone, and a Patternflow went to California as thanks.
 
-In Iran, Azmano took Patternflow's patterns, added MIDI and a microphone, and built an instrument of their own that runs in a browser, **[MOTIFLOW](https://azmano.art/portfolio-item/motiflow/)**, shown in a gallery and played at events since. Patternflow had become something people build their own instruments out of.
+In Iran, Azmano took Patternflow's patterns, added MIDI and a microphone, and built an instrument of their own that runs in a browser, **[MOTIFLOW](https://patternflow.work/inside/azmano-iran)**, shown in a gallery and played at events since. Patternflow had become something people build their own instruments out of.
 
 Underneath is an instrument still being designed, in the open, by whoever shows up. It's already moving in directions I didn't choose, and none of it was assigned. The next one is open too: a bridge for TouchDesigner or Node-RED has a place waiting in [`integrations/`](integrations/README.md), and [Contributing](#contributing) says how to start.
 
@@ -85,10 +85,10 @@ You don't need hardware to start. The **[Live Editor](https://patternflow.work/p
 
 **[Pattern Lab](https://patternflow.work/pattern-lab)** is the studio, and where a pattern reaches the hardware. Make variations through any AI chat, then shape the color ramps and retune the knob ranges. Send it to your Patternflow and it builds into a small `.pfm` module that installs over Wi-Fi in about ten seconds, with no cable, no reflash and no IDE. Graphic Export renders the same pattern as a print-size PNG for a business card or an MP4 loop for a post, in your browser, with nothing uploaded.
 
-Then publish it to the **[Community](https://community.patternflow.work/community)**: more than a hundred patterns, from quiet waves to chaos-theory studies, all playable under the same four knobs. Collect them into a deck and send it to your board in one click. Browsing needs no account, and publishing asks only a username and password, no email. New studies go up on **[Instagram](https://www.instagram.com/patternflow.work)** almost daily; publish something that stands out and it can get featured there, or ask for a collab and I'll post yours with you. The [Make guide](https://patternflow.work/guide/make) walks the whole loop as a tutorial you do as you read, no hardware needed.
+Then publish it to the **[Community](https://community.patternflow.work/community)**: more than four hundred patterns, from quiet waves to chaos-theory studies, all playable under the same four knobs. Collect them into a deck and send it to your board in one click. Browsing needs no account, and publishing asks only a username and password, no email. New studies go up on **[Instagram](https://www.instagram.com/patternflow.work)** almost daily; publish something that stands out and it can get featured there, or ask for a collab and I'll post yours with you. The [Make guide](https://patternflow.work/guide/make) walks the whole loop as a tutorial you do as you read, no hardware needed.
 
 <p align="center">
-  <img src="./docs/media/community-library.png" width="100%" alt="The community wall: dozens of patterns by different people, each one playing, with a deck being assembled along the bottom" />
+  <img src="./docs/media/community-library.png" width="100%" alt="The community wall: dozens of patterns by different people, with a deck being assembled along the bottom" />
 </p>
 
 ### The device
@@ -101,7 +101,7 @@ Other routes lead to the same instrument. No printer? **[Simone Majocchi's case]
 
 **When yours lights up, share it** in [Discord](https://discord.gg/Vr9QtsxeTk) or through the [Share your build](../../issues/new?template=share_build.yml) form, and I'll add your pin to the build map. The goal is simple: cover it with pins.
 
-Rather have one arrive assembled, tested and flashed? It's on **[Crowd Supply](https://www.crowdsupply.com/engmung/patternflow)**, shipped worldwide. The campaign is past its goal and runs until 15 October 2026.
+Rather have one arrive assembled, tested and flashed? It's on **[Crowd Supply](https://www.crowdsupply.com/engmung/patternflow)**, shipped worldwide. The campaign ended on 15 October 2026 at 233% of its goal, and you can still order one.
 
 ## First light
 
@@ -158,6 +158,8 @@ The default firmware is the instrument and nothing else, which leaves the most m
 The panel plays its own patterns, not a video feed: nothing streams pixels to it. Your rig plays it the way a hand does, through the knobs.
 
 **Performance**, maintained by **[Simone Majocchi](https://github.com/SimonePDA)**, is for a panel that runs a room: sequences on a timeline (cue lists and the night/wake scheduler), MQTT in every role, the weather mapped onto the knobs, and the clock.
+
+**[Patternflow Ensemble](https://github.com/engmung/patternflow-ensemble)** is for more than one panel. One ESP32-S3 is the hub for a room of them: turn a knob on one and the others follow, together or as a wave, and a saved scene brings every pattern and knob back with one button or a MIDI note. It ran the eight on the wall at [Seoul Design Festival](https://patternflow.work/inside/seunghun-sdf-seoul) in November 2026. Each panel needs a firmware build with Ensemble in it, and [its guide](https://github.com/engmung/patternflow-ensemble/blob/main/docs/hardware.md) walks through that. With no panels, [open it in your browser](https://engmung.github.io/patternflow-ensemble/) and play virtual ones.
 
 <details>
 <summary>More on MIDI, OSC, MQTT and audio-react</summary>
@@ -272,7 +274,7 @@ Builds, documentation fixes, part sourcing tips, enclosure remixes, firmware fea
 ## Story so far
 
 <details>
-<summary>From a visit to the Nam June Paik Art Center in January 2026 to two exhibitions in October, month by month</summary>
+<summary>From a visit to the Nam June Paik Art Center in January 2026 to builds in sixteen countries in December, month by month</summary>
 
 | When | Milestone |
 | :--- | :--- |
@@ -284,7 +286,9 @@ Builds, documentation fixes, part sourcing tips, enclosure remixes, firmware fea
 | **Jul 2026** | The v3.0 board, every soldered part through-hole · patterns install over Wi-Fi as modules, Simone Majocchi's design · the Pattern Community opened · featured on Creative Applications Network |
 | **Aug 2026** | [Crowd Supply campaign](https://www.crowdsupply.com/engmung/patternflow) launched worldwide · firmware split into [editions](docs/EDITIONS.md) (Audio & Performance) over an unchanged core · press in Mixmag Asia, Synthtopia, AMAZONA.de and MATRIXSYNTH |
 | **Sep 2026** | The Crowd Supply campaign met its funding goal · the funded units will be printed and assembled by hand in Korea, on boards from PCBWay · the first Patternflow sold as an artwork · FreeRTOS dual-core network isolation and a faster frame push |
-| **Oct 2026** | The Crowd Supply campaign, open until 15 October, reached 200% of its goal · v3.11.0 and the Audio guide · *Anbu*, an exhibition by visually impaired artists at Modu Art Space near Seoul Station, with Patternflow versions of their works to play by hand · Patternflow in *USER EXPERIENCE*, a pop-up gallery in San Francisco |
+| **Oct 2026** | The Crowd Supply campaign ended on 15 October at 233% of its goal · v3.11.0 and the Audio guide · *Anbu*, an exhibition by visually impaired artists at Modu Art Space near Seoul Station, with Patternflow versions of their works to play by hand · Patternflow in *USER EXPERIENCE*, a pop-up gallery in San Francisco |
+| **Nov 2026** | The first workshop, at the Seoul Design Startup Center · Patternflow Ensemble, which runs several panels from one hub · eight Patternflows on a wall at Seoul Design Festival for visitors to play |
+| **Dec 2026** | [Ensemble](https://github.com/engmung/patternflow-ensemble) got a repository of its own, with a browser demo for anyone with no panels · the four knobs of one Patternflow played a Christmas tree on a big LED screen in Seoul · hand-built Patternflows in sixteen countries on the build map |
 | **Next** | Deliver every Crowd Supply unit at the highest quality · send Patternflow further out into the world · collaborate with more artists · earn academic recognition |
 | **2028** | Grow Patternflow into a self-sustaining community and ecosystem, then move on to the next project |
 
