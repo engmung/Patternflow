@@ -26,7 +26,7 @@ describe('HeroJournalLink', () => {
   it('lists the pages and then Instagram', () => {
     render(<HeroJournalLink />);
     const names = within(nav()).getAllByRole('link').map((a) => a.getAttribute('aria-label') ?? a.textContent);
-    expect(names).toEqual(['Guide', 'Journal', 'Community', 'Patternflow Instagram']);
+    expect(names).toEqual(['Guide', 'Contact', 'Community', 'Patternflow Instagram']);
   });
 
   it('sends no link to the shop', () => {

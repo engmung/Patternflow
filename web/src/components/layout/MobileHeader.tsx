@@ -157,8 +157,8 @@ export default function MobileHeader() {
                       </a>
                     </li>
                     <li className={styles.item}>
-                      <Link href="/journal" className={styles.link} onClick={() => setOpen(false)}>
-                        <span>Journal</span>
+                      <Link href="/contact" className={styles.link} onClick={() => setOpen(false)}>
+                        <span>Contact</span>
                         <span className={styles.glyph} aria-hidden="true">→</span>
                       </Link>
                     </li>
@@ -189,9 +189,6 @@ export default function MobileHeader() {
                     >
                       Instagram ↗
                     </a>
-                    <Link href="/contact" onClick={() => setOpen(false)}>
-                      Contact
-                    </Link>
                   </div>
                 </nav>
               </div>
