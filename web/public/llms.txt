@@ -15,26 +15,31 @@ It is not a single luminous object but an open system. The hardware files, firmw
 - **Hardware:** ESP32-S3 microcontroller, HUB75 RGB LED matrix, four rotary encoders, artist-designed PCB, 3D-printed enclosure; three community case remixes, two more printed cases (one holds the panel the long way across, on desk stands) and a laser-cut acrylic or MDF one, sit beside it.
 - **Software:** Arduino-compatible C++ firmware with a modular pattern architecture; browser-based Live Editor and flasher built with Next.js and Three.js.
 - **Make your own patterns:** A prompt template lets AI coding assistants (Claude, ChatGPT, etc.) generate new patterns from a plain-language description — no GLSL or rendering-pipeline knowledge required.
-- **Licensing:** Firmware and web are MIT; hardware, designs, and patterns are CC-BY-SA 4.0. Community pattern submissions are inbound = outbound (no CLA).
+- **Licensing:** Firmware and web are MIT; hardware, designs, and the patterns that ship with it are CC-BY-SA 4.0. A pattern published to the community carries the licence its author picked, CC BY-SA 4.0 or CC BY 4.0.
 
 ## Site
 
 - [Home](https://patternflow.work/): Overview, hero, and entry point.
 - [Patterns & Live Editor](https://patternflow.work/pattern): Preset library of LED-matrix patterns, remixable in the browser, with AI-assisted custom pattern creation and a flow to flash patterns to the device.
+- [Pattern Lab](https://patternflow.work/pattern-lab): The studio for patterns, with layers, color ramps, knob ranges and PNG or MP4 export. It is also where a pattern is sent to a device.
+- [Community](https://community.patternflow.work/community): Patterns people made, playing in the browser. Open one to edit its code, or collect them into a deck and send it to a device over Wi-Fi.
 - [Guide](https://patternflow.work/guide): The interactive guide, in English and Korean (add `/ko`). Each step is shown on a 3D Patternflow in the browser.
   - [Build](https://patternflow.work/guide/build): Assembling one from the PCB, the printed case and the parts list, step by step in 3D.
   - [Play](https://patternflow.work/guide/play): The first hour with a finished board — flashing the ESP32, the four knobs, installing patterns, the device console.
   - [Make](https://patternflow.work/guide/make): A hands-on tutorial for the community and the Pattern Lab, from a prompt to a pattern on the device.
   - [Audio](https://patternflow.work/guide/audio): The Audio edition — sound from a browser tab (the extension and its mapping editor), the on-board PDM microphone, and the board as a network MIDI device with a DAW (Ableton Live as the example).
 - [Build your own](https://patternflow.work/build): Build the device from scratch — firmware, PCB, the case (the official printed one or a community remix: printed, or laser-cut; `?case=` picks one, and the 3D view shows the device in it), browser flasher, and the full build guide.
-- [Inside](https://patternflow.work/inside): How Patternflow works — the electronics, encoders, and pattern architecture.
+- [Editions](https://patternflow.work/editions): The firmware builds, installed from the browser. Core is the instrument alone. Audio adds MIDI, OSC and sound from a browser tab or a microphone, and Performance adds sequences on a timeline, MQTT, the weather and a clock.
+- [Features](https://patternflow.work/features): Every firmware feature: what it needs, which edition carries it, and a video of it running.
+- [Inside](https://patternflow.work/inside): The build map. Every Patternflow people have told us about, on a globe, with photos and a page for each.
 - [Journal](https://patternflow.work/journal): Long-form notes and the story behind each step (English and Korean).
 
 ## Project & community
 
 - [GitHub repository](https://github.com/engmung/Patternflow): Open-source hardware files, firmware, web source, and build guides.
+- [Patternflow Ensemble](https://github.com/engmung/patternflow-ensemble): Several panels run from one hub, over Wi-Fi. It opens in a browser at https://engmung.github.io/patternflow-ensemble/, with virtual panels for anyone who has none.
 - [Instagram (@patternflow.work)](https://www.instagram.com/patternflow.work): Near-daily new pattern studies.
-- [Discord](https://discord.gg/Vr9QtsxeTk): Questions, builds, and community-created patterns with full source.
+- [Discord](https://discord.gg/Vr9QtsxeTk): Questions, finished builds and ideas.
 - [RSS feed](https://patternflow.work/feed.xml): Journal updates.
 
 ## Keywords
