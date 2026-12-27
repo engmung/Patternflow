@@ -169,7 +169,12 @@ export const builds: Build[] = [
     description:
       'MOTIFLOW — a browser-based live visual instrument developed in collaboration with Azmano, using patterns adapted from Patternflow. Movement, sound, color, symmetry, and MIDI control turn the digital image into something that can be played.',
     links: [
-      { href: 'https://azmano.art/portfolio-item/motiflow/', label: 'Project page on azmano.art' },
+      // azmano.art's registration ran out on 20 November 2026, so this is the
+      // Wayback Machine's copy.
+      {
+        href: 'https://web.archive.org/web/20260914072841/https://azmano.art/portfolio-item/motiflow/',
+        label: 'Project page, saved in September 2026',
+      },
     ],
     images: [
       { src: '/builds/azmano/performance.webp', alt: 'A performer moving in front of a projected MOTIFLOW pattern, with an LED column glowing beside them' },
@@ -445,7 +450,7 @@ export const builds: Build[] = [
     description:
       "An MQTT link, tested with SimonePDA: a knob turned on SimonePDA's Patternflow in Ajman changed the panel of the first build in Seoul. flowlocal, a box that gives a Patternflow a hotspot of its own, comes out of the same work. Its source is on GitHub, with the Anbu setup.",
     links: [
-      { href: 'https://github.com/engmung/patternflow-exhibition-2026/tree/main/firmware/flowlocal', label: 'flowlocal source on GitHub' },
+      { href: 'https://github.com/engmung/patternflow-exhibition-2026/tree/main/exhibition_2026/firmware/flowlocal', label: 'flowlocal source on GitHub' },
     ],
     images: [
       { src: '/journal/the-messy-desk/flowlocal.jpg', alt: 'A flowlocal built in Seoul, held open: a battery cell and a small screen above the boards' },
