@@ -13,14 +13,15 @@ function InstagramIcon() {
 
 // Global nav, so it carries what someone needs from anywhere. Community is a
 // whole platform on its own host and was only reachable from inside the Pattern
-// panel; Contact moved to the Inside panel's join band, next to the other ways
-// of reaching us. The shop at shop.patternflow.work was a word here from
-// October to December 2026; the site no longer links it anywhere.
+// panel. Contact has the journal's place since 27 December 2026, for now; the
+// journal is at the foot of the Inside panel. The shop at
+// shop.patternflow.work was a word here from October to December 2026; the
+// site no longer links it anywhere.
 export default function HeroJournalLink() {
   return (
     <nav className="hero-top-links" aria-label="Patternflow pages">
       <Link href="/guide">Guide</Link>
-      <Link href="/journal">Journal</Link>
+      <Link href="/contact">Contact</Link>
       <Link href={communityHref()}>Community</Link>
       <a
         href="https://www.instagram.com/patternflow.work/"

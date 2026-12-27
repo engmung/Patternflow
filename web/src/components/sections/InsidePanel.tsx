@@ -15,8 +15,8 @@ interface InsidePanelProps {
 // Three cells, one grammar - mono kicker, name, a line of what for. This band
 // was a row of bare links for a week in September (the panel slimmed down and
 // took the table with it); the table is what reads as "ways in", so it is
-// back. Contact sits here rather than in the top nav: this band is already
-// the "how to reach us" surface.
+// back. Contact is in the top nav too since 27 December 2026, and stays here:
+// this band is the "how to reach us" surface.
 const JOIN = [
   {
     kicker: 'Day-to-day help',

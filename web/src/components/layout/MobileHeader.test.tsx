@@ -40,11 +40,10 @@ describe('MobileHeader', () => {
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
       '/guide',
       '/community',
-      '/journal',
+      '/contact',
       'https://github.com/engmung/Patternflow',
       'https://discord.gg/Vr9QtsxeTk',
       'https://www.instagram.com/patternflow.work/',
-      '/contact',
     ]);
 
     fireEvent.click(dialog);
