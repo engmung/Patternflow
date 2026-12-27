@@ -24,15 +24,13 @@ patternflow.work 는 지금 Vercel 에서 돌아요. 같은 `web/` 이 Cloudflar
 3. Web Analytics 토큰을 받아요. 대시보드 → Analytics & Logs → Web Analytics → Add a site → 호스트 `patternflow.work` → 수동 설정(JS snippet)을 고르면 스니펫의 `token` 값이 나와요.
 4. `web/.env.production.local` 을 만들어 `NEXT_PUBLIC_` 값만 넣어요. 아래 표에서 「빌드」라고 적힌 것들이고, Vercel 의 Production 값을 그대로 옮기고 3번 토큰을 더해요. `npx vercel env pull .env.production.local --environment=production` 으로 받아도 되는데, 받은 파일에 섞여 오는 `VERCEL_` 줄은 지워요. `NEXT_PUBLIC_` 이 아닌 이름이 하나라도 있으면 `cf:build` 가 멈춰요(아래 「환경 변수」).
 5. `npm run cf:deploy`. 끝에 `https://patternflow-web.<계정 하위 도메인>.workers.dev` 가 찍혀요.
-6. Vercel 에 `GITHUB_TOKEN` 이 있으면 `npx wrangler secret put GITHUB_TOKEN` 으로 같은 값을 넣어요. 없어도 사이트는 돌지만, 토큰 없는 GitHub API 는 주소마다 시간당 60번이고 Cloudflare 의 나가는 주소는 여럿이 나눠 써요. 이 세션의 빌드에서 GitHub 은 403 을 돌려줬고 로드맵은 빈 목록이었어요.
 
 ### 2. 창작자가 workers.dev 에서 볼 것
 
-- `/`, `/pattern`(Live Editor 와 3D 미리보기), `/pattern-lab`, `/guide` 와 그 아래 넷, `/journal`, `/roadmap`, `/editions`, `/features`, `/update`, `/compliance`
+- `/`, `/pattern`(Live Editor 와 3D 미리보기), `/pattern-lab`, `/guide` 와 그 아래 넷, `/journal`, `/2026`, `/editions`, `/features`, `/update`, `/compliance`
 - `/flash` 가 `/guide/play#flash` 로 넘어가는지
 - `curl -sI https://patternflow-web.<…>.workers.dev/flash/manifest.json` 에 `Access-Control-Allow-Origin: *` 와 `Cache-Control: no-store, must-revalidate` 가 있는지
 - 저널 글의 사진이 WebP 로 오는지(개발자 도구 Network 에서 `/_next/image` 의 Content-Type)
-- `/roadmap` 에 이슈가 보이는지(1번의 6)
 
 패널 콘솔의 「새 펌웨어」 띠와 무선 업데이트는 patternflow.work 를 읽어요. 그 둘은 도메인을 이은 뒤에 봐요.
 
@@ -70,7 +68,6 @@ Worker 의 Custom Domain 둘을 지우고(Workers & Pages → `patternflow-web` 
 | `NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN` | `app/layout.tsx` | 빌드. 새 값(1의 3번) |
 | `NEXT_PUBLIC_COMMUNITY_URL` | `lib/community/apiBase.ts`, `lib/community/server/db.ts` | 빌드. Vercel 값 그대로 |
 | `NEXT_PUBLIC_BUILD_ENABLED` | `lib/community/apiBase.ts` | 빌드. Vercel 에 있을 때만 |
-| `GITHUB_TOKEN` | `app/api/roadmap/route.ts` | 비밀. 선택(1의 6번) |
 | `COMMUNITY_ENABLED` | `proxy.ts`, `lib/community/server/db.ts` | 두지 않아요. 두면 `/api/community` 가 열리고 SQLite 를 찾다 실패해요 |
 | `BETTER_AUTH_SECRET` · `BETTER_AUTH_URL` · `COMMUNITY_DB_PATH` · `COMMUNITY_ALLOWED_ORIGINS` · `COMMUNITY_ADMIN_USERNAMES` | 커뮤니티 서버 | 두지 않아요. 파이 몫 |
 | `BUILD_ENABLED` · `FIRMWARE_SRC_DIR` · `BUILD_WORK_DIR` · `BUILD_ARTIFACT_DIR` · `PF_XTENSA_BIN` · `PF_TARGET_ABI` · `PYTHON_PATH` · `WORKER_ID` · `BUILD_POLL_MS` | 모듈 빌드 서비스와 `scripts/build-worker.ts` | 두지 않아요. 파이 몫 |
@@ -87,11 +84,11 @@ OpenNext 는 `web/` 의 `.env`, `.env.local`, `.env.production(.local)` 값을 W
 - `proxy.ts` 는 Next.js 16 에서 Node 로만 돌아요. OpenNext 는 Node 미들웨어를 「실험」으로 지원하고 빌드 때 그렇게 경고해요. 묶다가 `@opentelemetry/api` 를 찾지 못해 멈춰서, `scripts/cf-proxy-trace.ts` 가 그 패키지를 proxy 의 trace 에서 빼요(까닭은 파일 머리). 미리보기에서 저널 `?lang=` 넘김과 쿠키, `/en/en` 접기, `/api/community` 404 가 모두 Vercel 과 같게 돌았어요. Next.js 나 OpenNext 를 올릴 때 이 부분이 먼저 깨질 수 있으니 `npm run cf:preview` 로 `/journal?lang=en` 을 봐요.
 - `next/image` 는 Images 바인딩(`IMAGES`)으로 줄여요. 6.26 MiB 인 `journal/v1-30-days/first-pcb.jpg` 가 너비 640 에서 92 KB, 1200 에서 224 KB WebP 로 나왔어요. Cloudflare Images 는 한 달 고유 변환 5,000건까지 무료로 알고 있어요. 공식 가격 페이지는 이 세션에서 열지 못했어요 `?`. `public/` 의 `journal`, `builds`, `cases`, `guide` 사진이 217장이고 화면 폭마다 두세 너비가 쓰이니, 한 달 수백 건에서 천 건 안팎으로 봐요. 일주일 뒤 Images 대시보드의 변환 수를 봐요. 바인딩을 빼면 원본이 그대로 가서, 휴대폰이 6 MB 사진을 받아요.
 - `public/` 의 사진을 줄인 응답에는 Cache-Control 이 붙지 않아요. OpenNext 는 원본이 immutable 일 때만 붙이고, `public/` 은 경로에 판이 없어 immutable 로 두지 않았어요. 그래서 같은 사진도 볼 때마다 Worker 요청 하나와 변환 하나가 돌아요. 고유 변환으로 센다면 값은 늘지 않아요.
-- `/api/roadmap`(`revalidate = 600`)은 R2 캐시와 메모리 큐로 10분마다 다시 읽어요. 미리보기에서 빌드 10분 뒤 첫 요청이 `x-nextjs-cache: STALE`, 8초 뒤 요청이 `HIT` 이고 `s-maxage=592` 였어요. 새 항목이 R2 에 써진 거예요. 읽기만 하는 Static Assets 캐시였다면 다음 배포까지 빌드 때 목록에 머물러요.
+- 배포와 배포 사이에 다시 읽는 주소는 이제 없어요. 2026년 12월 27일까지는 프로젝트 맵의 `/api/roadmap`(`revalidate = 600`)이 R2 캐시와 메모리 큐로 10분마다 GitHub 을 다시 읽었어요. 미리보기에서 빌드 10분 뒤 첫 요청이 `x-nextjs-cache: STALE`, 8초 뒤 요청이 `HIT` 이고 `s-maxage=592` 였어요. 새 항목이 R2 에 써진 거예요. 다음에 `revalidate` 를 쓰는 주소가 생기면 그대로 돌게 R2 와 큐 설정은 남겨 뒀어요.
 - `/feed.xml` 과 저널 글의 OG 카드 37장은 빌드 때 만들어요. 요청 때 만들면 `content/journal` 을 읽는데, 그 폴더는 Worker 안에 없어요. Vercel 에도 같이 바뀌어요.
 - Vercel Analytics 와 Speed Insights 를 걷고 Cloudflare Web Analytics 비컨을 넣었어요. 방문과 Core Web Vitals 를 쿠키 없이 세요. Vercel 에 쌓인 기록은 옮겨지지 않아요. 토큰이 없으면 비컨도 없어요.
 - 크기: Worker 22,486 KiB, gzip 4,969 KiB(`wrangler deploy --dry-run`, 10월 25일). `.open-next/assets` 의 파일 414개 가운데 가장 큰 것이 6.26 MiB 저널 사진이고 플래셔 이미지는 1.42 MiB(`performance-v0.4.0`)가 가장 커요. 파일 하나 한도 25 MiB 에 한참 못 미쳐요. Worker 가 처음 뜰 때 쓰는 CPU 는 `npx wrangler check startup` 의 프로필에서 56 ms 였어요(이 세션의 기계, 프로필 445 ms 가운데 쉬지 않은 몫). 시작 한도는 1초로 알고 있어요.
-- `preview_urls` 를 켜 두었어요. `cf:upload` 한 판마다 미리보기 주소가 생기고, 같은 R2 캐시와 같은 비밀(`GITHUB_TOKEN` 하나)을 써요. 도메인을 이은 뒤 workers.dev 주소를 닫고 싶으면 `"workers_dev": false` 로 바꿔 배포해요.
+- `preview_urls` 를 켜 두었어요. `cf:upload` 한 판마다 미리보기 주소가 생기고, 같은 R2 캐시와 같은 비밀을 써요. 도메인을 이은 뒤 workers.dev 주소를 닫고 싶으면 `"workers_dev": false` 로 바꿔 배포해요.
 
 ## Workers Builds 로 잇는다면
 

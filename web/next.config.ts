@@ -91,6 +91,10 @@ const nextConfig: NextConfig = {
       // to the guide's Flash chapter, where the button and the steps are. Only
       // the exact path: /flash/manifest.json and /flash/bin/* are untouched.
       { source: "/flash", destination: "/guide/play#flash", permanent: false },
+      // The project map stood at /roadmap from June until 27 December 2026. The
+      // sheet at /2026 is about the same year, so a link to the map from the
+      // journal, a post or a bookmark lands there.
+      { source: "/roadmap", destination: "/2026", permanent: false },
       // The QR codes printed for Origin point at /r/c/1 and the numbers after
       // it. During Seoul Design Festival 2026 they land on the /sdf B2B brand
       // page; change destination back to "/" when the festival ends.

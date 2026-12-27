@@ -1,6 +1,6 @@
 # Web Architecture
 
-The `web/` app is the Patternflow site at [patternflow.work](https://patternflow.work): landing page, the interactive guide, Pattern Lab, the pattern community, browser flasher, edition shelf, journal and roadmap in a single Next.js project. One codebase, two deployments: **Vercel** serves the public site, and a **Raspberry Pi** at community.patternflow.work runs the same build with `COMMUNITY_ENABLED=1`, which switches on the SQLite-backed community, the build worker and the hosted edition images. Everything else is static or client-side.
+The `web/` app is the Patternflow site at [patternflow.work](https://patternflow.work): landing page, the interactive guide, Pattern Lab, the pattern community, browser flasher, edition shelf and journal in a single Next.js project. One codebase, two deployments: **Vercel** serves the public site, and a **Raspberry Pi** at community.patternflow.work runs the same build with `COMMUNITY_ENABLED=1`, which switches on the SQLite-backed community, the build worker and the hosted edition images. Everything else is static or client-side.
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · Three.js via react-three-fiber · Zustand · dockview · MDX · Drizzle + better-sqlite3 · Better Auth.
 
@@ -20,13 +20,12 @@ The `web/` app is the Patternflow site at [patternflow.work](https://patternflow
 | `/update` | The device's firmware-update handoff: the browser downloads an image and POSTs it to the panel over the LAN, because the panel cannot fetch over TLS |
 | `/flash/*` (static files; `/flash` itself redirects to `/guide/play#flash`, `next.config.ts`) | `public/flash/manifest.json` + the images in `public/flash/bin/` — what the esp-web-tools **Flash Patternflow** button installs (on `/pattern`, `PatternPanel.tsx`, and in the Play guide, `components/guide/Extras.tsx`). Only the currently served images are committed |
 | `/journal` · `/journal/[slug]` (+ `/en`) | Bilingual (ko/en) MDX journal with per-article OG image generation |
-| `/roadmap` | Roadmap rendered from `roadmap-data.ts` plus GitHub issue progress via `/api/roadmap` |
+| `/2026`, `/2026/en` | The maintainer's 2026 on one sheet of graph paper, drawn for a talk. `YearSheet.tsx` puts `public/2026/sheet.js` on a canvas. The script, its pictures and its videos are written by `scripts/build-2026.ts` from a folder outside the repository. The sheet writes in Korean, and at `/en` it writes what `src/app/2026/words.en.ts` gives it. `/roadmap`, the project map until 27 December 2026, redirects here (`next.config.ts`) |
 | `/compliance` | Printed on the box — never move, redirect or noindex it |
 | `/terms` · `/business` · `/contact` | Static pages |
 | `/api/community/**` | The community's JSON API (20-odd routes: patterns, decks, comments, builds, the atlas, moderation…). Every route guards on `communityEnabled()`, and `src/proxy.ts` closes the whole prefix with a 404 on a deployment without the community, so a route that forgets is still closed |
 | `/api/auth/[...all]` | Better Auth |
 | `/api/variant-bin/[...path]` | Serves hosted edition images from `VARIANT_BIN_DIR` with the CORS headers `/update` needs |
-| `/api/roadmap` | Open issues + sub-issue progress (10 min revalidate; optional `GITHUB_TOKEN`) |
 | `feed.xml` · `sitemap.ts` · `robots.ts` | Feeds and SEO plumbing |
 | `/r/*` | Campaign short links, rewritten to `/`; PostHog tags the visit with the route's UTM properties (`src/lib/campaignRoutes.ts`, `next.config.ts`, `src/lib/posthogEvents.ts`) |
 
@@ -94,7 +93,7 @@ A published header is compiled **once** and kept beside the code in `module_cach
 
 - **Section copy** — `content/build.md`, `content/pattern.md`, `content/inside.md`, parsed with gray-matter via `src/lib/content.ts`.
 - **Journal** — `content/journal/<slug>.mdx` (Korean) + `<slug>.en.mdx` (English), loaded by `src/lib/journal.ts`, rendered through `components/journal/`. Images in `public/journal/<slug>/`.
-- **Static data in code** — `src/app/roadmap/roadmap-data.ts`, `src/app/editions/editions-data.ts` (the shelf), `src/app/features/features-data.ts` (the feature catalogue and its try-out images), `src/components/sections/build-cases-data.ts` (the Build panel's cases), `src/components/sections/InsideGlobe/builds.ts` (the build map), `src/lib/atlas/data.ts` (the pattern-exploration map). Hand-curated; edit the file.
+- **Static data in code** — `src/app/editions/editions-data.ts` (the shelf), `src/app/features/features-data.ts` (the feature catalogue and its try-out images), `src/components/sections/build-cases-data.ts` (the Build panel's cases), `src/components/sections/InsideGlobe/builds.ts` (the build map), `src/lib/atlas/data.ts` (the pattern-exploration map). Hand-curated; edit the file.
 
 ## Analytics
 
@@ -107,7 +106,6 @@ PostHog (`src/providers/PostHogProvider.tsx`, event helpers in `src/lib/posthogE
 | Group | Vars |
 | :--- | :--- |
 | Analytics | `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`, `NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN` |
-| Roadmap | `GITHUB_TOKEN` |
 | Community host | `COMMUNITY_ENABLED`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `COMMUNITY_DB_PATH`, `COMMUNITY_ALLOWED_ORIGINS`, `COMMUNITY_ADMIN_USERNAMES` |
 | Every deployment with a community | `NEXT_PUBLIC_COMMUNITY_URL` |
 | Build service | `BUILD_ENABLED`, `NEXT_PUBLIC_BUILD_ENABLED`, `FIRMWARE_SRC_DIR`, `BUILD_WORK_DIR`, `BUILD_ARTIFACT_DIR`, `PF_XTENSA_BIN`, `PF_TARGET_ABI`, `PYTHON_PATH`, `WORKER_ID`, `BUILD_POLL_MS` |

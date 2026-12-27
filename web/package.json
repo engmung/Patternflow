@@ -54,7 +54,6 @@
     "check:features": "tsx scripts/drift.ts features",
     "check:editions": "tsx scripts/drift.ts editions",
     "check:presets": "tsx scripts/drift.ts presets",
-    "check:roadmap": "tsx scripts/drift.ts roadmap",
     "check:changelog": "tsx scripts/drift.ts changelog",
     "check:shared": "tsx scripts/drift.ts shared",
     "check:rest-vectors": "tsx scripts/drift.ts rest-vectors",

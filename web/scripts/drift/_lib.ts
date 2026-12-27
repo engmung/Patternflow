@@ -5,8 +5,8 @@
  *
  * compare() prints both sides and what is on one side only, so a red run in
  * CI says what drifted without anyone checking the branch out. A side a check
- * cannot read where it runs (a tag the clone lacks, no gh login, no pdftotext)
- * goes to skip(), which says why. The check then exits SKIPPED, which fails
+ * cannot read where it runs (a tag the clone lacks, no pdftotext) goes to
+ * skip(), which says why. The check then exits SKIPPED, which fails
  * nothing and which scripts/drift.ts prints as skipped. Under
  * PF_DRIFT_STRICT=1, which the CI workflow sets, a skip fails.
  */

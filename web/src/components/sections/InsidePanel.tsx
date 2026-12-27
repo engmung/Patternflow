@@ -93,7 +93,8 @@ export default function InsidePanel({ content }: InsidePanelProps) {
         </p>
         <nav className={styles.footerLinks} aria-label="More from Patternflow">
           <Link href="/journal">Journal ↗</Link>
-          <Link href="/roadmap">Project map ↗</Link>
+          {/* No prefetch: the page's payload asks for its 510 KB script. */}
+          <Link href="/2026" prefetch={false}>2026 ↗</Link>
         </nav>
       </div>
     </div>

@@ -39,16 +39,15 @@
   "services": [
     {
       // Self-reference (must match "name"). The memory queue in
-      // open-next.config.ts revalidates /api/roadmap through it.
+      // open-next.config.ts revalidates a page through it.
       "binding": "WORKER_SELF_REFERENCE",
       "service": "patternflow-web"
     }
   ],
 
-  // The incremental cache: every prerendered page, and /api/roadmap, which
-  // refreshes from GitHub every 10 minutes (revalidate = 600). The deploy
-  // command creates the bucket if it is missing and uploads the build's
-  // entries before the new version goes live.
+  // The incremental cache: every prerendered page. The deploy command creates
+  // the bucket if it is missing and uploads the build's entries before the new
+  // version goes live.
   "r2_buckets": [
     {
       "binding": "NEXT_INC_CACHE_R2_BUCKET",

@@ -10,8 +10,8 @@ name: Drift checks
 # pull request.
 #
 # PF_DRIFT_STRICT=1 turns a skip into a failure. At a desk a check skips a side
-# it cannot read: a tag the clone lacks, no pdftotext, no gh login. Here every
-# side can be read, so a skip means this file is missing something.
+# it cannot read: a tag the clone lacks, no pdftotext. Here every side can be
+# read, so a skip means this file is missing something.
 # fetch-depth: 0 brings the tags the absolute links point at, and the base
 # commit check:human-lock compares with.
 on:
@@ -25,7 +25,6 @@ concurrency:
 
 permissions:
   contents: read
-  issues: read
 
 jobs:
   check:
@@ -55,11 +54,8 @@ jobs:
       - name: Install pdftotext
         run: command -v pdftotext || { sudo apt-get update -q && sudo apt-get install -y -q poppler-utils; }
 
-      # check:roadmap asks gh for the state of each issue a roadmap node names.
       - name: Drift checks
         run: npm run check:drift
-        env:
-          GH_TOKEN: ${{ github.token }}
 
       # Not a word of the maintainer's own writing changes (§2.9). It runs
       # after a red drift step too, so one push shows both.

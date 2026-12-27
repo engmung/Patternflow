@@ -416,11 +416,9 @@ export const featuredPatterns = sqliteTable(
 // presence here, and posts, their attachments and comments below the atlas.
 //
 // A territory is a DIRECTION, not a milestone: "OSC over a wire", "a laser-cut
-// version", "port it to a bigger panel". That is a different axis from
-// /roadmap, which is what the project ships and when — a direction can sit
-// open for a year with two people poking at it and still be worth a place on
-// the map. So the two are deliberately separate lists; do not try to derive
-// one from the other.
+// version", "port it to a bigger panel". A milestone is what the project ships
+// and when. A direction can sit open for a year with two people poking at it
+// and still be worth a place on the map.
 //
 // Territories are authored by moderators. Everything else here — who is
 // working on what, and the threads — is written by whoever shows up.
