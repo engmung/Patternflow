@@ -30,6 +30,11 @@ import { parseRampAnnotation } from "../lib/pattern/ramp";
 
 type KnobRange = [number, number];
 
+// The page hands this same script to a worker for each still it is asked for
+// (see "Still rendering"). A worker has no document, and nothing below that
+// touches the canvas or the parent runs there.
+const IS_PAGE = typeof document !== "undefined";
+
 // The ramp a setValue() pattern gets when it carries no @ramp line — the
 // sandbox has always painted those in this ramp rather than the lab's
 // grayscale fallback, and every existing thumbnail was rendered with it.
@@ -128,9 +133,9 @@ function runToStill(loaded: Loaded, still: StillLength, values: number[], ranges
 }
 
 // ── Live view state ──────────────────────────────────────────────────────────
-const canvas = document.getElementById("screen") as HTMLCanvasElement;
-const context = canvas.getContext("2d") as CanvasRenderingContext2D;
-let imageData = context.createImageData(canvas.width, canvas.height);
+const canvas = (IS_PAGE ? document.getElementById("screen") : null) as HTMLCanvasElement;
+const context = canvas?.getContext("2d") as CanvasRenderingContext2D;
+let imageData = context?.createImageData(canvas.width, canvas.height);
 
 // Match the canvas to the frame the incoming pattern declares. The CSS keeps
 // object-fit: contain, so a portrait pattern letterboxes inside the card
@@ -299,7 +304,12 @@ function tick(now: number) {
 }
 
 // ── Still rendering (feed thumbnails) ────────────────────────────────────────
+// Each still is drawn in a worker of its own, several at a time. They used to
+// be drawn here one after another, so a heavy pattern held up every card after
+// it, and one that never finished held them up for five seconds. A worker is
+// stopped alone (pf-still-stop) and the rest go on.
 type StillRequest = {
+  id?: unknown;
   code?: unknown;
   fps?: unknown;
   seconds?: unknown;
@@ -307,26 +317,125 @@ type StillRequest = {
   knobRanges?: KnobRange[];
 };
 
-function renderStill(request: StillRequest): { ok: boolean; error?: string; dataUrl?: string } {
-  const code = String(request.code ?? "");
-  const frame = matrixFromCode(code);
-  Math.random = seededRandom();
-  const { loaded, ok, error } = load(code, frame);
-  if (!ok) return { ok: false, error };
+type Still = { ok: boolean; error?: string; pixels?: Uint8ClampedArray };
 
-  const values = request.knobValues ?? [0.5, 0.5, 0.5, 0.5];
-  const ranges = request.knobRanges ?? [[0, 1], [0, 1], [0, 1], [0, 1]];
-  const result = runToStill(loaded, stillLength(request), values, ranges);
-  if (!result.ok) return { ok: false, error: result.error };
+/** Run a pattern to its still, on whichever thread this is. */
+function runStill(request: StillRequest): Still {
+  try {
+    const code = String(request.code ?? "");
+    Math.random = seededRandom();
+    const { loaded, ok, error } = load(code, matrixFromCode(code));
+    if (!ok) return { ok: false, error };
 
+    const values = request.knobValues ?? [0.5, 0.5, 0.5, 0.5];
+    const ranges = request.knobRanges ?? [[0, 1], [0, 1], [0, 1], [0, 1]];
+    const result = runToStill(loaded, stillLength(request), values, ranges);
+    return result.ok ? { ok: true, pixels: loaded.runtime.data } : { ok: false, error: result.error };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+function toPng(pixels: Uint8ClampedArray, { width, height }: MatrixSize): string {
   const off = document.createElement("canvas");
-  off.width = frame.width;
-  off.height = frame.height;
+  off.width = width;
+  off.height = height;
   const offContext = off.getContext("2d") as CanvasRenderingContext2D;
-  const offImage = offContext.createImageData(frame.width, frame.height);
-  offImage.data.set(loaded.runtime.data);
+  const offImage = offContext.createImageData(width, height);
+  offImage.data.set(pixels);
   offContext.putImageData(offImage, 0, 0);
-  return { ok: true, dataUrl: off.toDataURL("image/png") };
+  return off.toDataURL("image/png");
+}
+
+const ownScript = IS_PAGE ? document.currentScript : null;
+let workerUrl: string | null = null;
+/** The stills a worker has now, by the id the parent gave them. */
+const drawing = new Map<unknown, { request: StillRequest; worker: Worker }>();
+/** Null until the first worker has started, or has not. */
+let workersWork: boolean | null = ownScript && typeof Worker !== "undefined" ? null : false;
+/** A browser that lets no worker start in a sandboxed page may not say so. */
+const WORKER_START_MS = 2000;
+
+function startWorker(): Worker {
+  if (!workerUrl) {
+    const source = new Blob([ownScript?.textContent ?? ""], { type: "text/javascript" });
+    workerUrl = URL.createObjectURL(source);
+  }
+  return new Worker(workerUrl);
+}
+
+// The parent sends one still at a time until this says how many it can take:
+// half the processor's threads and never more than six, so the page being read
+// keeps some for itself.
+function workerStarted() {
+  if (workersWork !== null) return;
+  workersWork = true;
+  const threads = navigator.hardwareConcurrency || 4;
+  post({ type: "pf-ready", stills: Math.min(6, Math.max(2, Math.floor(threads / 2))) });
+}
+
+/** Draw here what the first worker was given, and every still after it. */
+function workerNeverStarted() {
+  if (workersWork !== null) return;
+  workersWork = false;
+  for (const { request } of [...drawing.values()]) {
+    stopStill(request.id);
+    answerStill(request, runStill(request));
+  }
+}
+
+function stopStill(id: unknown) {
+  drawing.get(id)?.worker.terminate();
+  drawing.delete(id);
+}
+
+function answerStill(request: StillRequest, still: Still) {
+  let result: { ok: boolean; error?: string; dataUrl?: string };
+  try {
+    result =
+      still.ok && still.pixels
+        ? { ok: true, dataUrl: toPng(still.pixels, matrixFromCode(String(request.code ?? ""))) }
+        : { ok: false, error: still.error };
+  } catch (error) {
+    result = { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
+  post({ ...result, type: "pf-still-result", id: request.id });
+}
+
+function drawStill(request: StillRequest) {
+  let worker: Worker | null = null;
+  try {
+    if (workersWork !== false) worker = startWorker();
+  } catch {
+    // Refused in this browser or, once some have worked, no memory for one more.
+  }
+  if (!worker && workersWork) {
+    // Not here: one that loops on this thread would take the others with it.
+    answerStill(request, { ok: false, error: "Render failed." });
+    return;
+  }
+  if (!worker) {
+    workersWork = false;
+    answerStill(request, runStill(request));
+    return;
+  }
+  drawing.set(request.id, { request, worker });
+  if (workersWork === null) window.setTimeout(workerNeverStarted, WORKER_START_MS);
+  worker.onmessage = (event: MessageEvent<Still | null>) => {
+    workerStarted();
+    if (!event.data) return; // it has only started
+    stopStill(request.id);
+    answerStill(request, event.data);
+  };
+  // runStill() catches whatever a pattern throws, so this is a worker that did
+  // not start or, once one has, one that ran out of memory.
+  worker.onerror = () => {
+    workerNeverStarted();
+    if (!drawing.has(request.id)) return;
+    stopStill(request.id);
+    answerStill(request, { ok: false, error: "Render failed." });
+  };
+  worker.postMessage(request);
 }
 
 // ── Message protocol ─────────────────────────────────────────────────────────
@@ -345,7 +454,7 @@ type Message = {
   ranges?: unknown;
 };
 
-window.addEventListener("message", (event: MessageEvent) => {
+function onPageMessage(event: MessageEvent) {
   const msg = event.data as Message | null;
   if (!msg || typeof msg.type !== "string") return;
 
@@ -388,18 +497,24 @@ window.addEventListener("message", (event: MessageEvent) => {
     // paused branch of tick gets a chance to settle the final frame.
     wake();
   } else if (msg.type === "pf-still") {
-    let result: { ok: boolean; error?: string; dataUrl?: string };
-    try {
-      result = renderStill(msg as StillRequest);
-    } catch (error) {
-      result = { ok: false, error: error instanceof Error ? error.message : String(error) };
-    }
-    post({ ...result, type: "pf-still-result", id: msg.id });
+    drawStill(msg as StillRequest);
+  } else if (msg.type === "pf-still-stop") {
+    stopStill(msg.id);
   }
-});
+}
 
 // The harness test reaches in here. Inside an opaque-origin iframe nothing
 // else can.
 (globalThis as unknown as { __pfLive: typeof live }).__pfLive = live;
 
-post({ type: "pf-ready" });
+if (IS_PAGE) {
+  window.addEventListener("message", onPageMessage);
+  post({ type: "pf-ready" });
+} else {
+  const worker = globalThis as unknown as {
+    onmessage: (event: MessageEvent<StillRequest>) => void;
+    postMessage: (still: Still | null) => void;
+  };
+  worker.onmessage = (event) => worker.postMessage(runStill(event.data));
+  worker.postMessage(null);
+}

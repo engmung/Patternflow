@@ -33,7 +33,12 @@ function check(label: string, actual: unknown, expected: unknown) {
   );
 }
 
-type Posted = { type?: string; ok?: boolean; error?: string; dataUrl?: string };
+type Posted = {
+  type?: string; id?: unknown; ok?: boolean; error?: string; dataUrl?: string; stills?: number;
+};
+
+/** What a browser does when this page asks it for a worker. */
+type Workers = "none" | "work" | "say nothing" | "are refused" | "fail";
 
 type Harness = {
   live: () => { runtime: { params: Record<string, number> } };
@@ -47,14 +52,67 @@ type Harness = {
   pixels: () => string | null;
   /** Everything posted back to the parent. */
   posted: Posted[];
+  /** The workers it started, oldest first. */
+  workers: FakeWorker[];
+  /** What becomes of the workers it asks for from now on. */
+  setWorkers: (has: Workers) => void;
+  /** Run the page's own setTimeout()s. */
+  timeUp: () => void;
+  /** The page's global object. */
+  page: Record<string, unknown>;
 };
 
-function boot(): Harness {
+/** A worker of the page's: the script again, in a context with no document. */
+type FakeWorker = {
+  /** Hand the page what it has said so far. */
+  start: () => void;
+  /** Do what it was sent, and hand the page that. */
+  run: () => void;
+  fail: () => void;
+  stopped: boolean;
+};
+
+function boot(has: Workers = "none"): Harness {
   let painted: Uint8ClampedArray | null = null;
   let pending: ((now: number) => void) | null = null;
   let handler: ((event: { data: unknown }) => void) | null = null;
   let clock = 1000;
   const posted: Posted[] = [];
+  const workers: FakeWorker[] = [];
+  const timers: Array<() => void> = [];
+
+  class PageWorker {
+    onmessage?: (event: { data: unknown }) => void;
+    onerror?: () => void;
+    private readonly said: unknown[] = [];
+    private readonly sent: unknown[] = [];
+    private readonly entry: FakeWorker;
+    constructor(source: string) {
+      if (has === "are refused") throw new Error("SecurityError");
+      const inside: Record<string, unknown> = {
+        console,
+        postMessage: (data: unknown) => this.said.push(data),
+      };
+      inside.globalThis = inside;
+      vm.createContext(inside);
+      if (has === "work") vm.runInContext(source, inside);
+      this.entry = {
+        stopped: false,
+        start: () => {
+          for (const data of this.said.splice(0)) if (!this.entry.stopped) this.onmessage?.({ data });
+        },
+        run: () => {
+          const handle = inside.onmessage as ((event: { data: unknown }) => void) | undefined;
+          for (const data of this.sent.splice(0)) handle?.({ data });
+          this.entry.start();
+        },
+        fail: () => this.onerror?.(),
+      };
+      workers.push(this.entry);
+    }
+    postMessage(data: unknown) { this.sent.push(data); }
+    terminate() { this.entry.stopped = true; }
+  }
 
   const ctx = {
     createImageData: (w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }),
@@ -74,9 +132,19 @@ function boot(): Harness {
       addEventListener: (type: string, fn: (event: { data: unknown }) => void) => {
         if (type === "message") handler = fn;
       },
+      setTimeout: (fn: () => void) => timers.push(fn),
     },
     console,
   };
+  if (has !== "none") {
+    Object.assign(sandbox.document as object, { currentScript: { textContent: script } });
+    Object.assign(sandbox, {
+      navigator: { hardwareConcurrency: 8 },
+      Blob: class { constructor(readonly parts: string[]) {} },
+      URL: { createObjectURL: (blob: { parts: string[] }) => blob.parts[0] },
+      Worker: PageWorker,
+    });
+  }
   sandbox.self = sandbox;
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
@@ -95,6 +163,10 @@ function boot(): Harness {
     },
     pixels: () => (painted ? Array.from(painted).join(",") : null),
     posted,
+    workers,
+    setWorkers: (kind) => { has = kind; },
+    timeUp: () => { for (const fn of timers.splice(0)) fn(); },
+    page: sandbox,
   };
 }
 
@@ -187,8 +259,8 @@ for (const [label, frameMs, frames] of [
 
 // ── The still path is untouched, and never runs the live clock ──────────────
 // Thumbnails step at a fixed 1/fps with no clamp. A still must also not wake
-// the animation loop: the wall renders one per card through a single hidden
-// sandbox, and a still that left a frame scheduled would start them all.
+// the animation loop: every card's still is drawn by the same page, and one
+// that left a frame scheduled would keep it busy for good.
 {
   const s = boot();
   load(s, false);
@@ -263,6 +335,77 @@ export function draw(display, p, time){
     return own.pixels();
   };
   check("a page with no still runs its own scatter", page() === page(), false);
+}
+
+// ── Stills are drawn in workers, several at once ────────────────────────────
+// One after another on the page's thread, a heavy pattern held up every card
+// after it.
+{
+  const ask = (s: Harness, id: string, code = PROBE) =>
+    s.send({
+      type: "pf-still", id, code, seconds: 0.9, fps: 15,
+      knobValues: [0.5, 0.5, 0.5, 0.5], knobRanges: [[0, 1], [0, 1], [0, 1], [0, 1]],
+    });
+  const answers = (s: Harness) =>
+    s.posted.filter((m) => m.type === "pf-still-result").map((m) => `${m.id}:${m.ok}`).join(" ");
+  const ready = (s: Harness) => s.posted.filter((m) => m.type === "pf-ready").map((m) => m.stills);
+
+  const alone = boot();
+  ask(alone, "a");
+  check("with no workers it draws on its own thread", [answers(alone), ready(alone)], ["a:true", [undefined]]);
+
+  const s = boot("work");
+  ask(s, "a");
+  check("the parent is not told of several before a worker starts", ready(s), [undefined]);
+  s.workers[0].start();
+  check("…and then it is half the processor's threads", ready(s), [undefined, 4]);
+  ask(s, "b");
+  check("two are under way at once", [s.workers.length, answers(s)], [2, ""]);
+  s.workers[1].run();
+  s.workers[0].run();
+  check("…and come back as each is done", answers(s), "b:true a:true");
+  check("…their workers gone", s.workers.every((w) => w.stopped), true);
+  check("a worker's still is the page's own, pixel for pixel", s.pixels() === alone.pixels(), true);
+
+  const RUDE = `globalThis.leaked = 1; export function draw(){ throw new Error("mine"); }`;
+  ask(s, "c", RUDE);
+  s.workers[2].run();
+  check("a pattern that throws is an answer", answers(s).endsWith("c:false"), true);
+  check("…with its own message", s.posted.at(-1)?.error?.includes("mine"), true);
+  check("…and never touched the page", "leaked" in s.page, false);
+
+  ask(s, "stuck");
+  ask(s, "d");
+  s.send({ type: "pf-still-stop", id: "stuck" });
+  s.workers[4].run();
+  check("one can be stopped alone", [s.workers[3].stopped, answers(s).endsWith("c:false d:true")], [true, true]);
+
+  ask(s, "e");
+  s.workers[5].fail();
+  check("a worker that dies later is one failed still", answers(s).endsWith("e:false"), true);
+  s.setWorkers("are refused");
+  ask(s, "f", RUDE);
+  check("so is one there was no memory for", answers(s).endsWith("f:false"), true);
+  check("…and its pattern does not run on the page", "leaked" in s.page, false);
+  s.timeUp();
+  check("the limit on starting means nothing by then", ready(s), [undefined, 4]);
+
+  // Nobody has opened this in Safari yet. A browser that starts no worker in a
+  // sandboxed page gets its stills the way every browser did, one after another.
+  for (const [how, kind, happens] of [
+    ["never starts", "say nothing", (h: Harness) => { h.workers[0].run(); h.timeUp(); }],
+    ["is refused", "are refused", () => {}],
+    ["fails to load", "fail", (h: Harness) => h.workers[0].fail()],
+  ] as const) {
+    const h = boot(kind);
+    ask(h, "a");
+    if (kind === "say nothing") check("a worker that says nothing is waited for", answers(h), "");
+    happens(h);
+    const asked = h.workers.length;
+    ask(h, "b");
+    check(`where the first worker ${how}, the page draws`, answers(h), "a:true b:true");
+    check("…one at a time, and asks for no more workers", [ready(h), h.workers.length], [[undefined], asked]);
+  }
 }
 
 // ── A fine knob range reads as the Lab reads it ─────────────────────────────
