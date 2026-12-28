@@ -3,7 +3,8 @@
 import { knobSetupFromCode } from "./knobs";
 import { PATTERN_SANDBOX_URL } from "./sandboxUrl";
 
-// Feed thumbnails: one hidden sandboxed iframe renders stills sequentially.
+// Feed thumbnails: one sandboxed iframe nobody sees renders the stills, as many
+// at a time as it says it can (a worker each, src/sandbox/sandbox.ts).
 // Supports custom knob values so card thumbnails retain user-modified states.
 //
 // Both the queue and the cache are module-scoped on purpose (the iframe lives
@@ -33,41 +34,51 @@ type Job = {
  * Not frame zero. A still at t=0 is the pattern before anything has happened
  * in it (particles unspawned, trails empty, most of the screen dark), so the
  * card advertised a picture the pattern never shows. Thirteen steps are enough
- * for a pattern to become itself and few enough to stay cheap: every still on
- * the page is drawn one at a time by one hidden iframe.
+ * for a pattern to become itself and few enough to stay cheap.
  *
  * It was 0.9 until b3419cd changed it to 0.0 inside a large unrelated commit
  * that never mentions thumbnails.
  */
 export const STILL = { seconds: 0.9, fps: 15 } as const;
 
+/** For one still drawn alone. Several at once share the processor, and get as many times this. */
 const STILL_TIMEOUT_MS = 5000;
 /** Stills kept: a 128×64 PNG is a few KB, so this is a few hundred KB at most. */
 const CACHE_MAX = 400;
 
 const cache = new Map<string, Promise<StillResult>>();
 const queue: Job[] = [];
-let activeJob: Job | null = null;
-let activeTimeout = 0;
+/** The jobs the frame is drawing now, each with its own time limit. */
+const active = new Map<string, { job: Job; timeout: number }>();
 let frame: HTMLIFrameElement | null = null;
 let frameReady = false;
+/** How many stills the frame draws at once: one, until a worker has started in it. */
+let lanes = 1;
 let jobCounter = 0;
 
 function handleMessage(event: MessageEvent) {
   if (!frame || event.source !== frame.contentWindow) return;
-  const msg = event.data as { type?: string; id?: string; ok?: boolean; dataUrl?: string; error?: string };
+  const msg = event.data as {
+    type?: string;
+    stills?: number;
+    id?: string;
+    ok?: boolean;
+    dataUrl?: string;
+    error?: string;
+  };
   if (!msg || typeof msg.type !== "string") return;
 
   if (msg.type === "pf-ready") {
     frameReady = true;
+    lanes = msg.stills ?? 1;
     pump();
     return;
   }
-  if (msg.type === "pf-still-result" && activeJob && msg.id === activeJob.id) {
-    window.clearTimeout(activeTimeout);
-    const job = activeJob;
-    activeJob = null;
-    job.resolve(
+  const running = msg.type === "pf-still-result" ? active.get(msg.id ?? "") : undefined;
+  if (running) {
+    window.clearTimeout(running.timeout);
+    active.delete(running.job.id);
+    running.job.resolve(
       msg.ok
         ? { ok: true, dataUrl: msg.dataUrl }
         : { ok: false, error: msg.error ?? "Render failed." },
@@ -76,13 +87,21 @@ function handleMessage(event: MessageEvent) {
   }
 }
 
+// Clear, and still "on screen" to the browser. It was visibility:hidden until
+// 29 December 2026. Chrome keeps sandboxed frames in a process of their own and
+// runs a process with nothing visible in it at background priority. The wall
+// has live previews in that process, so nobody noticed there. The decks page
+// has none: its 65 stills took 40 seconds, and 3 with the frame like this.
+const FRAME_STYLE =
+  "position:fixed;top:0;left:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;";
+
 function ensureFrame() {
   if (frame) return;
   frameReady = false;
   const element = document.createElement("iframe");
   element.setAttribute("sandbox", "allow-scripts");
   element.src = PATTERN_SANDBOX_URL;
-  element.style.cssText = "position:absolute;width:0;height:0;border:0;visibility:hidden;";
+  element.style.cssText = FRAME_STYLE;
   element.setAttribute("aria-hidden", "true");
   element.tabIndex = -1;
   document.body.appendChild(element);
@@ -98,18 +117,21 @@ function destroyFrame() {
 }
 
 function pump() {
-  if (activeJob || queue.length === 0) return;
+  if (queue.length === 0) return;
   ensureFrame();
-  if (!frameReady || !frame?.contentWindow) return; // pf-ready will re-pump
+  if (!frameReady) return; // pf-ready will re-pump
+  while (active.size < lanes) {
+    const job = queue.shift();
+    if (!job) return;
+    send(job);
+  }
+}
 
-  const job = queue.shift();
-  if (!job) return;
-  activeJob = job;
-
+function send(job: Job) {
   const setup = knobSetupFromCode(job.code);
   const knobValues = job.customKnobValues ?? setup.values;
 
-  frame.contentWindow.postMessage(
+  frame?.contentWindow?.postMessage(
     {
       type: "pf-still",
       id: job.id,
@@ -121,13 +143,16 @@ function pump() {
     "*",
   );
 
-  activeTimeout = window.setTimeout(() => {
-    if (activeJob !== job) return;
-    activeJob = null;
-    destroyFrame();
+  const timeout = window.setTimeout(() => {
+    active.delete(job.id);
+    // A worker is stopped alone. A pattern looping on the frame's own thread
+    // never lets it read a message, so there the frame goes.
+    if (lanes > 1) frame?.contentWindow?.postMessage({ type: "pf-still-stop", id: job.id }, "*");
+    else destroyFrame();
     job.resolve({ ok: false, error: "Pattern timed out." });
     pump();
-  }, STILL_TIMEOUT_MS);
+  }, STILL_TIMEOUT_MS * lanes);
+  active.set(job.id, { job, timeout });
 }
 
 function remember(key: string, promise: Promise<StillResult>) {
@@ -147,7 +172,7 @@ function remember(key: string, promise: Promise<StillResult>) {
  * Pass an AbortSignal to withdraw the request: a job that has not reached the
  * iframe yet leaves the queue and resolves `{ ok: false }` at once (and is
  * forgotten, so asking again later renders it fresh). A job already rendering
- * finishes — the iframe is sequential, so there is nothing to reclaim.
+ * finishes, and its still is kept.
  */
 export function renderPatternThumb(
   code: string,
