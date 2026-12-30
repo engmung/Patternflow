@@ -42,6 +42,7 @@
 #include "core_crash.h"    // the `crash` object and DELETE /api/crash
 #include "core_bus.h"
 #include "core_canvas.h"   // presentUs
+#include "core_mount.h"    // which way up the words are drawn
 #include "core_send.h"
 #include "core_sleep.h"    // panel-off state
 #include "core_net_task.h"
@@ -391,6 +392,10 @@ inline void handleStatus() {
   json += "\"brightness\":";
   json += (unsigned)currentBrightness;
   json += ',';
+  // How the panel is mounted, for the control on the home page.
+  json += "\"orientation\":\"";
+  json += PFMount::word();
+  json += "\",";
 
   // The other reason the panel can be dark while everything here reads fine:
   // this very page is what paused it. The console has always had a branch for

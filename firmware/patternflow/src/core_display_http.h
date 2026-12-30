@@ -6,7 +6,10 @@
 //
 // Params: wb_r wb_g wb_b (0..1.5) · gamma_r gamma_g gamma_b (0.2..5) ·
 //         sat (0..4) · screen (0..3 summons the test-card overlay, -1
-//         dismisses it) · level (8..255, WHITE screen drive).
+//         dismisses it) · level (8..255, WHITE screen drive) ·
+//         brightness (5..255) · power_limit (0 or 1) · power_budget (mA) ·
+//         orientation (portrait, landscape, portrait-flipped or
+//         landscape-flipped: how the panel is mounted, src/core_mount.h).
 //
 // Reports "sleep" read-only, because a dark panel is the first thing to rule
 // out while tuning. SETTING it lives on POST /api/sleep (core_status_http.h) —
@@ -20,8 +23,9 @@
 //         converged numbers into config.h as the new shipped defaults.
 //
 // GET on purpose (not POST): tunable from a browser address bar, and the
-// local tuning page can fire simple no-preflight requests. CORS is open —
-// the endpoint mutates nothing persistent and carries no secrets.
+// local tuning page can fire simple no-preflight requests. CORS is open:
+// nothing here is a secret. Brightness, the orientation and the power clamp's
+// settings are stored, and the rest is gone at a reboot.
 // License: MIT
 // ═══════════════════════════════════════════════════════════
 #pragma once
@@ -43,14 +47,14 @@
 
 #if PF_STATUS_HTTP_ENABLED && PF_DISPLAY_HTTP_ENABLED
 #include "core_canvas.h"
+#include "core_mount.h"             // which way up the words are drawn
 #include "core_power.h"             // total power clamp: budget + telemetry
 #include "core_sleep.h"             // panel-off / low-power state
 #include "core_status_http.h"       // shared WebServer
 #include "../presets/preset_calib.h"  // absolute screen/level control
 #endif
 
-// Global brightness lives in the sketch (K1 longpress UI + NVS); shown here
-// read-only for context while tuning.
+// Global brightness lives in the sketch (K1 longpress UI + NVS).
 extern uint8_t currentBrightness;
 // The two words the K1 session sets beside the value, so loop() saves it to
 // NVS once it has been still (patternflow.ino, BRIGHTNESS_SAVE_DELAY_MS).
@@ -128,6 +132,11 @@ inline void handleDisplay() {
     }
   }
 
+  // Any other word is ignored, like a brightness out of range.
+  if (server().hasArg("orientation")) {
+    PFMount::chooseWord(server().arg("orientation").c_str());
+  }
+
   // Power clamp: budget is settable here, the rest is read-only telemetry.
   if (server().hasArg("power_budget")) {
     PatternflowPower::setBudgetMa((int)server().arg("power_budget").toInt());
@@ -142,13 +151,14 @@ inline void handleDisplay() {
   snprintf(json, sizeof(json),
            "{\"wb_r\":%.3f,\"wb_g\":%.3f,\"wb_b\":%.3f,"
            "\"gamma_r\":%.3f,\"gamma_g\":%.3f,\"gamma_b\":%.3f,"
-           "\"sat\":%.3f,\"brightness\":%u,\"calib\":%d,\"screen\":%d,\"level\":%d,"
+           "\"sat\":%.3f,\"brightness\":%u,\"orientation\":\"%s\","
+           "\"calib\":%d,\"screen\":%d,\"level\":%d,"
            "\"sleep\":%d,"
            "\"power_limit\":%d,\"power_budget\":%u,\"power_ma\":%u,"
            "\"power_demand\":%u,\"power_limiting\":%d,\"power_applied\":%u}",
            PFCanvas::wbR, PFCanvas::wbG, PFCanvas::wbB,
            PFCanvas::gammaR, PFCanvas::gammaG, PFCanvas::gammaB,
-           PFCanvas::satBoost, (unsigned)currentBrightness,
+           PFCanvas::satBoost, (unsigned)currentBrightness, PFMount::word(),
            CalibPattern::overrideOn ? 1 : 0,
            CalibPattern::screen, CalibPattern::whiteLevel,
            PatternflowSleep::isSleeping() ? 1 : 0,

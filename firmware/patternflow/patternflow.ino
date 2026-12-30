@@ -97,6 +97,8 @@
 // Reads the demand the display driver measured while blitting, so it comes
 // after core_display.h and before anything that sets brightness.
 #include "src/core_power.h"
+// Which way up the panel's own words are drawn.
+#include "src/core_mount.h"
 // Drives the panel and the CPU down for sleep mode. Needs core_display.h only,
 // so it sits here rather than tangling with anything on the network side.
 #include "src/core_sleep.h"
@@ -493,6 +495,8 @@ void setup() {
   // The clamp needs a frame's demand before it can say anything, so it starts
   // out of the way and takes over from the first present().
   PatternflowPower::load();
+  PFMount::load();
+  dma_display->setUpsideDown(PFMount::upsideDown());
 
   // MQTT channel + role from /mqtt. loadConfig first (broker + prefix +
   // Wall clock + weather (NTP / FlowLocal HTTP, saved UTC offset) and the
@@ -635,11 +639,6 @@ void drawCenteredText(const char* text, int y, uint16_t color, int textSize = 1)
   dma_display->print(text);
 }
 
-// Centered text on a small dark scrim band, so it stays legible drawn on top
-// of the live pattern the SELECT screen now previews behind the overlay.
-// One fillRect + one text draw per label — cheap enough not to slow the frame
-// (a per-glyph outline tripled the per-frame pixel writes and tore the
-// double-buffered panel).
 // A line of 1x text is 6 px a character, so a portrait line (64 px) holds ten.
 // An eleven-character string does not clip: Adafruit GFX wraps its last letter
 // onto the next line by itself, over whatever is drawn there ("TURN = SHOW"
@@ -669,12 +668,17 @@ int drawCenteredFit(const String& text, int y, uint16_t color, int lineH = 10) {
   return y + lineH;
 }
 
-void drawCenteredTextScrim(const char* text, int y, uint16_t color, int textSize = 1) {
+// Text on a small dark scrim band, so it stays legible drawn on top
+// of the live pattern the SELECT screen now previews behind the overlay.
+// One fillRect + one text draw per label — cheap enough not to slow the frame
+// (a per-glyph outline tripled the per-frame pixel writes and tore the
+// double-buffered panel). Centered, or ending at column xEnd when one is given.
+void drawTextScrim(const char* text, int y, uint16_t color, int xEnd = -1) {
   int16_t x1, y1;
   uint16_t w, h;
-  dma_display->setTextSize(textSize);
+  dma_display->setTextSize(1);
   dma_display->getTextBounds(text, 0, 0, &x1, &y1, &w, &h);
-  int x = (dma_display->width() - w) / 2;
+  int x = xEnd < 0 ? (dma_display->width() - w) / 2 : xEnd - (int)w;
   dma_display->fillRect(x - 2, y - 2, w + 4, h + 4, 0);
   dma_display->setTextColor(color);
   dma_display->setCursor(x, y);
@@ -725,15 +729,15 @@ void drawScreenHeader(const char* title) {
 // Notices sit on the same tight scrim the SELECT overlay uses (text bounds
 // + 2px) instead of a full-width black band — less of the live pattern is
 // blotted out and every overlay text now shares one look.
-// The name of what just arrived, for a few seconds over the pattern.
-// Upright — portrait, like every other card — where it used to run along the
-// long axis and read sideways on a panel stood on its end; and wrapped the
-// way the SELECT screen wraps it, since a community pattern's name is as
-// likely to be "Two-stream phase-space vortices" as "Origin".
+// The pattern's name, for a second over it: when it has just arrived, and when
+// the orientation changed. It reads upright for the way the panel is mounted
+// (src/core_mount.h), and wraps the way the SELECT screen wraps it, since a
+// community pattern's name is as likely to be "Two-stream phase-space
+// vortices" as "Origin".
 void drawContentNotice() {
   char name[MODULE_NAME_BYTES];
   asciiFold(currentContentName(), name, sizeof(name));
-  dma_display->setRotation(1);
+  dma_display->setRotation(PFMount::textRotation());
   PatternflowUiText::drawWrappedName(name, dma_display->height() / 2,
                                      dma_display->color565(255, 255, 255));
   PatternflowUiText::useDefaultFont();
@@ -742,7 +746,11 @@ void drawContentNotice() {
 
 // Label plus a thin LED-orange level bar on one shared scrim — the bar
 // makes the level readable at a glance mid-turn, without watching digits.
-void drawBrightnessNotice() {
+// `wideSelect` is SELECT on a panel on its side. The notice takes the hint's
+// place there, a row higher so that its scrim covers the whole of it, and the
+// power line takes the count's and the track's, because right above the bar is
+// the name.
+void drawBrightnessNotice(bool wideSelect = false) {
   char buf[24];
   int pct = (int)((currentBrightness * 100 + 127) / 255);
   snprintf(buf, sizeof(buf), "BRIGHTNESS %d%%", pct);
@@ -752,7 +760,7 @@ void drawBrightnessNotice() {
   dma_display->setTextSize(1);
   dma_display->getTextBounds(buf, 0, 0, &x1, &y1, &w, &h);
   int x = (dma_display->width() - (int)w) / 2;
-  int y = dma_display->height() - 16;
+  int y = dma_display->height() - (wideSelect ? 17 : 16);
   dma_display->fillRect(x - 2, y - 2, w + 4, h + 9, 0);
   dma_display->setTextColor(pfWhiteC());
   dma_display->setCursor(x, y);
@@ -775,8 +783,9 @@ void drawBrightnessNotice() {
     uint16_t lw, lh;
     dma_display->getTextBounds(lim, 0, 0, &x1, &y1, &lw, &lh);
     int lx = (dma_display->width() - (int)lw) / 2;
-    int ly = y - (int)lh - 3;
-    dma_display->fillRect(lx - 2, ly - 2, lw + 4, lh + 4, 0);
+    int ly = wideSelect ? 5 : y - (int)lh - 3;
+    int side = wideSelect ? lx : 2;
+    dma_display->fillRect(lx - side, ly - 2, lw + 2 * side, lh + 4, 0);
     dma_display->setTextColor(pfLedC());
     dma_display->setCursor(lx, ly);
     dma_display->print(lim);
@@ -786,9 +795,9 @@ void drawBrightnessNotice() {
 // NETWORK info + toggle screen (K2 longpress). Shows Wi-Fi plus a row per
 // toggleable feature, whatever those turn out to be.
 // TURN K2 to toggle the first row, K3 the second (rotation,
-// not a click — a K2 click exits). Drawn PORTRAIT (rotation 1, 64×128):
-// vertical is the device's primary mounting, so this screen reads upright
-// like the SELECT overlay. The 64px line width fits ~10 chars at text
+// not a click — a K2 click exits). Drawn PORTRAIT (rotation 1, 64×128)
+// however the panel is mounted: vertical is the device's primary mounting,
+// and these rows need all 128. The 64px line width fits ~10 chars at text
 // size 1, hence the stacked layout and the IP split across two lines.
 void drawNetworkInfo() {
   dma_display->setRotation(1);
@@ -1097,42 +1106,53 @@ static int visiblePatternRank(int idx) {
 }
 
 void drawSelectingMode() {
-  uint16_t screenH = dma_display->height();
+  const int screenW = dma_display->width();
+  const int screenH = dma_display->height();
+  // A panel on its side has half the rows and twice the columns. The count and
+  // the track share its top line, where a standing one stacks them, and three
+  // lines of a name just fit between that and the hint.
+  const bool wide = screenW > screenH;
+  const int countY = wide ? 6 : 10;
+  const int trackY = wide ? 9 : 23;
+  const int nameY = wide ? 30 : screenH / 2;
+  const int hintY = wide ? 45 : screenH - 22;
   const int visN = visiblePatternCount();
   const int visI = visiblePatternRank(currentPatternIdx);
 
   char pageStr[16];
   snprintf(pageStr, sizeof(pageStr), "%d / %d", visI, visN);
-  drawCenteredTextScrim(pageStr, 10, dma_display->color565(190, 190, 190), 1);
+  // The count ends 8 px short of the track, so a digit more moves the count
+  // and leaves the track where it was.
+  drawTextScrim(pageStr, countY, dma_display->color565(190, 190, 190),
+                wide ? screenW / 2 - 4 : -1);
 
-  // Position track under the page indicator: a hairline with an LED-orange
+  // Position track by the page indicator: a hairline with an LED-orange
   // marker at the highlighted pattern's place in the list — browsing with
   // K4 reads as sliding along the line. Drawn on its own small scrim so it
   // stays legible over the live preview.
   {
     int trackW = 40;
-    int tx = (dma_display->width() - trackW) / 2;
-    int ty = 23;
-    dma_display->fillRect(tx - 2, ty - 2, trackW + 4, 5, 0);
-    dma_display->drawFastHLine(tx, ty, trackW, pfDimC());
+    int tx = wide ? screenW / 2 + 4 : (screenW - trackW) / 2;
+    dma_display->fillRect(tx - 2, trackY - 2, trackW + 4, 5, 0);
+    dma_display->drawFastHLine(tx, trackY, trackW, pfDimC());
     int mx = (visN > 1)
              ? tx + ((trackW - 3) * (visI > 0 ? visI - 1 : 0)) / (visN - 1)
              : tx;
-    dma_display->fillRect(mx, ty - 1, 3, 3, pfLedC());
+    dma_display->fillRect(mx, trackY - 1, 3, 3, pfLedC());
   }
 
   // The name is the whole point of this screen, and with patterns arriving
   // from a community it is as likely to be "Chromatic Aberration Vortex" as
-  // "Origin". The stock font puts ~10 characters on this 64px-wide portrait
+  // "Origin". The stock font puts ~10 characters on a 64px-wide portrait
   // line, so both used to run off the edges — the old size-2 branch was 12px
   // per character, clipped from six characters on. Org_01 plus word wrap
   // fits the long ones and still reads.
   char name[MODULE_NAME_BYTES];
   asciiFold(patterns[currentPatternIdx].name, name, sizeof(name));
-  PatternflowUiText::drawWrappedName(name, screenH / 2,
+  PatternflowUiText::drawWrappedName(name, nameY,
                                      dma_display->color565(255, 255, 255));
 
-  PatternflowUiText::drawChromeLine("HOLD TO SELECT", screenH - 22,
+  PatternflowUiText::drawChromeLine("HOLD TO SELECT", hintY,
                                     dma_display->color565(200, 200, 200));
 
   // Every later draw — the brightness notice, the next frame's pattern —
@@ -1148,7 +1168,7 @@ void drawSelectingMode() {
 //
 // Uses the same wrapped-name helper the SELECT screen does, so a long message
 // breaks the same way a long pattern name does — the panel is 64 px wide in
-// portrait, which is about ten characters a line.
+// portrait, which is about ten characters a line, and twice that on its side.
 void drawBannerOverlay() {
   if (!PatternflowBanner::active()) return;
 
@@ -1156,8 +1176,8 @@ void drawBannerOverlay() {
   asciiFold(PatternflowBanner::message(), text, sizeof(text));
   if (!text[0]) return;
 
-  // Portrait, like every other overlay; the caller is drawing in landscape.
-  dma_display->setRotation(1);
+  // The way the panel is mounted; the caller is drawing in rotation 0.
+  dma_display->setRotation(PFMount::textRotation());
   const int screenW = dma_display->width();
   const int screenH = dma_display->height();
 
@@ -1876,6 +1896,22 @@ void loop() {
     notePatternChanged();
     Serial.printf(">>> HTTP pattern → %s\n", patterns[currentPatternIdx].name);
   }
+
+  // Between two frames, so none is half turned: the last one may still be on
+  // its way out from the other core.
+  if (dma_display->upsideDown() != PFMount::upsideDown()) {
+    PFCanvas::settle();
+    dma_display->setUpsideDown(PFMount::upsideDown());
+  }
+
+  // Somebody changed the orientation: put the name up, so they can see which
+  // way the words run now.
+  if (PFMount::changed) {
+    PFMount::changed = false;
+    if (currentMode == MODE_RUNNING && !patterns[currentPatternIdx].hidden) {
+      contentNoticeTimer = CONTENT_NOTICE_SECONDS;
+    }
+  }
   bool frameDrawn = true;
   bool frameHandedOff = false;
   if (oscInfoShowing) {
@@ -2059,8 +2095,8 @@ void loop() {
     // Live preview behind the overlay so you can see what you're choosing.
     // Render the pattern in the native landscape orientation (rotation 0, same
     // as running mode) so present() fills the whole panel — then switch to the
-    // device's portrait orientation (rotation 1) for the SELECT text so it
-    // reads upright, exactly as before. Feed a neutral input frame (no knob
+    // way the panel is mounted (src/core_mount.h) for the SELECT text so it
+    // reads upright. Feed a neutral input frame (no knob
     // deltas / buttons) so browsing with K4 doesn't drive the pattern's own
     // parameters — it just animates over time.
     PFCanvas::settle();
@@ -2078,13 +2114,14 @@ void loop() {
       drawPatternThumbnail(currentPatternIdx, true);
     }
 
-    dma_display->setRotation(1);
+    dma_display->setRotation(PFMount::textRotation());
     if (!PFFeatures::drawSelect()) {
       drawSelectingMode();
       PFFeatures::decorateSelect();
     }
     if (brightnessAdjusting) {
-      drawBrightnessNotice();  // mode indicator, same as in RUNNING
+      // Mode indicator, same as in RUNNING.
+      drawBrightnessNotice(dma_display->width() > dma_display->height());
     }
     dma_display->setRotation(0);  // back to landscape for the next frame
   }

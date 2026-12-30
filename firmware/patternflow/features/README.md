@@ -107,6 +107,21 @@ device's own UI is on screen — decorative overlays stay off), plus
 `patternIndex` and `appMode` for the one case that has to report raw
 values outward on a published wire protocol.
 
+**Words are drawn the way the panel is mounted.** Somebody picks portrait or
+landscape on the console (`src/core_mount.h`). Either can be flipped, and the
+display driver does that part by itself. A feature that writes on the
+panel calls `dma_display->setRotation(PFMount::textRotation())`, places its
+text by `dma_display->width()` and `height()` (64×128 or 128×64) and puts the
+rotation it found back after, as the weather clock does. `drawSelect` and
+`decorateSelect` are called with it already set, and a banner
+(`src/core_banner.h`) is turned for you. The clock feature and the show's
+night clock keep a rotation of their own.
+
+A feature that knows how the panel is mounted while it runs can say so with
+`PFMount::hold(PFMount::Orientation::Landscape)`, and lets go with
+`PFMount::release()`. A hold is never stored, so the person's own choice is
+back when it ends.
+
 **`takePattern` is a request, not an action.** Loading a module is the
 sketch's job; a feature asks and the sketch performs.
 

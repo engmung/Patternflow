@@ -291,6 +291,7 @@ class Device:
         self.variant = "core"
         self.uptime = 748
         self.sleep = False
+        self.orientation = "portrait"
         self.console_paused = False
         self.active = 0
         self.patterns = [
@@ -355,6 +356,7 @@ class Device:
             "active": p["name"] if p else "-",
             "activeIsModule": bool(p and p["module"]),
             "sleep": self.sleep,
+            "orientation": self.orientation,
             "consolePaused": self.console_paused,
             "frameUs": 16551,
             "presentUs": 9947,
@@ -1676,7 +1678,12 @@ class Handler(BaseHTTPRequestHandler):
             clicks = [(-r if inv[k] else r) // sub[k] for k, r in enumerate(raw)]
             return self.send_json({"ok": True, "inv": inv, "sub": sub, "clicks": clicks, "raw": raw})
 
-        if path == "/api/params" or path == "/api/display":
+        if path == "/api/display":
+            if q.get("orientation") in ("portrait", "landscape", "portrait-flipped", "landscape-flipped"):
+                d.orientation = q["orientation"]
+            return self.send_json({"ok": True, "orientation": d.orientation})
+
+        if path == "/api/params":
             return self.send_json({"ok": True})
 
         self.send_json({"ok": False, "error": "no mock for " + path}, 404)

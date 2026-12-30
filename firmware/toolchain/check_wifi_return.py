@@ -12,7 +12,8 @@ from check_module_elf import ROOT, compiler_environment
 
 SKETCH = ROOT / 'firmware/patternflow'
 REAL = ('net_config.h', 'src/core_shared.h', 'src/core_wifi.h', 'src/core_hotspot.h', 'src/core_http.h',
-        'src/core_send.h', 'src/core_build.h', 'src/core_bus.h', 'src/core_banner.h', 'src/core_net_maintenance.h')
+        'src/core_send.h', 'src/core_build.h', 'src/core_bus.h', 'src/core_banner.h', 'src/core_mount.h',
+        'src/core_net_maintenance.h')
 SUPPLIED = ('Arduino.h', 'WiFi.h', 'WiFiUdp.h', 'Preferences.h', 'esp_wifi.h', 'esp_ota_ops.h', 'pgmspace.h',
             'lwip/sockets.h', 'src/core_encoders.h', 'src/core_loop_sync.h', 'src/theme_index.h',
             'src/webserver/WebServer.h')

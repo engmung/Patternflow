@@ -195,6 +195,7 @@ firmware/
 │   │   ├── core_tables.h        # Panel-space polar tables (host-owned, 32 KB each)
 │   │   ├── core_module_loader.h # ELF loader/relocator for .pfm modules
 │   │   ├── core_power.h         # Total power clamp (measures demand, caps brightness)
+│   │   ├── core_mount.h         # Portrait or landscape: which way up the panel's words are drawn
 │   │   ├── core_sleep.h         # Sleep mode: panel off, board idle, still on the network
 │   │   ├── core_flash_quirks.h  # Macronix flash: driver reads in QOUT, not QIO (issue #424)
 │   │   ├── core_wifi.h          # Multi-network Wi-Fi (up to 5 saved, tried in order)
@@ -938,6 +939,16 @@ Unrecognised payloads are ignored rather than guessed at; a typo should not blac
 | `PF_AWAKE_CPU_MHZ` | `240` | clock restored on wake |
 
 `PF_SLEEP_STOP_DMA` depends on `resumeDMAoutput()`, a Patternflow addition to the vendored HUB75 driver — upstream's `stopDMAoutput()` is a one-way trip. See `src/hub75/VENDORED.md`.
+
+## Portrait or landscape
+
+`src/core_mount.h`. A board cannot tell how it is mounted: on its end or on its side, and which way up. Somebody says which with **Orientation** on the console home page, and the board keeps it in NVS. A new board is portrait. `GET /api/display?orientation=landscape` is the same setting from a script.
+
+It turns words: the name of a pattern that was just picked, the SELECT screen, a banner (a message that came over MQTT, or the address after a Wi-Fi join) and the weather feature's corner clock. No pattern turns. A pattern says for itself which way up it was composed (`PFCanvas::setFrame`). NETWORK, UPDATE, KNOB MAP and the PAUSED and FAILED cards stay portrait, because they are laid out down 128 rows and a panel on its side has 64. The brightness notice over a running pattern stays landscape, because a portrait line is too short for it.
+
+Landscape is portrait turned a quarter turn clockwise. That is the way a 128×64 pattern reads upright.
+
+`portrait-flipped` and `landscape-flipped` are the same two on a panel mounted the other way up. There the whole picture turns by 180 degrees, patterns and every screen with it. The display driver does it (`setUpsideDown()`), so a pattern or a feature draws as it always has.
 
 ## Remembering the selected pattern
 

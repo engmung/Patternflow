@@ -629,6 +629,14 @@ public:
                   const uint8_t *lutR, const uint8_t *lutG, const uint8_t *lutB,
                   int satBoostQ8);
 
+  /* PATTERNFLOW ADDITION (not upstream) - the whole picture turned by 180
+   * degrees, for a panel mounted the other way up. It comes after the GFX
+   * rotation and in the blit, so nothing that draws has to know. What is in the
+   * buffers already stays as it is: change it between two frames.
+   */
+  void setUpsideDown(bool on) { _upsideDown = on; }
+  bool upsideDown() const { return _upsideDown; }
+
   /**
    * Total LED on-time the last blit asked for, and the largest value that
    * total could have been (an all-white frame).
@@ -922,6 +930,17 @@ private:
    */
   void transform(int16_t &x, int16_t &y, int16_t &w, int16_t &h)
   {
+    // PATTERNFLOW: setUpsideDown() comes after the rotation.
+    rotate(x, y, w, h);
+    if (_upsideDown)
+    {
+      x = PIXELS_PER_ROW - x - w;
+      y = m_cfg.mx_height - y - h;
+    }
+  }
+
+  void rotate(int16_t &x, int16_t &y, int16_t &w, int16_t &h)
+  {
 #ifndef NO_GFX
     int16_t t;
     switch (rotation)
@@ -996,6 +1015,8 @@ private:
   // Power demand of the last blitted frame — see lastFrameOnTime().
   uint64_t _lastFrameOnTime = 0;
   uint64_t _maxFrameOnTime = 0;
+
+  bool _upsideDown = false; // PATTERNFLOW: see setUpsideDown()
 
 }; // end Class header
 
