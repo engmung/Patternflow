@@ -31,6 +31,7 @@ import {
   stepBrightness,
   stepSelect,
   wrapIndex,
+  type PanelOrientation,
   type PanelOverlay,
 } from "./panelScreens";
 
@@ -138,6 +139,8 @@ export type SimConsoleState = {
   /** The brightness byte, 5..255, and the percent the panel prints for it. */
   level: number;
   brightness: number;
+  /** How somebody said the panel is mounted; only the console sets it. */
+  orientation: PanelOrientation;
   sleeping: boolean;
   /** No power: nothing answers. */
   off: boolean;
@@ -209,6 +212,7 @@ export class DeviceSim {
   private filter: ((frame: Uint8ClampedArray) => void) | null = null;
   /** The panel's brightness byte, 5..255, as the firmware keeps it. */
   private level: number = FIRMWARE.defaultBrightness;
+  private orientation: PanelOrientation = "portrait";
   /** When the open screen's idle timer last restarted. */
   private idleAt = 0;
   private sleptAt = 0;
@@ -231,8 +235,10 @@ export class DeviceSim {
   /** When each knob last moved a detent — KNOB MAP lights it for a while. */
   private litAt = [-1e9, -1e9, -1e9, -1e9];
   private bootAt = -1;
-  /** Until when the name card of a console pick stays up (patternflow.ino contentNoticeTimer). */
+  /** Until when the name card stays up, after a console pick or a change of orientation (patternflow.ino contentNoticeTimer). */
   private noticeUntil = -1;
+  /** A card that waits for the pattern to be back on the panel. */
+  private noticeOwed = false;
   private turns: [number, number, number, number] = [0, 0, 0, 0];
 
   // The console's side of the board, all neutral until a console sets them.
@@ -490,6 +496,7 @@ export class DeviceSim {
       patternSlug: p?.slug ?? "origin",
       level: this.level,
       brightness: brightnessPercent(this.level),
+      orientation: this.orientation,
       sleeping: this.mode === "sleep",
       off: this.mode === "off",
       knobs: [...this.turns] as SimConsoleState["knobs"],
@@ -517,6 +524,23 @@ export class DeviceSim {
   setBrightnessLevel(level: number) {
     if (!Number.isFinite(level)) return;
     this.level = clamp(Math.round(level), FIRMWARE.brightnessMin, FIRMWARE.brightnessMax);
+  }
+
+  /**
+   * GET /api/display?orientation=: how the panel is mounted (src/core_mount.h).
+   * The board answers a change with the pattern's name for a second, so you see
+   * which way the words run now. Asleep, or on NETWORK or KNOB MAP, it does so
+   * once the pattern is back. SELECT turns at once and needs no card. `quiet`
+   * is the guide putting its board back between scenes, which nobody asked the
+   * console for, so a card still waiting goes too.
+   */
+  setOrientation(orientation: PanelOrientation, quiet = false) {
+    if (quiet) this.noticeOwed = false;
+    if (orientation === this.orientation) return;
+    this.orientation = orientation;
+    if (quiet || this.mode === "off" || this.mode === "select") return;
+    if (this.mode === "run" || this.mode === "brightness") this.noticeUntil = this.now + FIRMWARE.contentNoticeMs;
+    else this.noticeOwed = true;
   }
 
   /** POST /api/sleep: the panel goes dark (or wakes) without a knob being touched. */
@@ -799,8 +823,15 @@ export class DeviceSim {
 
   private enter(mode: SimMode) {
     if (mode === this.mode) return;
-    // SELECT clears the name card (patternflow.ino:1731).
-    if (mode === "select") this.noticeUntil = -1;
+    // SELECT clears the name card (patternflow.ino:1731), and so does a power cut.
+    if (mode === "select" || mode === "off") {
+      this.noticeUntil = -1;
+      this.noticeOwed = false;
+    }
+    if ((mode === "run" || mode === "brightness") && this.noticeOwed) {
+      this.noticeOwed = false;
+      this.noticeUntil = this.now + FIRMWARE.contentNoticeMs;
+    }
     // SELECT drops every held bus channel, so browsing never fights one (patternflow.ino).
     if (mode === "select") for (let i = 0; i < KNOB_COUNT; i++) if (this.busHeld[i]) this.releaseBus(i);
     this.mode = mode;
@@ -934,8 +965,14 @@ export class DeviceSim {
       out[i + 3] = 255;
     }
 
+    // The brightness notice comes beside the name card, not in its place.
+    if ((this.mode === "run" || this.mode === "brightness") && this.now < this.noticeUntil) {
+      drawOverlay(out, { kind: "content", name: this.patterns[this.active]?.name ?? "", orientation: this.orientation });
+    }
     const overlay = this.overlay();
     if (overlay) drawOverlay(out, overlay);
+    // The driver's setUpsideDown(): patterns, names and every screen alike.
+    if (this.orientation.endsWith("flipped")) new Uint32Array(out.buffer, out.byteOffset, out.length / 4).reverse();
     this.filter?.(out);
   }
 
@@ -960,9 +997,8 @@ export class DeviceSim {
           rank: this.cursor + 1,
           count: this.boardCount(),
           name: this.patterns[this.cursor]?.name ?? "",
+          orientation: this.orientation,
         };
-      case "run":
-        return this.now < this.noticeUntil ? { kind: "content", name: this.patterns[this.active]?.name ?? "" } : null;
       default:
         return null;
     }

@@ -348,7 +348,7 @@ const en: GuideCopy = {
         kicker: "On a computer",
         title: "Open patternflow.local.",
         body: [
-          "On a computer on the same Wi-Fi, type the address into a browser to see the current pattern and four knob sliders. Set the brightness or put the panel to sleep here; other settings have their own pages.",
+          "On a computer on the same Wi-Fi, type the address into a browser to see the current pattern and four knob sliders. Set the brightness or put the panel to sleep here; most other settings have their own pages.",
           "In the console below, use the arrows by Now playing or move a slider and watch the panel respond.",
         ],
         extra: "consoleDesktop",
@@ -606,7 +606,7 @@ const ko: GuideCopy = {
         kicker: "컴퓨터에서",
         title: "patternflow.local을 열어요.",
         body: [
-          "보드와 같은 와이파이에 연결한 컴퓨터에서 이 주소를 브라우저에 입력하세요. 지금 재생 중인 패턴과 노브 슬라이더 네 개가 보이고, 밝기와 잠자기도 여기서 바꿔요. 다른 설정에는 각각 페이지가 있어요.",
+          "보드와 같은 와이파이에 연결한 컴퓨터에서 이 주소를 브라우저에 입력하세요. 지금 재생 중인 패턴과 노브 슬라이더 네 개가 보이고, 밝기와 잠자기도 여기서 바꿔요. 다른 설정은 대부분 페이지가 따로 있어요.",
           "아래 콘솔에서 Now playing 옆 화살표를 누르거나 슬라이더를 밀어 보세요. 패널이 따라 바뀌어요.",
         ],
         extra: "consoleDesktop",

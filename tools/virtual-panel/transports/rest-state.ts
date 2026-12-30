@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { SIM_HOTSPOT, SIM_IP } from "@/lib/guide/deviceSim";
-import { PANEL_H, PANEL_W } from "@/lib/guide/panelScreens";
+import { PANEL_H, PANEL_ORIENTATIONS, PANEL_W } from "@/lib/guide/panelScreens";
 import { BUS_MAX, EDGES_PER_DETENT, KNOB_COUNT } from "@/lib/shared/constants";
 
 import type { Reply } from "../http";
@@ -66,7 +66,7 @@ export default {
         fsMounted: true, ...zeros("fsTotal", "fsUsed"), fsError: "", flashId: "000000",
         patterns: patternCount, presets: 1, modules: patternCount - 1,
         active: s.patternName, activeIsModule: s.patternIndex > 0, loading: false,
-        sleep: s.sleeping, brightness: s.level,
+        sleep: s.sleeping, brightness: s.level, orientation: s.orientation,
         ...sim.knobState(),
         consolePaused: false, busy: "",
         frameUs: FRAME_US, presentUs: 0, loopCore: 1, httpCore: 0,
@@ -150,11 +150,13 @@ export default {
       if (has("level")) card.level = clamp(toInt(args.get("level")!), 8, 255);
       const [brightness, budget] = [toInt(args.get("brightness") ?? ""), toInt(args.get("power_budget") ?? "")];
       if (brightness >= 5 && brightness <= 255) sim.setBrightnessLevel(brightness);
+      const orientation = PANEL_ORIENTATIONS.find((word) => word === args.get("orientation"));
+      if (orientation) sim.setOrientation(orientation);
       if (budget >= 800 && budget <= 5000) card.power_budget = budget; // core_power.h's BUDGET_MIN_MA and BUDGET_MAX_MA
       if (has("power_limit")) card.power_limit = Number(args.get("power_limit") !== "0");
-      const { level, sleeping } = sim.consoleState();
+      const { level, orientation: mounted, sleeping } = sim.consoleState();
       const { wb_r, wb_g, wb_b, gamma_r, gamma_g, gamma_b, sat } = tune;
-      const reply = { wb_r, wb_g, wb_b, gamma_r, gamma_g, gamma_b, sat, brightness: level, ...card, sleep: Number(sleeping) };
+      const reply = { wb_r, wb_g, wb_b, gamma_r, gamma_g, gamma_b, sat, brightness: level, orientation: mounted, ...card, sleep: Number(sleeping) };
       const power = { power_ma: 0, power_demand: 0, power_limiting: 0, power_applied: level }; // no LEDs draw current here
       return { headers: { "Access-Control-Allow-Origin": "*" }, body: { ...reply, ...power } };
     });
