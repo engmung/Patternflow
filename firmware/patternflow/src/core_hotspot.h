@@ -47,6 +47,7 @@
 #include "core_wifi.h"
 #include "core_http.h"
 #include "core_banner.h"
+#include "core_mount.h"
 
 namespace PatternflowHotspot {
 
@@ -380,8 +381,9 @@ inline void dnsPump() {
 // network's channel, or goes down with nobody left on it. So the outcome
 // goes on the LEDs too - the address to type in, or why it did not work.
 // Only a network someone asked for (applyCredentials()); a join at boot
-// says nothing. Three lines at most on the portrait panel, about ten
-// characters each, so the address is broken after its second dot.
+// says nothing. Three lines at most on a standing panel, about ten characters
+// each, so there the address gets a space after its second dot, where it may
+// break. A panel on its side has room for it on one line.
 inline void announceJoin() {
   if (PatternflowWifi::joinSeq == announcedJoinSeq) return;
   announcedJoinSeq = PatternflowWifi::joinSeq;
@@ -390,7 +392,8 @@ inline void announceJoin() {
     const char* ip = PatternflowWifi::joinIp.c_str();
     const char* dot = strchr(ip, '.');
     if (dot) dot = strchr(dot + 1, '.');
-    if (dot) snprintf(text, sizeof(text), "JOINED %.*s %s", (int)(dot - ip + 1), ip, dot + 1);
+    const char* gap = PFMount::landscape() ? "" : " ";
+    if (dot) snprintf(text, sizeof(text), "JOINED %.*s%s%s", (int)(dot - ip + 1), ip, gap, dot + 1);
     else snprintf(text, sizeof(text), "JOINED %s", ip);
     PatternflowBanner::show(text, 60000);
   } else if (PatternflowWifi::joinState == PatternflowWifi::JOIN_FAILED) {

@@ -48,6 +48,7 @@ input[type=range]:active::-webkit-slider-thumb{border-color:var(--led)}input[typ
 .seg button:hover{color:var(--ink)}
 .seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px var(--rule),inset 0 -2px var(--led)}
 #pwrnote{min-height:18px;margin:6px 0 4px}
+#ori{display:grid;grid-template-columns:1fr 1fr;margin-top:8px}#ori button{padding:0 6px}
 .val{font:12px var(--mono);color:var(--muted)}
 .kn{display:grid;grid-template-columns:28px 1fr;align-items:center;column-gap:10px;margin-top:4px}
 .kn label{font:600 12px var(--mono);color:var(--muted)}
@@ -113,6 +114,18 @@ input[type=range]:active::-webkit-slider-thumb{border-color:var(--led)}input[typ
       <div class="kn"><label for="sl-1">K2</label><input type="range" id="sl-1" min="0" max="100" step="1" value="50"></div>
       <div class="kn"><label for="sl-2">K3</label><input type="range" id="sl-2" min="0" max="100" step="1" value="50"></div>
       <div class="kn"><label for="sl-3">K4</label><input type="range" id="sl-3" min="0" max="100" step="1" value="50"></div>
+    </div>
+
+    <div class="blk">
+      <span class="lbl">Orientation</span>
+      <div class="seg" id="ori" role="group" aria-label="Orientation">
+        <button id="o-portrait" type="button">Portrait</button>
+        <button id="o-landscape" type="button">Landscape</button>
+        <button id="o-portrait-flipped" type="button">Portrait flipped</button>
+        <button id="o-landscape-flipped" type="button">Landscape flipped</button>
+      </div>
+      <div class="msg" id="orinote"></div>
+      <p class="note">How the panel is mounted. On the standard case the knobs are on the right in Portrait, at the bottom in Landscape, and on the opposite side when flipped. Flipped turns patterns too; otherwise only names and SELECT turn.</p>
     </div>
 
     <div class="blk facts">
@@ -242,6 +255,7 @@ function paint(s){
   paintPerf(s);
   paintPower(s.sleep);
   paintBrightness(s.brightness);
+  paintOrientation(s.orientation);
   $('s-pat').textContent=s.patterns+' ('+s.presets+' built in, '+s.modules+' modules)';
   if(s.fsMounted){
     $('s-fs').textContent=Math.round((s.fsTotal-s.fsUsed)/1048576*10)/10+' MB free';
@@ -347,6 +361,40 @@ function held(sl,on,off){
   window.addEventListener('pointercancel',up);
 }
 held($('bri'),function(){briActive=true},function(){briActive=false;briSettleUntil=Date.now()+1500});
+
+// ── Orientation ───────────────────────────────────────────────
+// How the panel is mounted, which it cannot tell by itself. A click holds
+// until the panel has answered it and a beat past that, as the switch does,
+// and only the newest click's answer counts. `ori` is what the row goes back
+// to when a click fails.
+var ORI=['portrait','landscape','portrait-flipped','landscape-flipped'],ori,oriClick=0,oriSettleUntil=0;
+function showOrientation(o){
+  ORI.forEach(function(w){
+    var b=$('o-'+w);
+    b.className=w===o?'on':'';
+    b.setAttribute('aria-pressed',w===o);
+  });
+}
+function paintOrientation(o){
+  if(Date.now()<oriSettleUntil)return;
+  ori=o;showOrientation(o);
+}
+function setOrientation(o){
+  var n=++oriClick;
+  function done(t,ms){
+    oriSettleUntil=Date.now()+ms;
+    showOrientation(ori);
+    PF.say(t,'err',$('orinote'));
+  }
+  oriSettleUntil=1/0;
+  showOrientation(o);
+  PF.get('/api/display?orientation='+o).then(function(d){
+    if(n===oriClick){ori=d.orientation;done('',800)}
+  },function(x){
+    if(n===oriClick)done(x&&x.nav?'':'not set, the panel '+(x&&x.status?'refused it':'did not answer'),0);
+  });
+}
+ORI.forEach(function(w){$('o-'+w).addEventListener('click',function(){setOrientation(w)})});
 
 // ── Update check (runs in the browser, never on the device) ───
 // The manifest describes CORE releases: on a variant this stays quiet,

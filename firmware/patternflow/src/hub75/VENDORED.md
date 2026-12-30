@@ -250,6 +250,15 @@ That is the driver as it was before the wait, held up by the rate again.
 read 0 through every run on the bench board: a survey of sixteen patterns, 150
 seconds of mode changes at random with 24 sleeps, and 49 module loads.
 
+### 4. `setUpsideDown()` — the whole picture by 180 degrees
+
+For a panel mounted the other way up (`../core_mount.h`). `transform()` turns
+what GFX draws, after its own rotation, and `blitRGB888()` reads the frame from
+its last pixel to its first. It is here because these two are the only ways
+into the buffers: done above them, every screen and every feature would have to
+know. The panel's rows are still written from the first to the last, so the
+blit stays behind the scan as before.
+
 ## The plane encoding holds ten planes, and the config permits twelve
 
 `blitRGB888` packs one 6-bit field per plane — three colours by two panel

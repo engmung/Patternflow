@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { SIM_IP } from "@/lib/guide/deviceSim";
+import type { PanelOrientation } from "@/lib/guide/panelScreens";
 import { getSim, useGuideStore, type GuideLang } from "./store";
 import styles from "./ConsoleWindow.module.css";
 
@@ -85,23 +86,33 @@ type Msg = {
   value?: number;
   level?: number;
   on?: boolean;
+  orientation?: PanelOrientation;
 };
 
 // ── the bridge ──────────────────────────────────────────────────────────────
 
 /**
+ * What the console has stored on the board, null until a frame says. The demo
+ * keeps one board a browser tab, so this is one for every window on the page:
+ * with one each, a window that had not heard of a change put the old value
+ * back.
+ */
+const board: {
+  modules: string[] | null;
+  inv: boolean[] | null;
+  sub: number[] | null;
+  orientation: PanelOrientation | null;
+} = { modules: null, inv: null, sub: null, orientation: null };
+
+/**
  * Drives the board from the frames' pf-console messages, and posts the
  * board's state (pf-sim) to the frames whenever it changes, at most four
  * times a second. What the console stores on the board — which modules it
- * has, how the knobs count — holds while the reader is in this window's
- * scene; the guide's other chapters keep the board they describe.
+ * has, how the knobs count, how it is mounted — holds while the reader is in
+ * this window's scene; the guide's other chapters keep the board they
+ * describe.
  */
 function useBridge(frames: RefObject<HTMLIFrameElement | null>[], root: RefObject<HTMLElement | null>, onEscape: () => void) {
-  const stored = useRef<{ modules: string[] | null; inv: boolean[] | null; sub: number[] | null }>({
-    modules: null,
-    inv: null,
-    sub: null,
-  });
   const here = useRef<boolean | null>(null);
   const last = useRef({ key: "", at: 0 });
   const escape = useRef(onEscape);
@@ -125,9 +136,9 @@ function useBridge(frames: RefObject<HTMLIFrameElement | null>[], root: RefObjec
   const apply = useCallback(() => {
     if (!here.current) return;
     const sim = getSim();
-    const s = stored.current;
-    if (s.modules) sim.setModules(s.modules);
-    if (s.inv && s.sub) sim.setKnobSettings(s.inv, s.sub);
+    if (board.modules) sim.setModules(board.modules);
+    if (board.inv && board.sub) sim.setKnobSettings(board.inv, board.sub);
+    if (board.orientation) sim.setOrientation(board.orientation, true);
   }, []);
 
   // In this scene, the console's board; out of it, the guide's.
@@ -142,6 +153,7 @@ function useBridge(frames: RefObject<HTMLIFrameElement | null>[], root: RefObjec
         const sim = getSim();
         sim.setModules(null);
         sim.setKnobSettings([false, false, false, false], [4, 4, 4, 4]);
+        sim.setOrientation("portrait", true);
       }
     };
     follow(useGuideStore.getState().scene);
@@ -159,7 +171,10 @@ function useBridge(frames: RefObject<HTMLIFrameElement | null>[], root: RefObjec
       const hands = () => useGuideStore.getState().setHandsOn(true);
       switch (m.action) {
         case "ready":
-          stored.current = { modules: m.modules ?? null, inv: m.inv ?? null, sub: m.sub ?? null };
+          board.modules = m.modules ?? null;
+          board.inv = m.inv ?? null;
+          board.sub = m.sub ?? null;
+          board.orientation = m.orientation ?? null;
           apply();
           post(true);
           break;
@@ -179,13 +194,18 @@ function useBridge(frames: RefObject<HTMLIFrameElement | null>[], root: RefObjec
           sim.setSleeping(Boolean(m.on));
           hands();
           break;
+        case "orientation":
+          board.orientation = m.orientation ?? null;
+          if (here.current && m.orientation) sim.setOrientation(m.orientation);
+          hands();
+          break;
         case "modules":
-          stored.current.modules = m.modules ?? null;
+          board.modules = m.modules ?? null;
           apply();
           break;
         case "knobSettings":
-          stored.current.inv = m.inv ?? null;
-          stored.current.sub = m.sub ?? null;
+          board.inv = m.inv ?? null;
+          board.sub = m.sub ?? null;
           apply();
           break;
         case "escape":

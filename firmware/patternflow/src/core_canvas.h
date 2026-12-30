@@ -107,7 +107,8 @@ inline void clear() {
 // used to make them come out cropped or turned by 90°.
 //
 // The mapping is derived, not configured — there is no rotation setting
-// to get out of sync with the pattern:
+// to get out of sync with the pattern (core_mount.h turns the panel's own
+// words, and all of the picture only by 180 degrees):
 //
 //   grid == panel            draw straight through (the default)
 //   grid == panel swapped    rotate 90°, filling the panel exactly

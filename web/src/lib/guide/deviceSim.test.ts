@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PatternRuntime } from "@/lib/pattern/harness";
 import { DeviceSim, SIM_HOTSPOT, SIM_IP } from "./deviceSim";
-import { drawOverlay, PANEL_H, PANEL_W } from "./panelScreens";
+import { drawOverlay, FIRMWARE, PANEL_H, PANEL_W } from "./panelScreens";
 
 // The Audio guide's part of the simulated board: the Audio edition's two rows
 // on the NETWORK screen (hold K2), and the lanes — what sound writes over the
@@ -225,6 +225,136 @@ describe("the hotspot on NETWORK", () => {
     sim.release(1);
     sim.tick(FRAME);
     expect(sim.snapshot().mode).toBe("run");
+  });
+});
+
+describe("how the panel is mounted", () => {
+  // Two boards run side by side and one is told. Where they differ is what the
+  // setting drew.
+  let told: DeviceSim;
+  let other: DeviceSim;
+
+  beforeEach(() => {
+    told = new DeviceSim();
+    other = new DeviceSim();
+    both(FRAME);
+  });
+
+  function both(dt: number) {
+    told.tick(dt);
+    other.tick(dt);
+  }
+
+  function differs() {
+    const at: [number, number][] = [];
+    for (let i = 0; i < PANEL_W * PANEL_H; i++) {
+      if ([0, 1, 2].some((c) => told.frame[i * 4 + c] !== other.frame[i * 4 + c])) at.push([i % PANEL_W, Math.floor(i / PANEL_W)]);
+    }
+    return at;
+  }
+
+  it("is portrait on a new board", () => {
+    expect(told.consoleState().orientation).toBe("portrait");
+  });
+
+  it("answers a change with the pattern's name for a second, and turns no pattern", () => {
+    told.setOrientation("landscape");
+    expect(told.consoleState().orientation).toBe("landscape");
+    both(FRAME);
+    // "Origin" is 36 px wide: columns 46..81 and rows 28..35, on a scrim of two.
+    const name = differs();
+    expect(name.length).toBeGreaterThan(50);
+    expect(name.every(([x, y]) => x >= 44 && x < 84 && y >= 26 && y < 38)).toBe(true);
+    for (let t = 100; t < FIRMWARE.contentNoticeMs; t += 100) both(0.1);
+    expect(differs().length).toBeGreaterThan(50);
+    for (let i = 0; i < 2; i++) both(0.1);
+    expect(differs()).toEqual([]);
+    // The same word again is no change, so there is nothing to show.
+    told.setOrientation("landscape");
+    both(FRAME);
+    expect(differs()).toEqual([]);
+    // Nor is there when the guide puts its board back between scenes.
+    told.setOrientation("portrait", true);
+    both(FRAME);
+    expect(differs()).toEqual([]);
+  });
+
+  it("shows the name once the pattern is back, when it was told asleep or on NETWORK or KNOB MAP", () => {
+    let next: "landscape" | "portrait" = "landscape";
+    for (const mode of ["sleep", "network", "knobmap"] as const) {
+      for (const sim of [told, other]) sim.setMode(mode);
+      both(FRAME);
+      told.setOrientation(next);
+      both(FRAME);
+      expect(differs()).toEqual([]);
+      for (const sim of [told, other]) sim.setMode("run");
+      both(FRAME);
+      expect(differs().length).toBeGreaterThan(50);
+      for (let i = 0; i < 11; i++) both(0.1);
+      expect(differs()).toEqual([]);
+      next = next === "landscape" ? "portrait" : "landscape";
+    }
+  });
+
+  it("lets a waiting name go when the guide puts its board back, or the power is cut", () => {
+    for (const drop of [() => told.setOrientation("portrait", true), () => told.setMode("off")]) {
+      for (const sim of [told, other]) sim.setMode("sleep");
+      // Twice, so the guide finds it as it wants it.
+      told.setOrientation("landscape");
+      told.setOrientation("portrait");
+      drop();
+      for (const sim of [told, other]) sim.setMode("run");
+      // The one that lost its power fades up first, for 0.6 s.
+      for (let i = 0; i < 7; i++) both(0.1);
+      expect(differs()).toEqual([]);
+    }
+  });
+
+  it("turns SELECT with it, and has no name to show after", () => {
+    for (const sim of [told, other]) sim.setMode("select");
+    told.setOrientation("landscape");
+    both(FRAME);
+    expect(differs().length).toBeGreaterThan(100);
+    for (const sim of [told, other]) sim.setMode("run");
+    both(FRAME);
+    expect(differs()).toEqual([]);
+    for (const sim of [told, other]) sim.setMode("select");
+    other.setOrientation("landscape");
+    both(FRAME);
+    expect(differs()).toEqual([]);
+  });
+
+  it("shows the name above the brightness notice", () => {
+    for (const sim of [told, other]) sim.setMode("brightness");
+    told.setOrientation("landscape");
+    both(FRAME);
+    const name = differs();
+    expect(name.length).toBeGreaterThan(50);
+    expect(name.every(([, y]) => y >= 26 && y < 38)).toBe(true);
+  });
+
+  it("turns the whole picture by 180 degrees when flipped, patterns and screens alike", () => {
+    const back = (f: Uint8ClampedArray) => Array.from(new Uint32Array(f.slice().buffer).reverse());
+    for (const word of ["portrait", "landscape"] as const) {
+      told.setOrientation(`${word}-flipped`, true);
+      other.setOrientation(word, true);
+      for (const mode of ["run", "select", "network", "knobmap", "brightness"] as const) {
+        for (const sim of [told, other]) sim.setMode(mode);
+        both(FRAME);
+        expect(differs().length).toBeGreaterThan(100);
+        expect(back(told.frame)).toEqual(Array.from(new Uint32Array(other.frame.slice().buffer)));
+      }
+    }
+  });
+
+  it("leaves NETWORK, KNOB MAP and the brightness as they are", () => {
+    told.setOrientation("landscape");
+    for (let i = 0; i < 11; i++) both(0.1);
+    for (const mode of ["network", "knobmap", "brightness"] as const) {
+      for (const sim of [told, other]) sim.setMode(mode);
+      both(FRAME);
+      expect(differs()).toEqual([]);
+    }
   });
 });
 

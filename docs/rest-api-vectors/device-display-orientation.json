@@ -1,0 +1,14 @@
+{
+  "contract": "docs/rest-api.md#get-apidisplay",
+  "says": "Any other word changes nothing.",
+  "features": [],
+  "steps": [
+    { "send": { "http": "GET /api/display" }, "expect": { "reply": { "body": { "orientation": "portrait" } }, "status": { "orientation": "portrait" } } },
+    { "send": { "http": "GET /api/display?orientation=landscape" }, "expect": { "reply": { "status": 200, "body": { "orientation": "landscape" } }, "status": { "orientation": "landscape" } } },
+    { "send": { "http": "GET /api/display?orientation=portrait-flipped" }, "expect": { "reply": { "body": { "orientation": "portrait-flipped" } }, "status": { "orientation": "portrait-flipped" } } },
+    { "send": { "http": "GET /api/display?orientation=landscape-flipped" }, "expect": { "reply": { "body": { "orientation": "landscape-flipped" } }, "status": { "orientation": "landscape-flipped" } } },
+    { "send": { "http": "GET /api/display?orientation=landscape" }, "expect": { "status": { "orientation": "landscape" } } },
+    { "send": { "http": "GET /api/display?orientation=sideways" }, "expect": { "reply": { "status": 200, "body": { "orientation": "landscape" } }, "status": { "orientation": "landscape" } } },
+    { "send": { "http": "GET /api/display?orientation=portrait" }, "expect": { "reply": { "body": { "orientation": "portrait" } }, "status": { "orientation": "portrait" } } }
+  ]
+}

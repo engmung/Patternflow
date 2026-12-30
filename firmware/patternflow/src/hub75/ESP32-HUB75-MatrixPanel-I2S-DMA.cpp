@@ -836,11 +836,12 @@ pfStoreRow8(const PfPlanes *in, unsigned pairs, ESP32_I2S_DMA_STORAGE_TYPE *col,
 
 // The loop the passes replaced, kept whole for what they do not cover: an odd
 // width, where alternate planes are not word-aligned, and any depth but 8.
-// One row pair per call; returns its on-time. Nothing this firmware ships
-// reaches it, so it is the one part of the blit that is not in IRAM - and not
-// inlined, or it would follow blitRGB888 back there.
+// One row pair per call, `step` bytes from a pixel to the next; returns its
+// on-time. Nothing this firmware ships reaches it, so it is the one part of the
+// blit that is not in IRAM - and not inlined, or it would follow blitRGB888
+// back there.
 static PF_NOINLINE uint64_t
-pfBlitRowPair(const uint8_t *top, const uint8_t *bot,
+pfBlitRowPair(const uint8_t *top, const uint8_t *bot, int step,
               ESP32_I2S_DMA_STORAGE_TYPE *plane0, uint16_t w, uint8_t depth,
               const uint8_t *lutR, const uint8_t *lutG, const uint8_t *lutB, int satBoostQ8)
 {
@@ -871,8 +872,8 @@ pfBlitRowPair(const uint8_t *top, const uint8_t *bot,
   for (; x + 1 < pairedWidth; x += 2)
   {
     uint32_t loA, hiA, loB, hiB;
-    PF_PLANES_FOR(top + (size_t)x * 3, bot + (size_t)x * 3, loA, hiA, onTime);
-    PF_PLANES_FOR(top + (size_t)(x + 1) * 3, bot + (size_t)(x + 1) * 3, loB, hiB, onTime);
+    PF_PLANES_FOR(top + (int)x * step, bot + (int)x * step, loA, hiA, onTime);
+    PF_PLANES_FOR(top + (x + 1) * step, bot + (x + 1) * step, loB, hiB, onTime);
 
     uint8_t d = depth;
     while (d > 5)
@@ -913,7 +914,7 @@ pfBlitRowPair(const uint8_t *top, const uint8_t *bot,
   for (; x < w; ++x)
   {
     uint32_t lo, hi;
-    PF_PLANES_FOR(top + (size_t)x * 3, bot + (size_t)x * 3, lo, hi, onTime);
+    PF_PLANES_FOR(top + (int)x * step, bot + (int)x * step, lo, hi, onTime);
     const uint16_t idx = ESP32_TX_FIFO_POSITION_ADJUST(x);
     uint8_t d = depth;
     while (d > 5)
@@ -939,6 +940,20 @@ pfBlitRowPair(const uint8_t *top, const uint8_t *bot,
   }
 
   return onTime;
+}
+
+// `n` pixels read backwards from `last`, for a panel mounted upside down. The
+// passes only walk forwards, so they get a short copy. Not in IRAM: a panel the
+// usual way up never comes here.
+static PF_NOINLINE const uint8_t *pfTurned(const uint8_t *last, unsigned n, uint8_t *out)
+{
+  for (unsigned i = 0; i < n; i++, last -= 3, out += 3)
+  {
+    out[0] = last[0];
+    out[1] = last[1];
+    out[2] = last[2];
+  }
+  return out - n * 3;
 }
 
 void IRAM_ATTR MatrixPanel_I2S_DMA::blitRGB888(const uint8_t *rgb,
@@ -986,6 +1001,10 @@ void IRAM_ATTR MatrixPanel_I2S_DMA::blitRGB888(const uint8_t *rgb,
   const size_t stride = (size_t)w * sizeof(ESP32_I2S_DMA_STORAGE_TYPE);
   uint8_t idx[PF_BLIT_CHUNK * 6];
   PfPlanes planes[PF_BLIT_CHUNK];
+  // Upside down, a row starts at the last pixel of the one opposite and runs
+  // backwards. The rows of the panel are still written in the scan's order.
+  const bool turned = _upsideDown;
+  uint8_t back[PF_BLIT_CHUNK * 3];
 
   // A two-scan panel lights row `r` and row `r + ROWS_PER_FRAME` together, and
   // both live in the same uint16_t. Walk the pairs, not the rows.
@@ -993,25 +1012,27 @@ void IRAM_ATTR MatrixPanel_I2S_DMA::blitRGB888(const uint8_t *rgb,
   {
     const uint8_t *top = rgb + (size_t)row * w * 3;
     const uint8_t *bot = rgb + ((size_t)row + rows) * w * 3;
+    if (turned)
+    {
+      top = rgb + ((size_t)rows * 2 - row) * w * 3 - 3;
+      bot = rgb + ((size_t)rows - row) * w * 3 - 3;
+    }
     ESP32_I2S_DMA_STORAGE_TYPE *plane0 = getRowDataPtr(row, 0);
 
     if (!passes)
     {
-      onTime += pfBlitRowPair(top, bot, plane0, w, depth, lutR, lutG, lutB, satBoostQ8);
+      onTime += pfBlitRowPair(top, bot, turned ? -3 : 3, plane0, w, depth, lutR, lutG, lutB, satBoostQ8);
       continue;
     }
     for (unsigned x = 0; x < w; x += PF_BLIT_CHUNK)
     {
       const unsigned n = (w - x < PF_BLIT_CHUNK) ? (w - x) : PF_BLIT_CHUNK;
-      if (rawLut)
+      for (unsigned half = 0; half < 2; half++)
       {
-        pfPostRowRaw(top + (size_t)x * 3, n, idx, satBoostQ8);
-        pfPostRowRaw(bot + (size_t)x * 3, n, idx + 3, satBoostQ8);
-      }
-      else
-      {
-        pfPostRow(top + (size_t)x * 3, n, idx, lutR, lutG, lutB, satBoostQ8);
-        pfPostRow(bot + (size_t)x * 3, n, idx + 3, lutR, lutG, lutB, satBoostQ8);
+        const uint8_t *src = half ? bot : top;
+        src = turned ? pfTurned(src - (size_t)x * 3, n, back) : src + (size_t)x * 3;
+        if (rawLut) pfPostRowRaw(src, n, idx + half * 3, satBoostQ8);
+        else pfPostRow(src, n, idx + half * 3, lutR, lutG, lutB, satBoostQ8);
       }
       onTime += pfSpreadRow(idx, n, planes);
       pfStoreRow8(planes, n / 2, plane0 + x, stride);

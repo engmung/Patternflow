@@ -18,7 +18,7 @@
             "fsMounted": "<boolean>", "fsTotal": "<integer>", "fsUsed": "<integer>", "fsError": "<string>", "flashId": "<string>",
             "patterns": "<integer>", "presets": "<integer>", "modules": "<integer>",
             "active": "<string>", "activeIsModule": "<boolean>", "loading": "<boolean>", "loadError": "<string>",
-            "sleep": "<boolean>", "brightness": "<integer>",
+            "sleep": "<boolean>", "brightness": "<integer>", "orientation": "<string>",
             "knobs": ["<integer>", "<integer>", "<integer>", "<integer>"],
             "params": ["<integer>", "<integer>", "<integer>", "<integer>"],
             "paramActive": ["<boolean>", "<boolean>", "<boolean>", "<boolean>"],

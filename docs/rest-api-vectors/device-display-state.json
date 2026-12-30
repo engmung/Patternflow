@@ -7,7 +7,7 @@
       "send": { "http": "GET /api/display?sat=2&gamma_g=2.5" },
       "expect": { "reply": { "status": 200, "body": {
         "wb_r": "<number>", "wb_g": "<number>", "wb_b": "<number>", "gamma_r": "<number>", "gamma_g": 2.5, "gamma_b": "<number>", "sat": 2,
-        "brightness": "<integer>", "screen": "<integer>", "level": "<integer>", "power_budget": "<integer>", "power_limit": "<integer>",
+        "brightness": "<integer>", "orientation": "<string>", "screen": "<integer>", "level": "<integer>", "power_budget": "<integer>", "power_limit": "<integer>",
         "calib": "<any>", "sleep": "<any>", "power_ma": "<any>", "power_demand": "<any>", "power_limiting": "<any>", "power_applied": "<any>" } } }
     },
     { "send": { "http": "GET /api/display?brightness=128" }, "expect": { "reply": { "body": { "gamma_g": 2.5, "sat": 2, "brightness": 128 } } } }

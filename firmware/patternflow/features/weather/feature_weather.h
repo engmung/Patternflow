@@ -19,6 +19,7 @@
 #pragma once
 
 #include "../pf_feature.h"
+#include "../../src/core_mount.h"
 #include "../../src/core_ui_text.h"
 #include "core_weather.h"
 #include "core_weather_http.h"
@@ -50,7 +51,7 @@ inline void fillInput(InputFrame& input) {
 
 // Optional HH:MM:SS corner clock (NTP + /weather UTC offset). Drawn after
 // the pattern: white glyphs with a 1px black outline so the pattern shows
-// through. Portrait, top-right (panel stood on end).
+// through. Top-right for the way the panel is mounted.
 inline bool overlayActive(const PFFeatureFrame& frame) {
   if (!PatternflowWeather::clockOverlayEnabled()) return false;
   if (!PatternflowWeather::timeSynced()) return false;
@@ -70,7 +71,7 @@ inline void drawOverlay(const PFFeatureFrame& frame) {
            PatternflowWeather::localSecond());
 
   uint8_t prevRot = dma_display->getRotation();
-  dma_display->setRotation(1);  // portrait — matches how the panel is stood
+  dma_display->setRotation(PFMount::textRotation());
   int16_t x1, y1;
   uint16_t w, h;
   uiTextBounds(buf, &x1, &y1, &w, &h);

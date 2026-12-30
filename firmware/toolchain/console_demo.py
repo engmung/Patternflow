@@ -183,6 +183,7 @@ def seed():
         "maxNetworks": int(re.search(r"MAX_NETWORKS\s*=\s*(\d+)",
                                      read(os.path.join(SKETCH, "src", "core_wifi.h"))).group(1)),
         "brightness": int(define("config.h", "DEFAULT_BRIGHTNESS")),
+        "orientation": "portrait",
         "fsTotal": FS_TOTAL,
         "flashId": FLASH_ID,
         "modules": mods,
@@ -301,7 +302,8 @@ MOCK_JS = r'''/* Patternflow console demo: a core board, simulated in the page.
  * BRIDGE - window.postMessage between this frame and its parent, both ways
  * only when event.origin === location.origin (and from window.parent).
  *
- *   demo -> parent   {type:'pf-console', action:'ready', page, modules:[slug], inv:[4], sub:[4]}
+ *   demo -> parent   {type:'pf-console', action:'ready', page, modules:[slug], inv:[4], sub:[4],
+ *                        orientation}
  *                    {type:'pf-console', action:'select', index, name, slug}
  *                        slug 'origin' for the built-in; index is the device's
  *                    {type:'pf-console', action:'knob', knob:0..3, value:0..1000}
@@ -309,18 +311,21 @@ MOCK_JS = r'''/* Patternflow console demo: a core board, simulated in the page.
  *                    {type:'pf-console', action:'brightness', percent, level}
  *                        level: the panel's brightness byte, 5..255
  *                    {type:'pf-console', action:'sleep', on}
+ *                    {type:'pf-console', action:'orientation', orientation}
+ *                        'portrait', 'landscape', 'portrait-flipped' or 'landscape-flipped'
  *                    {type:'pf-console', action:'modules', modules:[slug]}
  *                        the installed modules in device order, after any change
  *                    {type:'pf-console', action:'knobSettings', inv:[4], sub:[4]}
  *                    {type:'pf-console', action:'escape'}   Esc pressed in the page
  *   parent -> demo   {type:'pf-sim', sid, patternIndex, patternName, patternSlug,
- *                     knobs:[4], brightness, level, sleeping, off}
+ *                     knobs:[4], brightness, level, orientation, sleeping, off}
  *                        knobs: detents each encoder has turned (clockwise +)
  *                        since the parent's page loaded, sid naming that load;
  *                        brightness in percent, level the byte; off: no power.
  *                        The board follows: what plays, how bright, asleep,
  *                        where the encoders are. A value the console itself
  *                        just set wins for 1.5 s over a message already in flight.
+ *                        orientation is not read: nobody but a console sets it.
  *
  * window.PFDemo (for tests): state(), reset(), log - every request seen,
  * {kind, method, url} with kind device|demo|site|refused.
@@ -372,7 +377,7 @@ MOCK_JS = r'''/* Patternflow console demo: a core board, simulated in the page.
     var t = now();
     return {
       id: SEED.id, build: SEED.build, bootAt: t - 1380e3, resetReason: 'poweron',
-      off: false, reboot: null, sleep: false, brightness: SEED.brightness,
+      off: false, reboot: null, sleep: false, brightness: SEED.brightness, orientation: SEED.orientation,
       params: [500, 500, 500, 500], held: [false, false, false, false], heldAt: [0, 0, 0, 0],
       active: 'origin', load: { total: 0, read: 0, relocate: 0, setup: 0, internal: 0, psram: 0 }, loads: 0,
       mounted: true, modules: SEED.modules.map(function (m) { return { slug: m.slug, name: m.name, pfm: m.pfm, json: m.json }; }),
@@ -524,7 +529,7 @@ MOCK_JS = r'''/* Patternflow console demo: a core board, simulated in the page.
       fsMounted: s.mounted, fsTotal: s.mounted ? SEED.fsTotal : 0, fsUsed: fsUsed(s), fsError: '', flashId: SEED.flashId,
       patterns: l.length, presets: 1, modules: l.length - 1,
       active: l[a].name, activeIsModule: mod, loading: false,
-      sleep: s.sleep, brightness: s.brightness,
+      sleep: s.sleep, brightness: s.brightness, orientation: s.orientation,
       knobs: c, params: s.params.slice(),
       laneActive: [false, false, false, false], lanes: [0, 0, 0, 0], paramActive: s.held.slice(),
       consolePaused: false, busy: busy,
@@ -622,7 +627,7 @@ MOCK_JS = r'''/* Patternflow console demo: a core board, simulated in the page.
       });
     },
 
-    // core_display_http.h: brightness 5..255, and the display state back
+    // core_display_http.h: brightness 5..255, orientation, and the display state back
     'GET /api/display': function (A) {
       return tx(function (s) {
         if (A.has('brightness')) {
@@ -632,8 +637,13 @@ MOCK_JS = r'''/* Patternflow console demo: a core board, simulated in the page.
             tell({ action: 'brightness', level: v, percent: Math.trunc((v * 100 + 127) / 255) });
           }
         }
+        var o = A.get('orientation');
+        if (['portrait', 'landscape', 'portrait-flipped', 'landscape-flipped'].indexOf(o) >= 0) {
+          s.orientation = o;
+          tell({ action: 'orientation', orientation: o });
+        }
         return J({ wb_r: 1, wb_g: 1, wb_b: 1, gamma_r: 2.2, gamma_g: 2.2, gamma_b: 2.2, sat: 1.62,
-          brightness: s.brightness, calib: 0, screen: 0, level: 255, sleep: s.sleep ? 1 : 0,
+          brightness: s.brightness, orientation: s.orientation, calib: 0, screen: 0, level: 255, sleep: s.sleep ? 1 : 0,
           power_limit: 1, power_budget: 3000, power_ma: 0, power_demand: 0, power_limiting: 0, power_applied: s.brightness });
       });
     },
@@ -1287,7 +1297,7 @@ MOCK_JS = r'''/* Patternflow console demo: a core board, simulated in the page.
   W.PFDemo = { state: load, reset: function () { try { sessionStorage.removeItem(KEY); } catch (e) {} memory = null; dropFiles(); }, log: log };
   var s0 = load();
   save(s0);
-  tell({ action: 'ready', page: FILE, modules: moduleSlugs(s0), inv: s0.knob.inv.slice(), sub: s0.knob.sub.slice() });
+  tell({ action: 'ready', page: FILE, modules: moduleSlugs(s0), inv: s0.knob.inv.slice(), sub: s0.knob.sub.slice(), orientation: s0.orientation });
 })();
 '''
 

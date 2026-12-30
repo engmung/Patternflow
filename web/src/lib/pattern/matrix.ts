@@ -14,11 +14,13 @@
 //   physical panel  the actual LED matrix (firmware PANEL_RES_W/H).
 //   mounting        how the panel is turned relative to the viewer.
 //
-// The last one is not stored anywhere: it is *derived* from the first two. A
-// 64×128 pattern on a 128×64 panel is the panel turned on its side, so the
-// firmware rotates; matching dimensions draw straight through, exactly as
+// The last one is not stored with a pattern: it is *derived* from the first
+// two. A 64×128 pattern on a 128×64 panel is the panel turned on its side, so
+// the firmware rotates; matching dimensions draw straight through, exactly as
 // before; anything else is letterboxed. That keeps every existing 128×64
-// pattern pixel-identical while making other frames possible.
+// pattern pixel-identical while making other frames possible. A board does
+// store how it is mounted (firmware core_mount.h), for its own words, and no
+// pattern turns by it.
 //
 // Parsed here for the lab, the community pages and the sandbox alike —
 // public/pattern-sandbox.html is built from this module

@@ -55,6 +55,9 @@ const OVERLAYS: PanelOverlay[] = [
   { kind: "knobmap", activeKnob: 3, activeKnobs: [0] },
   { kind: "select", rank: 1, count: 1, name: "Origin" },
   { kind: "select", rank: 20, count: 34, name: "Two-stream phase-space vortices, very long indeed" },
+  { kind: "select", rank: 20, count: 34, name: "Two-stream phase-space vortices, very long indeed", orientation: "landscape" },
+  { kind: "content", name: "Origin" },
+  { kind: "content", name: "Two-stream phase-space vortices, very long indeed", orientation: "landscape" },
   { kind: "update", ip: "10.0.0.5" },
   { kind: "update", phase: "flashing", percent: 42 },
   { kind: "update", phase: "done" },
@@ -149,6 +152,55 @@ describe("drawOverlay", () => {
     drawOverlay(last, { kind: "select", rank: 34, count: 34, name: "Origin" });
     expect(portraitPx(last, 49, 23)).toEqual([...PANEL_COLORS.led]);
     expect(portraitPx(last, 51, 23)).toEqual([...PANEL_COLORS.led]);
+  });
+
+  it("lays SELECT out in 64 rows on a panel on its side", () => {
+    const at = (rank: number) => {
+      const f = solid(7, 77, 177);
+      drawOverlay(f, { kind: "select", rank, count: 34, name: "Origin", orientation: "landscape" });
+      return f;
+    };
+    // The track is columns 68..107 of row 9, with nothing turned: panel x is x.
+    expect(px(at(1), 68, 9)).toEqual([...PANEL_COLORS.led]);
+    expect(px(at(1), 71, 9)).toEqual([...PANEL_COLORS.dim]);
+    expect(px(at(34), 107, 9)).toEqual([...PANEL_COLORS.led]);
+    // Each word where the firmware has it: columns and rows, first and last lit.
+    const f = at(34);
+    const box = (color: Rgb) => {
+      const [xs, ys]: number[][] = [[], []];
+      for (let y = 0; y < PANEL_H; y++) {
+        for (let x = 0; x < PANEL_W; x++) {
+          if (same(px(f, x, y), color)) {
+            xs.push(x);
+            ys.push(y);
+          }
+        }
+      }
+      return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    };
+    // "34 / 34" is 42 px wide and ends at column 60, 8 short of the track.
+    expect(box(PANEL_COLORS.selectPage)).toEqual([18, 58, 6, 12]);
+    expect(box(PANEL_COLORS.white)).toEqual([46, 80, 26, 33]);
+    expect(box(PANEL_COLORS.selectHint)).toEqual([38, 88, 45, 49]);
+    // Below the hint the pattern has the panel to itself.
+    for (let x = 0; x < PANEL_W; x++) expect(px(f, x, 53)).toEqual([7, 77, 177]);
+  });
+
+  it("breaks a long name between words on a panel on its side, and mid-word on a standing one", () => {
+    const name = "Two-stream phase-space vortices";
+    const onSide = solid(0, 0, 0);
+    drawOverlay(onSide, { kind: "content", name, orientation: "landscape" });
+    // Two lines ten rows apart, 60 px and 120 px wide, each centred.
+    const want = solid(0, 0, 0);
+    drawText(want, 34, 22, "Two-stream", PANEL_COLORS.white);
+    drawText(want, 4, 32, "phase-space vortices", PANEL_COLORS.white);
+    expect(Array.from(onSide)).toEqual(Array.from(want));
+
+    const standing = solid(0, 0, 0);
+    drawOverlay(standing, { kind: "content", name });
+    const broken = solid(0, 0, 0);
+    drawText(broken, 2, 60, name, PANEL_COLORS.white, 1, 1);
+    expect(Array.from(standing)).toEqual(Array.from(broken));
   });
 
   it("clears the panel for the screens the firmware draws on black", () => {

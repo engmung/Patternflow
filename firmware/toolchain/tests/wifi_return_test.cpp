@@ -99,6 +99,7 @@ struct Preferences {
   void end() {}
   void putInt(const char* key, int v) { kept[space + key] = std::to_string(v); }
   void putUChar(const char* key, uint8_t v) { putInt(key, v); }
+  void putBool(const char* key, bool v) { putInt(key, v); }
   void putString(const char* key, const String& v) { kept[space + key] = v; }
   String getString(const char* key, const char* otherwise) const {
     const auto at = kept.find(space + key);
@@ -109,6 +110,7 @@ struct Preferences {
     return at == kept.end() ? otherwise : std::atoi(at->second.c_str());
   }
   uint8_t getUChar(const char* key, uint8_t otherwise) const { return static_cast<uint8_t>(getInt(key, otherwise)); }
+  bool getBool(const char* key, bool otherwise) const { return getInt(key, otherwise) != 0; }
 };
 
 // ---- The radio, and the networks around it ---------------------------------
@@ -780,9 +782,16 @@ static void fresh(int) {
   assert(joinState == JOIN_TRYING && staProbing);
   live(2000);
   assert(joinState == JOIN_FAILED && joinWhy == WHY_PASSWORD && !staProbing && WiFi.getMode() == WIFI_AP);
+  assert(!strcmp(PatternflowBanner::message(), "WRONG PASSWORD"));
   applyCredentials("home", "right");
   live(3000);
   assert(joinState == JOIN_OK && linked() && WiFi.hotspot);
+  assert(!strcmp(PatternflowBanner::message(), "JOINED 192.168. 4.1"));
+  // On a panel on its side the address has room for itself on one line.
+  PFMount::choose(PFMount::Orientation::Landscape);
+  applyCredentials("home", "right");
+  live(3000);
+  assert(joinState == JOIN_OK && !strcmp(PatternflowBanner::message(), "JOINED 192.168.4.1"));
   printf("a fresh board: on the air all the time");
 }
 

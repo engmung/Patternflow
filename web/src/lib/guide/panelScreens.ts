@@ -15,17 +15,18 @@
 // the test pins a few pixels so drift shows.
 //
 // Things the port reproduces on purpose, because the panel does them:
-//  - Adafruit GFX's text wrap is on (the default; nothing in the firmware turns
-//    it off), so on the 64 px portrait line an 11th size-1 character wraps to
-//    x = 0 one line down. The fixed labels that used to (KNOB MAP's
-//    "TURN = SHOW", "web console", the "patternflow" host name) were fixed in
-//    the firmware — drawCenteredFit breaks names into lines of ten — and are
-//    ported that way; long pattern names still wrap mid-word (see
-//    drawWrappedName below).
+//  - Adafruit GFX's text wrap is on (the default; only drawWrapped turns it off,
+//    on a panel on its side), so on the 64 px portrait line an 11th size-1
+//    character wraps to x = 0 one line down. The fixed labels that used to
+//    (KNOB MAP's "TURN = SHOW", "web console", the "patternflow" host name) were
+//    fixed in the firmware — drawCenteredFit breaks names into lines of ten —
+//    and are ported that way; on a standing panel long pattern names still wrap
+//    mid-word (see drawWrappedName below).
 //  - The brightness notice draws in whatever rotation is current. In RUNNING
-//    that is 0 - landscape, sideways on a panel stood in portrait - and in
-//    SELECT it is 1, where "BRIGHTNESS nn%" wraps and its bar falls off the
-//    bottom edge.
+//    that is 0 - landscape, sideways on a panel stood in portrait. In SELECT on
+//    a standing panel it is 1, where "BRIGHTNESS nn%" wraps and its bar falls
+//    off the bottom edge. On a panel on its side it fits there; that one is not
+//    ported, because the simulated board never opens the notice over SELECT.
 //
 // Colours: every colour goes through Adafruit's color565() and back through
 // the HUB75 driver's color565to888(), because that round trip is what reaches
@@ -52,11 +53,15 @@ export const PANEL_H: number = PANEL_GEOMETRIES[PANEL_GEOM_DEFAULT].resH;
 const FRAME_BYTES = PANEL_W * PANEL_H * 4;
 
 export type Rgb = readonly [number, number, number];
-/** Adafruit GFX rotation. 0 = landscape 128x64 (patterns), 1 = the device's portrait 64x128 (its menus). */
+/** Adafruit GFX rotation. 0 = landscape 128x64 (patterns, and the words on a panel on its side), 1 = portrait 64x128. */
 export type Rotation = 0 | 1 | 2 | 3;
 
 /** Values PatternflowWifi::statusText() returns (src/core_wifi.h:613-625, 657). */
 export type WifiStatusText = "CONNECTED" | "CONNECTING" | "NO SSID" | "AUTH FAIL" | "OFF";
+
+/** How the panel is mounted, PFMount in src/core_mount.h. The flipped two are the whole picture by 180 degrees, which DeviceSim does last. */
+export const PANEL_ORIENTATIONS = ["portrait", "landscape", "portrait-flipped", "landscape-flipped"] as const;
+export type PanelOrientation = (typeof PANEL_ORIENTATIONS)[number];
 
 export type PanelOverlay =
   | {
@@ -66,8 +71,9 @@ export type PanelOverlay =
       /**
        * false (default): the RUNNING-mode notice, drawn in rotation 0 - landscape,
        * reading sideways on a portrait panel (patternflow.ino:1898-1900).
-       * true: the notice as SELECT draws it, after the SELECT overlay in rotation 1
-       * (patternflow.ino:1978-1980). Draw the select overlay first, then this.
+       * true: the notice as SELECT draws it on a standing panel, after the SELECT
+       * overlay in rotation 1 (loop(), patternflow.ino). Draw the select overlay
+       * first, then this.
        */
       portrait?: boolean;
       /** Only while the power clamp is holding brightness down (patternflow.ino:715-729). */
@@ -105,16 +111,21 @@ export type PanelOverlay =
       count: number;
       /** The pattern's name as stored; folded to ASCII the way the panel does. */
       name: string;
+      /** Portrait when left out, as on a new board. */
+      orientation?: PanelOrientation;
     }
   | {
       /**
-       * The name card after a remote pick (drawContentNotice, patternflow.ino:679-688):
-       * the pattern's name, upright and wrapped as SELECT wraps it, over the
-       * running pattern for FIRMWARE.contentNoticeMs. SELECT never shows it.
+       * The name card after a remote pick, or after the orientation changed
+       * (drawContentNotice, patternflow.ino): the pattern's name, upright and
+       * wrapped as SELECT wraps it, over the running pattern for
+       * FIRMWARE.contentNoticeMs. SELECT never shows it.
        */
       kind: "content";
       /** The pattern's name as stored; folded to ASCII the way the panel does. */
       name: string;
+      /** Portrait when left out, as on a new board. */
+      orientation?: PanelOrientation;
     }
   | {
       kind: "update";
@@ -361,9 +372,9 @@ class PanelGfx {
   private textSize = 1;
   private textColor: Rgb = PANEL_COLORS.white;
   private font: GfxFont | null = null;
-  // Adafruit_GFX's constructor sets wrap = true (Adafruit_GFX.cpp:117); the
-  // firmware never calls setTextWrap, so every screen draws with it on.
-  private readonly wrap = true;
+  // Adafruit_GFX's constructor sets wrap = true (Adafruit_GFX.cpp:117), and
+  // every screen but drawWrapped's draws with it on.
+  private wrap = true;
 
   constructor(private readonly frame: Uint8ClampedArray) {}
 
@@ -493,6 +504,10 @@ class PanelGfx {
       this.cursorY -= 6;
     }
     this.font = font;
+  }
+
+  setTextWrap(on: boolean): void {
+    this.wrap = on;
   }
 
   setTextSize(s: number): void {
@@ -704,11 +719,11 @@ function drawCenteredFit(g: PanelGfx, text: string, y: number, color: Rgb, lineH
   return y + lineH;
 }
 
-// drawCenteredTextScrim, patternflow.ino:618-628.
-function drawCenteredTextScrim(g: PanelGfx, text: string, y: number, color: Rgb, size = 1): void {
-  g.setTextSize(size);
+// drawTextScrim, patternflow.ino: centred, or ending at column xEnd when one is given.
+function drawTextScrim(g: PanelGfx, text: string, y: number, color: Rgb, xEnd = -1): void {
+  g.setTextSize(1);
   const { w, h } = g.getTextBounds(text, 0, 0);
-  const x = cdiv(g.width - w, 2);
+  const x = xEnd < 0 ? cdiv(g.width - w, 2) : xEnd - w;
   g.fillRect(x - 2, y - 2, w + 4, h + 4, PANEL_COLORS.black);
   g.setTextColor(color);
   g.setCursor(x, y);
@@ -739,20 +754,58 @@ function drawUiLine(g: PanelGfx, font: GfxFont | null, text: string, yTop: numbe
   g.print(text);
 }
 
-// PatternflowUiText::drawWrappedName, src/core_ui_text.h:447-449 -> drawWrapped
-// (:388-445) with PF_UI_FONT_SELECT = the built-in 5x7 and PF_UI_PITCH_SELECT
-// = 9 (both in core_ui_fonts.h).
+// PatternflowUiText::drawWrappedName -> drawWrapped, src/core_ui_text.h, with
+// PF_UI_FONT_SELECT = the built-in 5x7 and PF_UI_PITCH_SELECT = 9 (both in
+// core_ui_fonts.h).
 //
-// Only drawWrapped's first branch is ported, because it is the only one that
-// runs: it measures the whole name with getTextBounds, and with GFX wrap on,
-// the built-in font never measures wider than 60 px on a 64 px line - so
-// `w <= width - 4` always holds, the word-wrap code below it is unreachable,
-// and the name is printed in one go with GFX breaking it every 10 characters,
+// On a standing panel only the first branch runs. It measures the whole name
+// with getTextBounds, and with GFX wrap on, the built-in font never measures
+// wider than 60 px on a 64 px line - so `w <= width - 4` always holds and the
+// name is printed in one go with GFX breaking it every 10 characters,
 // mid-word, the first line at the centred x and the rest at x = 0, on an
-// 8 px pitch. That is what the panel shows.
+// 8 px pitch. That is what the panel shows. On a panel on its side wrap is off:
+// a name of 21 characters measures 126 px of the 124 it may have, and the rest
+// of the function breaks it between words.
+const MAX_NAME_LINES = 3;
 function drawWrappedName(g: PanelGfx, name: string, yMiddle: number, color: Rgb): void {
-  const pitch = 9;
-  drawUiLine(g, null, name, yMiddle - cdiv(pitch, 2), color);
+  g.setTextWrap(g.width <= g.height);
+  breakWords(g, name, yMiddle, color);
+  g.setTextWrap(true);
+}
+
+function breakWords(g: PanelGfx, name: string, yMiddle: number, color: Rgb): void {
+  const maxW = g.width - 4;
+  let pitch = 9;
+  g.setFont(null);
+  g.setTextSize(1);
+  const measure = (text: string) => g.getTextBounds(text, 0, 0);
+  if (measure(name).w <= maxW) {
+    drawUiLine(g, null, name, yMiddle - cdiv(pitch, 2), color);
+    return;
+  }
+
+  const lines: string[] = [];
+  let at = 0;
+  while (at < name.length && lines.length < MAX_NAME_LINES) {
+    while (name[at] === " ") at++;
+    if (at >= name.length) break;
+    let end = at;
+    let lastSpace = -1;
+    while (end < name.length) {
+      if (name[end] === " ") lastSpace = end;
+      if (measure(name.slice(at, end + 1)).w > maxW) break;
+      end++;
+    }
+    const cut = lastSpace > at && end < name.length ? lastSpace : end;
+    lines.push(name.slice(at, cut));
+    at = name[cut] === " " ? cut + 1 : cut;
+  }
+
+  // The scrim starts two rows above its line. Any closer than this and it takes
+  // the tail off a g or a p in the line above.
+  pitch = Math.max(pitch, measure("gp").h + 2);
+  const startY = yMiddle - cdiv(lines.length * pitch, 2);
+  lines.forEach((line, i) => drawUiLine(g, null, line, startY + i * pitch, color));
 }
 
 function drawTextSplitIp(g: PanelGfx, ip: string, y0: number, y1: number): void {
@@ -929,27 +982,34 @@ function drawKnobMap(g: PanelGfx, active: readonly boolean[]): void {
   }
 }
 
-// drawSelectingMode, patternflow.ino:1047-1089, drawn after setRotation(1)
-// (:1973) over the frame the pattern (or its thumbnail) already filled.
+// PFMount::textRotation, src/core_mount.h.
+const textRotation = (orientation: PanelOrientation | undefined): Rotation => (orientation?.startsWith("landscape") ? 0 : 1);
+
+// drawSelectingMode, patternflow.ino, drawn in textRotation() over the frame
+// the pattern (or its thumbnail) already filled.
 function drawSelectingMode(g: PanelGfx, rank: number, count: number, name: string): void {
-  g.setRotation(1);
+  const screenW = g.width;
   const screenH = g.height;
+  const wide = screenW > screenH;
+  const countY = wide ? 6 : 10;
+  const trackY = wide ? 9 : 23;
+  const nameY = wide ? 30 : cdiv(screenH, 2);
+  const hintY = wide ? 45 : screenH - 22;
   const visN = Math.trunc(count);
   const visI = Math.trunc(rank);
 
-  drawCenteredTextScrim(g, `${visI} / ${visN}`, 10, PANEL_COLORS.selectPage);
+  drawTextScrim(g, `${visI} / ${visN}`, countY, PANEL_COLORS.selectPage, wide ? cdiv(screenW, 2) - 4 : -1);
 
   const trackW = 40;
-  const tx = cdiv(g.width - trackW, 2);
-  const ty = 23;
-  g.fillRect(tx - 2, ty - 2, trackW + 4, 5, PANEL_COLORS.black);
-  g.drawFastHLine(tx, ty, trackW, PANEL_COLORS.dim);
+  const tx = wide ? cdiv(screenW, 2) + 4 : cdiv(screenW - trackW, 2);
+  g.fillRect(tx - 2, trackY - 2, trackW + 4, 5, PANEL_COLORS.black);
+  g.drawFastHLine(tx, trackY, trackW, PANEL_COLORS.dim);
   const mx = visN > 1 ? tx + cdiv((trackW - 3) * (visI > 0 ? visI - 1 : 0), visN - 1) : tx;
-  g.fillRect(mx, ty - 1, 3, 3, PANEL_COLORS.led);
+  g.fillRect(mx, trackY - 1, 3, 3, PANEL_COLORS.led);
 
-  drawWrappedName(g, asciiFold(name), cdiv(screenH, 2), PANEL_COLORS.white);
-  // drawChromeLine (core_ui_text.h:381-383): TomThumb, PF_UI_FONT_CHROME.
-  drawUiLine(g, TOM_THUMB, "HOLD TO SELECT", screenH - 22, PANEL_COLORS.selectHint);
+  drawWrappedName(g, asciiFold(name), nameY, PANEL_COLORS.white);
+  // drawChromeLine (core_ui_text.h): TomThumb, PF_UI_FONT_CHROME.
+  drawUiLine(g, TOM_THUMB, "HOLD TO SELECT", hintY, PANEL_COLORS.selectHint);
   g.setFont(null);
 }
 
@@ -981,10 +1041,11 @@ export function drawOverlay(frame: Uint8ClampedArray, overlay: PanelOverlay): vo
       return;
     }
     case "select":
+      g.setRotation(textRotation(overlay.orientation));
       drawSelectingMode(g, overlay.rank, overlay.count, overlay.name);
       return;
     case "content":
-      g.setRotation(1);
+      g.setRotation(textRotation(overlay.orientation));
       drawWrappedName(g, asciiFold(overlay.name), cdiv(g.height, 2), PANEL_COLORS.white);
       g.setFont(null);
       return;

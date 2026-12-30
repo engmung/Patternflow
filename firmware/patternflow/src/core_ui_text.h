@@ -385,8 +385,8 @@ inline void drawChromeLine(const char* text, int yTop, uint16_t color) {
 // Word-wrap to the panel width, centered block, middle at yMiddle. A single
 // word too wide for the chosen font falls back to the compact font rather
 // than clipping. Returns the height used.
-inline int drawWrapped(void (*chooseFont)(), int pitch, const char* name,
-                       int yMiddle, uint16_t color) {
+inline int breakWords(void (*chooseFont)(), int pitch, const char* name,
+                      int yMiddle, uint16_t color) {
   const int maxW = dma_display->width() - 4;
   int16_t x1, y1;
   uint16_t w, h;
@@ -436,12 +436,30 @@ inline int drawWrapped(void (*chooseFont)(), int pitch, const char* name,
     cursor = (*cut == ' ') ? cut + 1 : cut;
   }
 
+  // The scrim starts two rows above its line. Any closer than this and it
+  // takes the tail off a g or a p in the line above.
+  boundsWith(chooseFont, "gp", &x1, &y1, &w, &h);
+  if (pitch < (int)h + 2) pitch = h + 2;
+
   int blockH = nLines * pitch;
   int startY = yMiddle - blockH / 2;
   for (int i = 0; i < nLines; i++) {
     drawLine(chooseFont, lines[i], startY + i * pitch, color);
   }
   return blockH;
+}
+
+// GFX breaks a text at the panel's edge by itself, and measures it that way
+// too. One too long for a line comes out as one that fits, and is printed
+// whole with the break wherever the edge falls. A standing panel has always
+// shown long names like that, and so has a 64x64 one. On a panel on its side
+// GFX is told not to, and breakWords() finds the spaces.
+inline int drawWrapped(void (*chooseFont)(), int pitch, const char* name,
+                       int yMiddle, uint16_t color) {
+  dma_display->setTextWrap(dma_display->width() <= dma_display->height());
+  const int used = breakWords(chooseFont, pitch, name, yMiddle, color);
+  dma_display->setTextWrap(true);
+  return used;
 }
 
 inline int drawWrappedName(const char* name, int yMiddle, uint16_t color) {

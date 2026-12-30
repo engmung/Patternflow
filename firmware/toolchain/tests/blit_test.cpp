@@ -41,6 +41,7 @@ public:
   uint16_t* getRowDataPtr(uint8_t row, uint8_t depth) {
     return data.data() + (row * m_cfg.depth + depth) * PIXELS_PER_ROW;
   }
+  bool _upsideDown = false;
   void blitRGB888(const uint8_t*, const uint8_t*, const uint8_t*, const uint8_t*, int);
 };
 
@@ -86,8 +87,12 @@ int main() {
         // channel off by one, at 0, 128 and 255. The last six exist for the
         // decision "are all three tables the identity": a version that asks
         // one table, or stops short of 256 entries, passes 0-4.
-        for (int trial = 0; trial < 11; ++trial) {
+        // Twice over, the second time for a panel mounted upside down.
+        for (int run = 0; run < 22; ++run) {
+          const int trial = run % 11;
+          const bool turned = run >= 11;
           MatrixPanel_I2S_DMA panel(static_cast<uint16_t>(width), 32, static_cast<uint8_t>(depth));
+          panel._upsideDown = turned;
           for (auto& v : panel.data) v = static_cast<uint16_t>(rng());
           auto expected = panel.data;
           std::vector<uint8_t> rgb(width * 64 * 3);
@@ -100,7 +105,8 @@ int main() {
           uint64_t onTime = 0;
           for (int y = 0; y < 64; ++y) {
             for (int x = 0; x < width; ++x) {
-              const uint8_t* p = rgb.data() + (y * width + x) * 3;
+              const int at = y * width + x;
+              const uint8_t* p = rgb.data() + (turned ? width * 64 - 1 - at : at) * 3;
               int luma = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8;
               for (int c = 0; c < 3; ++c) {
                 int value = std::clamp(luma + (((int(p[c]) - luma) * sat) >> 8), 0, 255);

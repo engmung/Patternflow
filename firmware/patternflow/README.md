@@ -107,7 +107,8 @@ void draw() {
 
 `setFrame` installs the mapping and `setPixel` applies it, so the pattern only
 ever thinks in its own coordinates. How it lands is *derived* from the two
-sizes — there is no rotation setting to keep in sync:
+sizes. The console's Orientation turns the panel's own words, and the whole
+picture only by 180 degrees on a panel mounted the other way up, so there is no rotation setting to keep in sync:
 
 | Frame vs panel | What happens |
 |---|---|

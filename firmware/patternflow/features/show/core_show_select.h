@@ -36,8 +36,11 @@ inline bool drawSelect() {
   if (!PatternflowShow::isSequenceMode()) return false;
   if (!dma_display) return true;
 
-  uint16_t screenH = dma_display->height();
-  PatternflowUiText::drawChromeLine("SEQUENCE", 10,
+  const int screenH = dma_display->height();
+  // On a panel on its side the label, the name and the hint go where the
+  // sketch's SELECT has the count, the name and the hint (drawSelectingMode).
+  const bool wide = dma_display->width() > screenH;
+  PatternflowUiText::drawChromeLine("SEQUENCE", wide ? 6 : 10,
                                     dma_display->color565(190, 190, 190));
 
   char name[64];
@@ -49,9 +52,9 @@ inline bool drawSelect() {
   } else {
     snprintf(name, sizeof(name), "NO PLAYLIST");
   }
-  PatternflowUiText::drawWrappedName(name, screenH / 2,
+  PatternflowUiText::drawWrappedName(name, wide ? 30 : screenH / 2,
                                      dma_display->color565(255, 255, 255));
-  PatternflowUiText::drawChromeLine("HOLD TO SELECT", screenH - 22, softC());
+  PatternflowUiText::drawChromeLine("HOLD TO SELECT", wide ? 45 : screenH - 22, softC());
   PatternflowUiText::drawChromeLine("K3=NORMAL", screenH - 12, greyC());
   PatternflowUiText::useDefaultFont();
   return true;
