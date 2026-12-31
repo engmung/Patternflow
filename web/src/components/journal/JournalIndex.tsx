@@ -91,7 +91,7 @@ export default function JournalIndex({ posts, lang }: JournalIndexProps) {
       </div>
 
       <footer className="journal-index-footer">
-        <span>Patternflow <span aria-hidden="true">·</span> 2026</span>
+        <span>Patternflow <span aria-hidden="true">·</span> 2027</span>
         <a href="/feed.xml">RSS feed</a>
       </footer>
     </main>
