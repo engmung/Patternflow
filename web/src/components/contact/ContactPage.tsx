@@ -14,7 +14,7 @@ export default function ContactPage() {
         <Link className="business-lockup" href="/" prefetch={false}>
           Patternflow
         </Link>
-        <div className="business-meta">Contact / 2026</div>
+        <div className="business-meta">Contact / 2027</div>
       </header>
 
       <section className="business-panel">
