@@ -25,7 +25,8 @@
  * BRIDGE - window.postMessage between this frame and its parent, both ways
  * only when event.origin === location.origin (and from window.parent).
  *
- *   demo -> parent   {type:'pf-console', action:'ready', page, modules:[slug], inv:[4], sub:[4]}
+ *   demo -> parent   {type:'pf-console', action:'ready', page, modules:[slug], inv:[4], sub:[4],
+ *                        orientation}
  *                    {type:'pf-console', action:'select', index, name, slug}
  *                        slug 'origin' for the built-in; index is the device's
  *                    {type:'pf-console', action:'knob', knob:0..3, value:0..1000}
@@ -33,25 +34,28 @@
  *                    {type:'pf-console', action:'brightness', percent, level}
  *                        level: the panel's brightness byte, 5..255
  *                    {type:'pf-console', action:'sleep', on}
+ *                    {type:'pf-console', action:'orientation', orientation}
+ *                        'portrait', 'landscape', 'portrait-flipped' or 'landscape-flipped'
  *                    {type:'pf-console', action:'modules', modules:[slug]}
  *                        the installed modules in device order, after any change
  *                    {type:'pf-console', action:'knobSettings', inv:[4], sub:[4]}
  *                    {type:'pf-console', action:'escape'}   Esc pressed in the page
  *   parent -> demo   {type:'pf-sim', sid, patternIndex, patternName, patternSlug,
- *                     knobs:[4], brightness, level, sleeping, off}
+ *                     knobs:[4], brightness, level, orientation, sleeping, off}
  *                        knobs: detents each encoder has turned (clockwise +)
  *                        since the parent's page loaded, sid naming that load;
  *                        brightness in percent, level the byte; off: no power.
  *                        The board follows: what plays, how bright, asleep,
  *                        where the encoders are. A value the console itself
  *                        just set wins for 1.5 s over a message already in flight.
+ *                        orientation is not read: nobody but a console sets it.
  *
  * window.PFDemo (for tests): state(), reset(), log - every request seen,
  * {kind, method, url} with kind device|demo|site|refused.
  */
 (function () {
   'use strict';
-  var SEED = {"version":"3.12.0","build":"e8ee324a","manifestVersion":"3.12.0","host":"patternflow","alias":"patternflow-5c2e","ip":"192.168.0.42","ssid":"Studio_2.4G","neighbours":[["Studio_2.4G",-48],["iptime",-71],["U+Net4E21",-77],["SK_WiFiGIGA7A1C",-83]],"hotspotPass":"patternflow","maxNetworks":5,"brightness":204,"fsTotal":10240000,"flashId":"c84018","modules":[{"slug":"0510","name":"0510","pfm":8156,"json":314},{"slug":"0511","name":"0511","pfm":9064,"json":316},{"slug":"0512","name":"0512","pfm":9856,"json":309},{"slug":"0513","name":"0513","pfm":8132,"json":311},{"slug":"0514","name":"0514","pfm":11220,"json":312},{"slug":"0515","name":"0515","pfm":7104,"json":311},{"slug":"0515_3","name":"0515-3","pfm":7436,"json":318},{"slug":"0515_4","name":"0515-4","pfm":7360,"json":318},{"slug":"0518","name":"0518","pfm":8680,"json":311},{"slug":"0519_1","name":"0519-1","pfm":8264,"json":318},{"slug":"0520","name":"0520","pfm":7188,"json":311},{"slug":"0521","name":"0521","pfm":8324,"json":311},{"slug":"0522","name":"0522","pfm":9192,"json":311},{"slug":"0527","name":"0527","pfm":11020,"json":339},{"slug":"0528","name":"0528","pfm":7932,"json":311},{"slug":"0531","name":"0531","pfm":6736,"json":311},{"slug":"0601","name":"0601","pfm":8284,"json":311},{"slug":"0602","name":"0602","pfm":7016,"json":311},{"slug":"a_big_hit","name":"a big hit","pfm":6916,"json":327},{"slug":"breakout_arcade","name":"Breakout Arcade","pfm":39632,"json":343},{"slug":"chromatic_vortex","name":"Chromatic Vortex","pfm":8120,"json":388},{"slug":"firefly_hollow","name":"Firefly Hollow","pfm":13744,"json":338},{"slug":"lissajous_weave","name":"Lissajous Weave","pfm":9528,"json":362},{"slug":"magvortex","name":"MagVortex","pfm":10816,"json":338},{"slug":"midsummer_sea","name":"Midsummer Sea","pfm":10692,"json":336},{"slug":"poincar_sphere","name":"Poincar\u00e9 Sphere","pfm":7520,"json":358},{"slug":"retro_digital_tapestry","name":"Retro Digital Tapestry","pfm":8536,"json":383},{"slug":"tilewaves","name":"TileWaves","pfm":8944,"json":332},{"slug":"tri_march","name":"Tri March","pfm":8408,"json":341},{"slug":"untitled_pattern","name":"Untitled pattern","pfm":7756,"json":350},{"slug":"vector_field_flow","name":"Vector Field Flow","pfm":7500,"json":377},{"slug":"warped_wave","name":"Warped Wave","pfm":9032,"json":332},{"slug":"wave_saw","name":"Wave Saw","pfm":8900,"json":315}],"catalog":["wave_saw","0510","0511","0512","0513","0514","0515","0515_3","0515_4","0518","0519_1","0520","0521","0522","0527","0528","0531","0601","0602","retro_digital_tapestry","chromatic_vortex","vector_field_flow","lissajous_weave","untitled_pattern","tilewaves","midsummer_sea","breakout_arcade","firefly_hollow","poincar_sphere","tri_march","warped_wave","magvortex","a_big_hit"],"pages":{"/":"index.html","/patterns":"patterns.html","/status":"status.html","/wifi":"wifi.html","/knobs":"knobs.html","/update":"update.html"},"assets":{"/pf-console.js":"pf-console.js","/patterns/fflate.js":"fflate.js"},"id":"4945e4eb0a"};
+  var SEED = {"version":"3.13.0","build":"12fe594e","manifestVersion":"3.13.0","host":"patternflow","alias":"patternflow-5c2e","ip":"192.168.0.42","ssid":"Studio_2.4G","neighbours":[["Studio_2.4G",-48],["iptime",-71],["U+Net4E21",-77],["SK_WiFiGIGA7A1C",-83]],"hotspotPass":"patternflow","maxNetworks":5,"brightness":204,"orientation":"portrait","fsTotal":10240000,"flashId":"c84018","modules":[{"slug":"0510","name":"0510","pfm":8156,"json":314},{"slug":"0511","name":"0511","pfm":9064,"json":316},{"slug":"0512","name":"0512","pfm":9856,"json":309},{"slug":"0513","name":"0513","pfm":8132,"json":311},{"slug":"0514","name":"0514","pfm":11220,"json":312},{"slug":"0515","name":"0515","pfm":7104,"json":311},{"slug":"0515_3","name":"0515-3","pfm":7436,"json":318},{"slug":"0515_4","name":"0515-4","pfm":7360,"json":318},{"slug":"0518","name":"0518","pfm":8680,"json":311},{"slug":"0519_1","name":"0519-1","pfm":8264,"json":318},{"slug":"0520","name":"0520","pfm":7188,"json":311},{"slug":"0521","name":"0521","pfm":8324,"json":311},{"slug":"0522","name":"0522","pfm":9192,"json":311},{"slug":"0527","name":"0527","pfm":11020,"json":339},{"slug":"0528","name":"0528","pfm":7932,"json":311},{"slug":"0531","name":"0531","pfm":6736,"json":311},{"slug":"0601","name":"0601","pfm":8284,"json":311},{"slug":"0602","name":"0602","pfm":7016,"json":311},{"slug":"a_big_hit","name":"a big hit","pfm":6916,"json":327},{"slug":"breakout_arcade","name":"Breakout Arcade","pfm":39632,"json":343},{"slug":"chromatic_vortex","name":"Chromatic Vortex","pfm":8120,"json":388},{"slug":"firefly_hollow","name":"Firefly Hollow","pfm":13744,"json":338},{"slug":"lissajous_weave","name":"Lissajous Weave","pfm":9528,"json":362},{"slug":"magvortex","name":"MagVortex","pfm":10816,"json":338},{"slug":"midsummer_sea","name":"Midsummer Sea","pfm":10692,"json":336},{"slug":"poincar_sphere","name":"Poincar\u00e9 Sphere","pfm":7520,"json":358},{"slug":"retro_digital_tapestry","name":"Retro Digital Tapestry","pfm":8536,"json":383},{"slug":"tilewaves","name":"TileWaves","pfm":8944,"json":332},{"slug":"tri_march","name":"Tri March","pfm":8408,"json":341},{"slug":"untitled_pattern","name":"Untitled pattern","pfm":7756,"json":350},{"slug":"vector_field_flow","name":"Vector Field Flow","pfm":7500,"json":377},{"slug":"warped_wave","name":"Warped Wave","pfm":9032,"json":332},{"slug":"wave_saw","name":"Wave Saw","pfm":8900,"json":315}],"catalog":["wave_saw","0510","0511","0512","0513","0514","0515","0515_3","0515_4","0518","0519_1","0520","0521","0522","0527","0528","0531","0601","0602","retro_digital_tapestry","chromatic_vortex","vector_field_flow","lissajous_weave","untitled_pattern","tilewaves","midsummer_sea","breakout_arcade","firefly_hollow","poincar_sphere","tri_march","warped_wave","magvortex","a_big_hit"],"pages":{"/":"index.html","/patterns":"patterns.html","/status":"status.html","/wifi":"wifi.html","/knobs":"knobs.html","/update":"update.html"},"assets":{"/pf-console.js":"pf-console.js","/patterns/fflate.js":"fflate.js"},"id":"6e450e66b2"};
   var W = window, D = document, L = location;
   if (W.PFDemo) return;
   var BASE = L.pathname.replace(/[^\/]*$/, '');
@@ -96,7 +100,7 @@
     var t = now();
     return {
       id: SEED.id, build: SEED.build, bootAt: t - 1380e3, resetReason: 'poweron',
-      off: false, reboot: null, sleep: false, brightness: SEED.brightness,
+      off: false, reboot: null, sleep: false, brightness: SEED.brightness, orientation: SEED.orientation,
       params: [500, 500, 500, 500], held: [false, false, false, false], heldAt: [0, 0, 0, 0],
       active: 'origin', load: { total: 0, read: 0, relocate: 0, setup: 0, internal: 0, psram: 0 }, loads: 0,
       mounted: true, modules: SEED.modules.map(function (m) { return { slug: m.slug, name: m.name, pfm: m.pfm, json: m.json }; }),
@@ -248,7 +252,7 @@
       fsMounted: s.mounted, fsTotal: s.mounted ? SEED.fsTotal : 0, fsUsed: fsUsed(s), fsError: '', flashId: SEED.flashId,
       patterns: l.length, presets: 1, modules: l.length - 1,
       active: l[a].name, activeIsModule: mod, loading: false,
-      sleep: s.sleep, brightness: s.brightness,
+      sleep: s.sleep, brightness: s.brightness, orientation: s.orientation,
       knobs: c, params: s.params.slice(),
       laneActive: [false, false, false, false], lanes: [0, 0, 0, 0], paramActive: s.held.slice(),
       consolePaused: false, busy: busy,
@@ -346,7 +350,7 @@
       });
     },
 
-    // core_display_http.h: brightness 5..255, and the display state back
+    // core_display_http.h: brightness 5..255, orientation, and the display state back
     'GET /api/display': function (A) {
       return tx(function (s) {
         if (A.has('brightness')) {
@@ -356,8 +360,13 @@
             tell({ action: 'brightness', level: v, percent: Math.trunc((v * 100 + 127) / 255) });
           }
         }
+        var o = A.get('orientation');
+        if (['portrait', 'landscape', 'portrait-flipped', 'landscape-flipped'].indexOf(o) >= 0) {
+          s.orientation = o;
+          tell({ action: 'orientation', orientation: o });
+        }
         return J({ wb_r: 1, wb_g: 1, wb_b: 1, gamma_r: 2.2, gamma_g: 2.2, gamma_b: 2.2, sat: 1.62,
-          brightness: s.brightness, calib: 0, screen: 0, level: 255, sleep: s.sleep ? 1 : 0,
+          brightness: s.brightness, orientation: s.orientation, calib: 0, screen: 0, level: 255, sleep: s.sleep ? 1 : 0,
           power_limit: 1, power_budget: 3000, power_ma: 0, power_demand: 0, power_limiting: 0, power_applied: s.brightness });
       });
     },
@@ -1011,5 +1020,5 @@
   W.PFDemo = { state: load, reset: function () { try { sessionStorage.removeItem(KEY); } catch (e) {} memory = null; dropFiles(); }, log: log };
   var s0 = load();
   save(s0);
-  tell({ action: 'ready', page: FILE, modules: moduleSlugs(s0), inv: s0.knob.inv.slice(), sub: s0.knob.sub.slice() });
+  tell({ action: 'ready', page: FILE, modules: moduleSlugs(s0), inv: s0.knob.inv.slice(), sub: s0.knob.sub.slice(), orientation: s0.orientation });
 })();
