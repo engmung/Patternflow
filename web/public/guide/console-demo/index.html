@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script src="pf-demo.js?h=b455a8ab"></script><script src="pf-console.js?h=efffd505"></script><script>if(!window.PF)(function(){var W=window,U='/api/status',L=[],M=2e9,S,Z,P=W.PF={state:'live',dirty:!1,v:null,get:G,inflight:Number,hold:Object,say:function(t,k,e){e&&(e.textContent=t)},busy:function(b,p){function f(){b.disabled=!1}b.disabled=!0;p.then(f,f);return p},poll:function(s,m,c,o){var t,f,g=1;function R(){g&&!f&&(f=1,clearTimeout(t),(s.call?s():G(s)).then(function(d){c(d,null)},function(e){c(null,e)}).then(K,K))}function K(){f=0;clearTimeout(t);g&&(t=setTimeout(R,m))}o&&o.first===!1?K():R();return{stop:function(){g=0;clearTimeout(t)},set:function(n){m=n;f||K()},now:R}},status:function(c){c&&L.push(c);S?c&&c(S):Z?Z.now():Z=P.poll(U,M,D)},watchStatus:function(m){P.status();Z.set(M=Math.min(m,M))},waitForDevice:function(o){o=o||{};return new Promise(function(y,n){var h=P.poll(U,2e3,function(s){s&&!(o.build&&s.build==o.build)&&(h.stop(),y(s))});setTimeout(function(){h.stop();n(Error('timeout'))},o.timeout||9e4)})}};function G(u,o){return fetch(u,o).then(function(r){if(!r.ok)throw Error(r.status);return o&&o.text?r.text():r.json()})}function D(s){if(s){S=W.pfStatus=s;L.forEach(function(f){f(s)})}}})()</script>
+<script src="pf-demo.js?h=bce41e4f"></script><script src="pf-console.js?h=efffd505"></script><script>if(!window.PF)(function(){var W=window,U='/api/status',L=[],M=2e9,S,Z,P=W.PF={state:'live',dirty:!1,v:null,get:G,inflight:Number,hold:Object,say:function(t,k,e){e&&(e.textContent=t)},busy:function(b,p){function f(){b.disabled=!1}b.disabled=!0;p.then(f,f);return p},poll:function(s,m,c,o){var t,f,g=1;function R(){g&&!f&&(f=1,clearTimeout(t),(s.call?s():G(s)).then(function(d){c(d,null)},function(e){c(null,e)}).then(K,K))}function K(){f=0;clearTimeout(t);g&&(t=setTimeout(R,m))}o&&o.first===!1?K():R();return{stop:function(){g=0;clearTimeout(t)},set:function(n){m=n;f||K()},now:R}},status:function(c){c&&L.push(c);S?c&&c(S):Z?Z.now():Z=P.poll(U,M,D)},watchStatus:function(m){P.status();Z.set(M=Math.min(m,M))},waitForDevice:function(o){o=o||{};return new Promise(function(y,n){var h=P.poll(U,2e3,function(s){s&&!(o.build&&s.build==o.build)&&(h.stop(),y(s))});setTimeout(function(){h.stop();n(Error('timeout'))},o.timeout||9e4)})}};function G(u,o){return fetch(u,o).then(function(r){if(!r.ok)throw Error(r.status);return o&&o.text?r.text():r.json()})}function D(s){if(s){S=W.pfStatus=s;L.forEach(function(f){f(s)})}}})()</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Patternflow</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23161512'/%3E%3Crect x='5' y='5' width='6' height='6' fill='%23FF5C2E'/%3E%3C/svg%3E">
@@ -48,6 +48,7 @@ input[type=range]:active::-webkit-slider-thumb{border-color:var(--led)}input[typ
 .seg button:hover{color:var(--ink)}
 .seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px var(--rule),inset 0 -2px var(--led)}
 #pwrnote{min-height:18px;margin:6px 0 4px}
+#ori{display:grid;grid-template-columns:1fr 1fr;margin-top:8px}#ori button{padding:0 6px}
 .val{font:12px var(--mono);color:var(--muted)}
 .kn{display:grid;grid-template-columns:28px 1fr;align-items:center;column-gap:10px;margin-top:4px}
 .kn label{font:600 12px var(--mono);color:var(--muted)}
@@ -113,6 +114,18 @@ input[type=range]:active::-webkit-slider-thumb{border-color:var(--led)}input[typ
       <div class="kn"><label for="sl-1">K2</label><input type="range" id="sl-1" min="0" max="100" step="1" value="50"></div>
       <div class="kn"><label for="sl-2">K3</label><input type="range" id="sl-2" min="0" max="100" step="1" value="50"></div>
       <div class="kn"><label for="sl-3">K4</label><input type="range" id="sl-3" min="0" max="100" step="1" value="50"></div>
+    </div>
+
+    <div class="blk">
+      <span class="lbl">Orientation</span>
+      <div class="seg" id="ori" role="group" aria-label="Orientation">
+        <button id="o-portrait" type="button">Portrait</button>
+        <button id="o-landscape" type="button">Landscape</button>
+        <button id="o-portrait-flipped" type="button">Portrait flipped</button>
+        <button id="o-landscape-flipped" type="button">Landscape flipped</button>
+      </div>
+      <div class="msg" id="orinote"></div>
+      <p class="note">How the panel is mounted. On the standard case the knobs are on the right in Portrait, at the bottom in Landscape, and on the opposite side when flipped. Flipped turns patterns too; otherwise only names and SELECT turn.</p>
     </div>
 
     <div class="blk facts">
@@ -242,6 +255,7 @@ function paint(s){
   paintPerf(s);
   paintPower(s.sleep);
   paintBrightness(s.brightness);
+  paintOrientation(s.orientation);
   $('s-pat').textContent=s.patterns+' ('+s.presets+' built in, '+s.modules+' modules)';
   if(s.fsMounted){
     $('s-fs').textContent=Math.round((s.fsTotal-s.fsUsed)/1048576*10)/10+' MB free';
@@ -347,6 +361,40 @@ function held(sl,on,off){
   window.addEventListener('pointercancel',up);
 }
 held($('bri'),function(){briActive=true},function(){briActive=false;briSettleUntil=Date.now()+1500});
+
+// ── Orientation ───────────────────────────────────────────────
+// How the panel is mounted, which it cannot tell by itself. A click holds
+// until the panel has answered it and a beat past that, as the switch does,
+// and only the newest click's answer counts. `ori` is what the row goes back
+// to when a click fails.
+var ORI=['portrait','landscape','portrait-flipped','landscape-flipped'],ori,oriClick=0,oriSettleUntil=0;
+function showOrientation(o){
+  ORI.forEach(function(w){
+    var b=$('o-'+w);
+    b.className=w===o?'on':'';
+    b.setAttribute('aria-pressed',w===o);
+  });
+}
+function paintOrientation(o){
+  if(Date.now()<oriSettleUntil)return;
+  ori=o;showOrientation(o);
+}
+function setOrientation(o){
+  var n=++oriClick;
+  function done(t,ms){
+    oriSettleUntil=Date.now()+ms;
+    showOrientation(ori);
+    PF.say(t,'err',$('orinote'));
+  }
+  oriSettleUntil=1/0;
+  showOrientation(o);
+  PF.get('/api/display?orientation='+o).then(function(d){
+    if(n===oriClick){ori=d.orientation;done('',800)}
+  },function(x){
+    if(n===oriClick)done(x&&x.nav?'':'not set, the panel '+(x&&x.status?'refused it':'did not answer'),0);
+  });
+}
+ORI.forEach(function(w){$('o-'+w).addEventListener('click',function(){setOrientation(w)})});
 
 // ── Update check (runs in the browser, never on the device) ───
 // The manifest describes CORE releases: on a variant this stays quiet,
