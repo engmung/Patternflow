@@ -798,6 +798,23 @@ export const builds: Build[] = [
       { src: '/builds/roobydog/inside.jpg', alt: 'The case with its back off: jumper wires behind the LED panel, and the back cover with a round tab at each corner' },
     ],
   },
+  {
+    id: 'germany-mrtn2433',
+    title: 'Purple knobs',
+    category: 'builds',
+    slug: 'mrtn2433-germany',
+    kind: 'build',
+    location: { lat: 51.9607, lng: 7.6261, label: 'Münster, Germany' },
+    maker: 'mrtn_2433',
+    date: '2027-01',
+    description:
+      'A black case with four purple knobs, and the first build shared in 2027. Happy New Year!',
+    images: [
+      { src: '/builds/mrtn2433/front.jpg', alt: "mrtn_2433's black Patternflow on a wooden table, a sphere of orange and yellow dots on the panel and four purple knobs beside it" },
+      { src: '/builds/mrtn2433/angle.jpg', alt: 'The same Patternflow from the side, the ribbed knobs standing out from the black case' },
+      { src: '/builds/mrtn2433/low-light.jpg', alt: 'The same Patternflow in low light, seen from above' },
+    ],
+  },
 ];
 
 // One order for the text list and the globe's previous/next controls.
